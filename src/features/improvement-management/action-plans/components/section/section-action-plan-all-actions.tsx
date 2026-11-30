@@ -10,15 +10,13 @@ import type {
   SectionActionPlanGroup,
 } from "@/features/improvement-management/action-plans/section-action-plan-model";
 import { PlanStatusBadge } from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
-import {
-  RecommendationCardField,
-  RecommendationCardText,
-} from "@/features/improvement-management/recommendations/components/recommendation-card-field";
+import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
 import {
   recommendationAxisSurface,
   recommendationCardShell,
   recommendationHierarchySurface,
 } from "@/features/improvement-management/recommendations/components/recommendation-list-surface";
+import { RespondentRecommendationProgress } from "@/features/improvement-management/recommendations/components/respondent/respondent-recommendation-progress";
 import { countLabel } from "@/shared/format/count-label";
 import { usePagination } from "@/shared/hooks/use-pagination";
 import { formSurface } from "@/shared/layout/form-surface";
@@ -216,45 +214,61 @@ export function SectionActionPlanAllActions({
                               style={{ backgroundColor: surface.accent }}
                             />
                             <div className={`${recommendationCardShell.body} pl-5 sm:pl-6`}>
-                              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                <RecommendationCardField label={row.actionLabel}>
-                                  <RecommendationCardText variant="highlight">
+                              <div className="divide-y divide-slate-100">
+                                <section className="space-y-2 pb-4">
+                                  <header className="flex items-start justify-between gap-3">
+                                    <h4 className={recommendationCardType.title}>{row.actionLabel}</h4>
+                                    <PlanStatusBadge status={row.action.status} />
+                                  </header>
+                                  <p className={`${recommendationCardType.content} whitespace-pre-wrap`}>
                                     {row.action.actionText}
-                                  </RecommendationCardText>
-                                </RecommendationCardField>
-                                <PlanStatusBadge status={row.action.status} />
-                              </div>
-                              <dl className="grid gap-3 sm:grid-cols-2">
-                                <RecommendationCardField label="Área responsável">
-                                  <RecommendationCardText>{sector}</RecommendationCardText>
-                                </RecommendationCardField>
-                                <RecommendationCardField label="Progresso">
-                                  <RecommendationCardText>
-                                    {row.action.progressPercentage}%
-                                  </RecommendationCardText>
-                                </RecommendationCardField>
-                              </dl>
-                              {actionHref || progressHref ? (
-                                <div className="flex flex-wrap justify-end gap-2">
-                                  {progressHref && row.action.status !== "cancelled" ? (
-                                    <Link
-                                      href={progressHref(row.section, row.recommendationId, row.action.id)}
-                                      className={`${formSurface.secondaryButtonSm} w-full justify-center sm:w-auto`}
-                                    >
-                                      Andamento
-                                    </Link>
-                                  ) : null}
-                                  {actionHref ? (
-                                    <Link
-                                      href={actionHref(row.section, row.recommendationId, row.action.id)}
-                                      className={`${formSurface.secondaryButtonSm} w-full justify-center sm:w-auto`}
-                                    >
-                                      {actionLinkLabel}
-                                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
-                                    </Link>
+                                  </p>
+                                </section>
+                                <div className="flex flex-col gap-4 pt-4 sm:flex-row sm:items-end sm:justify-between">
+                                  <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-3">
+                                    <div>
+                                      <dt className={recommendationCardType.caption}>Área responsável</dt>
+                                      <dd className="mt-1 text-sm font-normal text-slate-800">{sector}</dd>
+                                    </div>
+                                    <div>
+                                      <dt className={recommendationCardType.caption}>Progresso</dt>
+                                      <dd className="mt-1 flex max-w-[9rem] items-center gap-2">
+                                        <div className="min-w-0 flex-1">
+                                          <RespondentRecommendationProgress
+                                            value={row.action.progressPercentage}
+                                            size="sm"
+                                            ariaLabel="Progresso"
+                                          />
+                                        </div>
+                                        <span className="shrink-0 text-sm font-normal tabular-nums text-slate-800">
+                                          {row.action.progressPercentage}%
+                                        </span>
+                                      </dd>
+                                    </div>
+                                  </dl>
+                                  {actionHref || progressHref ? (
+                                    <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row">
+                                      {progressHref && row.action.status !== "cancelled" ? (
+                                        <Link
+                                          href={progressHref(row.section, row.recommendationId, row.action.id)}
+                                          className={`${formSurface.secondaryButtonSm} w-full justify-center sm:w-auto`}
+                                        >
+                                          Andamento
+                                        </Link>
+                                      ) : null}
+                                      {actionHref ? (
+                                        <Link
+                                          href={actionHref(row.section, row.recommendationId, row.action.id)}
+                                          className={`${formSurface.primaryButtonSm} w-full justify-center sm:w-auto`}
+                                        >
+                                          {actionLinkLabel}
+                                          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+                                        </Link>
+                                      ) : null}
+                                    </div>
                                   ) : null}
                                 </div>
-                              ) : null}
+                              </div>
                             </div>
                           </article>
                         </li>

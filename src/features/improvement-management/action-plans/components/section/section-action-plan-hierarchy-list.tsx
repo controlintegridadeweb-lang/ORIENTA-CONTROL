@@ -16,10 +16,7 @@ import {
 } from "@/features/improvement-management/action-plans/components/section/section-plan-status-badge";
 import { formSurface } from "@/shared/layout/form-surface";
 import { typography } from "@/shared/layout/design-system";
-import {
-  RecommendationCardField,
-  RecommendationCardText,
-} from "@/features/improvement-management/recommendations/components/recommendation-card-field";
+import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
 import {
   recommendationAxisSurface,
   recommendationCardShell,
@@ -123,11 +120,14 @@ export function SectionActionPlanHierarchyList({
                 const sectionLabel = `Seção ${section.sectionDisplayNumber}`;
                 const originQuestions = sectionOriginQuestions(section);
 
+                const headingId = `section-plan-${section.cycleId}-${section.sectionId}`;
+                const questionsId = `${headingId}-questions`;
+
                 return (
                   <li key={section.key} role="listitem">
                     <article
                       className={recommendationCardShell.article}
-                      aria-label={`${sectionLabel} — ${section.sectionName}`}
+                      aria-labelledby={headingId}
                     >
                       <span
                         aria-hidden
@@ -135,64 +135,65 @@ export function SectionActionPlanHierarchyList({
                         style={{ backgroundColor: surface.accent }}
                       />
                       <div className={`${recommendationCardShell.body} pl-5 sm:pl-6`}>
-                        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                          <RecommendationCardField label={sectionLabel}>
-                            <RecommendationCardText variant="highlight">
-                              {section.sectionName}
-                            </RecommendationCardText>
-                          </RecommendationCardField>
-                          <SectionPlanStatusBadge status={status} />
-                        </div>
+                        <div className="divide-y divide-slate-100">
+                          <div className="space-y-4 pb-4">
+                            <section className="space-y-2">
+                              <header className="flex items-start justify-between gap-3">
+                                <h3 id={headingId} className={recommendationCardType.title}>
+                                  {sectionLabel}
+                                </h3>
+                                <SectionPlanStatusBadge status={status} />
+                              </header>
+                              <p className={`${recommendationCardType.content} whitespace-pre-wrap`}>
+                                {section.sectionName}
+                              </p>
+                            </section>
 
-                        <RecommendationCardField label={originQuestionsHeading(originQuestions.length)}>
-                          <OriginQuestionList
-                            accent={surface.accent}
-                            soft={surface.soft}
-                            questions={originQuestions}
-                          />
-                        </RecommendationCardField>
+                            <section aria-labelledby={questionsId} className="space-y-1">
+                              <h4 id={questionsId} className={recommendationCardType.caption}>
+                                {originQuestionsHeading(originQuestions.length)}
+                              </h4>
+                              <OriginQuestionList questions={originQuestions} />
+                            </section>
+                          </div>
 
-                        <section
-                          aria-label="Acompanhamento"
-                          className={recommendationCardShell.trackingDivider}
-                        >
-                          <RecommendationCardField label={RECOMMENDATION_CARD_LABELS.situation}>
-                            <RecommendationCardText variant="meta">
-                              {sectionRecommendationSituationSummary(section.recommendations)}
-                            </RecommendationCardText>
-                          </RecommendationCardField>
-
-                          <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-                            <RecommendationCardField
-                              label={RECOMMENDATION_CARD_LABELS.progress}
-                              className="min-w-0 max-w-xs flex-1"
-                            >
-                              <div className="flex items-center gap-2.5">
-                                <RecommendationCardText
-                                  variant="meta"
-                                  as="span"
-                                  className="shrink-0 tabular-nums"
-                                >
-                                  {section.metrics.progressPercentage}%
-                                </RecommendationCardText>
-                                <div className="min-w-16 flex-1">
-                                  <RespondentRecommendationProgress
-                                    value={section.metrics.progressPercentage}
-                                    size="sm"
-                                  />
-                                </div>
+                          <div className="flex flex-col gap-4 pt-4 sm:flex-row sm:items-end sm:justify-between">
+                            <dl className="grid min-w-0 flex-1 grid-cols-2 gap-x-6 gap-y-3">
+                              <div>
+                                <dt className={recommendationCardType.caption}>
+                                  {RECOMMENDATION_CARD_LABELS.situation}
+                                </dt>
+                                <dd className="mt-1 text-sm font-normal text-slate-800">
+                                  {sectionRecommendationSituationSummary(section.recommendations)}
+                                </dd>
                               </div>
-                            </RecommendationCardField>
-
+                              <div>
+                                <dt className={recommendationCardType.caption}>
+                                  {RECOMMENDATION_CARD_LABELS.progress}
+                                </dt>
+                                <dd className="mt-1 flex max-w-[9rem] items-center gap-2">
+                                  <div className="min-w-0 flex-1">
+                                    <RespondentRecommendationProgress
+                                      value={section.metrics.progressPercentage}
+                                      size="sm"
+                                      ariaLabel={RECOMMENDATION_CARD_LABELS.progress}
+                                    />
+                                  </div>
+                                  <span className="shrink-0 text-sm font-normal tabular-nums text-slate-800">
+                                    {section.metrics.progressPercentage}%
+                                  </span>
+                                </dd>
+                              </div>
+                            </dl>
                             <Link
                               href={href}
-                              className={`${formSurface.primaryButton} w-full justify-center sm:w-auto sm:min-w-44`}
+                              className={`${formSurface.primaryButtonSm} w-full shrink-0 sm:w-auto`}
                             >
                               Abrir plano da seção
                               <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
                             </Link>
                           </div>
-                        </section>
+                        </div>
                       </div>
                     </article>
                   </li>
