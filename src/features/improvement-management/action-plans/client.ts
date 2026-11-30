@@ -33,6 +33,7 @@ import {
   deadlineChangeRequestsPageSchema,
   deadlineChangeRequestResponseSchema,
   actionPlanProgressUpdatesResponseSchema,
+  actionPlanDocumentsResponseSchema,
   actionPlanCompletionReadinessResponseSchema,
 } from "@/features/improvement-management/client-contracts";
 
@@ -435,6 +436,27 @@ export function listRespondentActionPlanProgressUpdates(
 ): Promise<ActionPlanProgressUpdate[]> {
   return listPlanProgressUpdates(
     `/api/respondent/action-plans/${encodeURIComponent(planId)}/progress-updates`,
+  );
+}
+
+async function listPlanDocuments(endpoint: string): Promise<ActionPlanDocument[]> {
+  const res = await fetch(endpoint, { headers: buildHeaders() });
+  const body = await parseJson(res, actionPlanDocumentsResponseSchema);
+  if (!res.ok || !Array.isArray(body.items)) throw new Error(formatError(body));
+  return body.items;
+}
+
+export function listActionPlanDocuments(planId: string): Promise<ActionPlanDocument[]> {
+  return listPlanDocuments(
+    `/api/admin/action-plans/${encodeURIComponent(planId)}/documents`,
+  );
+}
+
+export function listRespondentActionPlanDocuments(
+  planId: string,
+): Promise<ActionPlanDocument[]> {
+  return listPlanDocuments(
+    `/api/respondent/action-plans/${encodeURIComponent(planId)}/documents`,
   );
 }
 

@@ -4,6 +4,7 @@ type Props = {
   value: number;
   label?: string;
   size?: "sm" | "md";
+  ariaLabel?: string;
 };
 
 /**
@@ -14,6 +15,7 @@ export function RespondentRecommendationProgress({
   value,
   label,
   size = "md",
+  ariaLabel,
 }: Props) {
   const clamped = Math.max(0, Math.min(100, Math.round(value)));
   const tone =
@@ -36,6 +38,7 @@ export function RespondentRecommendationProgress({
       ) : null}
       <div
         role="progressbar"
+        aria-label={ariaLabel}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={clamped}

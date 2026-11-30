@@ -4,6 +4,19 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminActionPlanSupervisionWorkspace } from "../admin/admin-action-plan-supervision-workspace";
 
+vi.mock("@/features/improvement-management/action-plans/client", () => ({
+  listActionPlanDocuments: async () => [],
+  listRespondentActionPlanDocuments: async () => [],
+  listActionPlanProgressUpdates: async () => [],
+  listRespondentActionPlanProgressUpdates: async () => [],
+  listActionPlanAudit: async () => ({ items: [], total: 0, hasMore: false }),
+  listRespondentActionPlanAudit: async () => ({ items: [], total: 0, hasMore: false }),
+  listSupervisionNotes: async () => ({ items: [], hasMore: false }),
+  listRespondentSupervisionNotes: async () => ({ items: [], hasMore: false }),
+  listAdminDeadlineChangeRequests: async () => ({ items: [], hasMore: false }),
+  listRespondentDeadlineChangeRequests: async () => ({ items: [], hasMore: false }),
+}));
+
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(),
   usePathname: () => "/admin/plano-acao/rec-1/monitoramento",

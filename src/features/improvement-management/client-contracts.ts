@@ -219,6 +219,9 @@ export const supervisionNoteResponseSchema = apiResponseSchema({ note: supervisi
 export const actionPlanDocumentResponseSchema = apiResponseSchema({
   document: actionPlanDocumentSchema,
 });
+export const actionPlanDocumentsResponseSchema = apiResponseSchema({
+  items: z.array(actionPlanDocumentSchema),
+});
 export const actionPlanDocumentUploadInitializationSchema = apiResponseSchema({
   pendingUploadId: z.string().uuid(),
   storagePath: z.string().min(1),

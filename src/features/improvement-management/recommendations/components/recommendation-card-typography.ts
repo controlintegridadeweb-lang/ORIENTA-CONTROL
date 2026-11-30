@@ -22,6 +22,16 @@ export const recommendationCardType = {
   /** Nível 4 — metadados / acompanhamento. */
   meta: "text-sm font-normal leading-relaxed text-slate-600",
   metaSecondary: "text-xs font-normal text-slate-500",
+  /** Rótulo curto em sentence case (código, formulário, progresso). */
+  quietLabel: "text-xs font-medium text-slate-500",
+  /** Rótulo do card: mesmo tamanho do título, em negrito. */
+  caption: "text-sm font-bold leading-snug text-slate-950",
+  /** Texto do card do respondente: um único peso. */
+  content: "text-sm font-normal leading-relaxed text-slate-800",
+  /** Título do card: mesmo tamanho do rótulo, em negrito. */
+  title: "text-sm font-bold leading-snug text-slate-950",
+  /** Título de bloco interno (ações). */
+  sectionTitle: "text-sm font-semibold text-slate-900",
 } as const;
 
 export type RecommendationCardTextVariant = keyof typeof recommendationCardType;

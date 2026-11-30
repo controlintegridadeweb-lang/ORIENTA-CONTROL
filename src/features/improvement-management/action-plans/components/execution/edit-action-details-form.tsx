@@ -1,8 +1,7 @@
 "use client";
 
-import { typography } from "@/shared/layout/design-system";
-
 import { useState } from "react";
+import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import {
   editRespondentActionDetails,
@@ -85,7 +84,7 @@ export function EditActionDetailsForm({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className={typography.subsectionTitle}>Editar dados</h3>
+        <h3 className={recommendationCardType.title}>Editar dados</h3>
         <button type="button" className={formSurface.ghostButton} onClick={onCancel}>
           cancelar
         </button>
@@ -110,7 +109,7 @@ export function EditActionDetailsForm({
         ) : null}
 
         <label className={formSurface.fieldGroup}>
-          <span className={formSurface.label}>Ação ou compromisso</span>
+          <span className={recommendationCardType.title}>Ação ou compromisso</span>
           <textarea
             name="actionText"
             rows={3}
@@ -122,7 +121,7 @@ export function EditActionDetailsForm({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className={formSurface.fieldGroup}>
-            <span className={formSurface.label}>Início vigente</span>
+            <span className={recommendationCardType.title}>Início vigente</span>
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800">
               {formatLocalDate(plan.startDate)}
             </div>
@@ -132,7 +131,7 @@ export function EditActionDetailsForm({
             </p>
           </div>
           <div className={formSurface.fieldGroup}>
-            <span className={formSurface.label}>Final vigente</span>
+            <span className={recommendationCardType.title}>Final vigente</span>
             <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800">
               {formatLocalDate(plan.dueDate)}
             </div>
@@ -144,7 +143,7 @@ export function EditActionDetailsForm({
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={formSurface.fieldGroup}>
-            <span className={formSurface.label}>Área responsável</span>
+            <span className={recommendationCardType.title}>Área responsável</span>
             <input
               name="responsibleSector"
               className={formSurface.input}
@@ -153,7 +152,7 @@ export function EditActionDetailsForm({
             />
           </label>
           <label className={formSurface.fieldGroup}>
-            <span className={formSurface.label}>Respondente responsável</span>
+            <span className={recommendationCardType.title}>Respondente responsável</span>
             <select
               name="responsibleUserId"
               className={formSurface.inputSelect}

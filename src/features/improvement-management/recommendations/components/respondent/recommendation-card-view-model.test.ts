@@ -4,7 +4,9 @@ import {
   originQuestionsHeading,
   RECOMMENDATION_CARD_LABELS,
   RECOMMENDATION_PRIMARY_ACTION_LABELS,
+  resolveCardStatusLabel,
   resolveOperationalSituation,
+  resolveRecommendationGuidance,
   resolveRecommendationPrimaryAction,
   toRecommendationCardViewModel,
 } from "./recommendation-card-view-model";
@@ -50,6 +52,24 @@ function item(over: Partial<RespondentRecommendationItem> = {}): RespondentRecom
 
 const RETURN = "/respondente/recomendacoes";
 
+describe("resolveCardStatusLabel", () => {
+  it("separa elaboração da contagem de ações", () => {
+    expect(
+      resolveCardStatusLabel(
+        item({
+          status: "in_action_plan",
+          hasPlan: true,
+          actionCount: 1,
+        }),
+      ),
+    ).toBe("Em elaboração");
+  });
+
+  it("usa aguardando ações quando o cadastro ainda não começou", () => {
+    expect(resolveCardStatusLabel(item())).toBe("Aguardando ações");
+  });
+});
+
 describe("resolveOperationalSituation", () => {
   it("usa aguardando cadastro quando não há ações", () => {
     expect(resolveOperationalSituation(item())).toBe("Aguardando cadastro de ações");
@@ -89,6 +109,40 @@ describe("resolveOperationalSituation", () => {
         }),
       ),
     ).toBe("2 ações vinculadas · Solicitação de ajuste");
+  });
+});
+
+describe("resolveRecommendationGuidance", () => {
+  it("orienta o cadastro sem repetir o selo de aguardando ações", () => {
+    expect(resolveRecommendationGuidance(item())).toBe(
+      "Defina o que será feito para atender esta recomendação.",
+    );
+  });
+
+  it("não mistura contagem e andamento numa frase", () => {
+    expect(
+      resolveRecommendationGuidance(
+        item({
+          status: "in_action_plan",
+          hasPlan: true,
+          actionCount: 1,
+          progress: 0,
+        }),
+      ),
+    ).toBe("");
+  });
+
+  it("não repete o percentual na orientação quando já existe avanço", () => {
+    expect(
+      resolveRecommendationGuidance(
+        item({
+          status: "in_action_plan",
+          hasPlan: true,
+          actionCount: 2,
+          progress: 40,
+        }),
+      ),
+    ).toBe("");
   });
 });
 
@@ -150,6 +204,9 @@ describe("toRecommendationCardViewModel", () => {
     expect(vm.recommendationDisplayCode).toBe("1.1");
     expect(vm.recommendationText).toContain("Promover a capacitação");
     expect(vm.actionSummary).toBe("Aguardando cadastro de ações");
+    expect(vm.statusLabel).toBe("Aguardando ações");
+    expect(vm.guidance).toBe("Defina o que será feito para atender esta recomendação.");
+    expect(vm.showProgress).toBe(false);
     expect(vm.primaryAction?.label).toBe(RECOMMENDATION_PRIMARY_ACTION_LABELS.registerActions);
   });
 
@@ -229,7 +286,13 @@ describe("toRecommendationCardViewModel", () => {
     expect(vm.secondaryDetails?.observations).toBe("Observação administrativa");
   });
 
-  it("usa o rótulo Pergunta de origem no card de recomendações", () => {
+  it("nomeia a pergunta que motivou a recomendação no card do respondente", () => {
+    expect(RECOMMENDATION_CARD_LABELS.motivatingQuestion).toBe(
+      "Pergunta que motivou a recomendação",
+    );
+  });
+
+  it("mantém Pergunta de origem nos demais contextos", () => {
     expect(RECOMMENDATION_CARD_LABELS.originQuestion).toBe("Pergunta de origem");
   });
 

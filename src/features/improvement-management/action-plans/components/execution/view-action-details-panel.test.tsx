@@ -113,7 +113,9 @@ describe("ViewActionDetailsPanel", () => {
     expect(
       screen.getByText("Capacitação iniciada com a equipe de transparência."),
     ).toBeTruthy();
-    expect(screen.getByText("1 comprovação da execução na revisão atual.")).toBeTruthy();
+    expect(screen.getByText("Comprovante")).toBeTruthy();
+    expect(screen.getByText("arquivo.pdf")).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Abrir" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Histórico da ação" })).toBeTruthy();
     await waitFor(() => {
       expect(screen.getByText("Nenhuma movimentação registrada.")).toBeTruthy();

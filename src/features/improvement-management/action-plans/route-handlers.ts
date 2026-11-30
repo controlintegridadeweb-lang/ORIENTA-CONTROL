@@ -92,6 +92,31 @@ export function createListRecommendationActionPlanAuditRoute(profile: RouteProfi
   );
 }
 
+export function createListActionPlanDocumentsRoute(profile: RouteProfile) {
+  const route = `/api/${profile}/action-plans/[planId]/documents`;
+  return withRoute<{ planId: string }>(
+    {
+      roles: [profile],
+      route,
+      logMessage: `Failed to list ${profile} action plan documents`,
+    },
+    async ({ auth, params }) => {
+      if (auth.role === "respondent" && !auth.organizationId) {
+        return NextResponse.json(
+          { error: "Usuário sem organização vinculada." },
+          { status: 403 },
+        );
+      }
+      const planId = requireUuid(params.planId, "planId");
+      const items = await new ActionPlansQueryService().listPlanDocuments(planId, {
+        role: auth.role,
+        organizationId: auth.organizationId,
+      });
+      return NextResponse.json({ items });
+    },
+  );
+}
+
 export function createListActionPlanProgressUpdatesRoute(profile: RouteProfile) {
   const route = `/api/${profile}/action-plans/[planId]/progress-updates`;
   return withRoute<{ planId: string }>(

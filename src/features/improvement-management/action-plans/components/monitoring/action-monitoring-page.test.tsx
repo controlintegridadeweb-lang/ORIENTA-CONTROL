@@ -9,6 +9,7 @@ import { MonitoringComposer } from "./monitoring-composer";
 import { RecentActivitySection } from "./recent-activity-section";
 import { AuditHistorySection } from "./audit-history-section";
 import { ExecutionProofsSection } from "./execution-proofs-section";
+import { listRespondentActionPlanDocuments } from "@/features/improvement-management/action-plans/client";
 import { ConfirmProvider } from "@/shared/ui/components/confirm-dialog";
 import {
   actionPanelFromSearchParams,
@@ -22,6 +23,8 @@ vi.mock("@/features/improvement-management/action-plans/client", () => ({
   decideAdminDeadlineChange: vi.fn(),
   decideSupervisionRequest: vi.fn(),
   respondToSupervisionRequest: vi.fn(),
+  listActionPlanDocuments: vi.fn(async () => []),
+  listRespondentActionPlanDocuments: vi.fn(async () => []),
 }));
 
 afterEach(() => {
@@ -368,7 +371,74 @@ describe("ExecutionProofsSection", () => {
     expect(screen.getByText("1 comprovação · 1 formato rejeitado")).toBeTruthy();
     expect(screen.getByText("Ofício de publicação")).toBeTruthy();
     expect(screen.getByText("Formato rejeitado")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Abrir" })).toBeNull();
     expect(screen.getByRole("link", { name: "Consultar comprovações" })).toBeTruthy();
+  });
+
+  it("mostra o arquivo anexado para consulta, inclusive de revisão anterior", () => {
+    render(
+      <ExecutionProofsSection
+        plan={plan({
+          documents: [
+            {
+              id: "doc-arquivo",
+              actionRevision: 1,
+              kind: "file",
+              title: "Relatório de publicação",
+              externalLink: null,
+              originalFilename: "relatorio.pdf",
+              mimeType: "application/pdf",
+              sizeBytes: 4096,
+              fileValidationStatus: "valid",
+              validatedAt: "2026-08-13T10:00:00Z",
+              createdAt: "2026-08-13T10:00:00Z",
+              isCurrentRevision: false,
+            },
+          ],
+        })}
+        consultHref={null}
+      />,
+    );
+
+    expect(screen.getByText("Relatório de publicação")).toBeTruthy();
+    expect(screen.getByText(/relatorio\.pdf/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Abrir" }).getAttribute("href")).toBe(
+      "/api/action-plan-documents/doc-arquivo/file?download=1",
+    );
+    expect(screen.queryByText("Nenhuma comprovação anexada nesta ação.")).toBeNull();
+  });
+
+  it("mostra o arquivo gravado na ação mesmo quando o resumo veio sem documentos", async () => {
+    vi.mocked(listRespondentActionPlanDocuments).mockResolvedValueOnce([
+      {
+        id: "doc-salvo",
+        actionRevision: 1,
+        kind: "file",
+        title: "Anexo da execução",
+        externalLink: null,
+        originalFilename: "anexo.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 1024,
+        fileValidationStatus: "valid",
+        validatedAt: "2026-08-13T10:00:00Z",
+        createdAt: "2026-08-13T10:00:00Z",
+        isCurrentRevision: true,
+      },
+    ]);
+
+    render(
+      <ExecutionProofsSection
+        plan={plan({ documents: [] })}
+        consultHref={null}
+        role="respondent"
+      />,
+    );
+
+    expect(await screen.findByText("Anexo da execução")).toBeTruthy();
+    expect(screen.getByText(/anexo\.pdf/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Abrir" }).getAttribute("href")).toBe(
+      "/api/action-plan-documents/doc-salvo/file?download=1",
+    );
   });
 });
 
@@ -392,5 +462,56 @@ describe("AuditHistorySection", () => {
     expect(screen.queryByText("Nenhuma alteração registrada nesta ação ainda.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Ver auditoria da ação" }));
     expect(screen.getByText("Nenhuma alteração registrada nesta ação ainda.")).toBeTruthy();
+  });
+
+  it("mostra o nome do documento e o texto da atualização", () => {
+    render(
+      <AuditHistorySection
+        items={[]}
+        loading={false}
+        error={null}
+        total={0}
+        offset={0}
+        pageSize={20}
+        hasMore={false}
+        onRetry={vi.fn()}
+        onPrevious={vi.fn()}
+        onNext={vi.fn()}
+        documents={[
+          {
+            id: "doc-1",
+            actionRevision: 1,
+            kind: "file",
+            title: "Ofício de publicação",
+            externalLink: null,
+            originalFilename: "oficio.pdf",
+            mimeType: "application/pdf",
+            sizeBytes: 1200,
+            fileValidationStatus: "valid",
+            validatedAt: "2026-10-13T12:00:00Z",
+            createdAt: "2026-10-13T12:00:00Z",
+            isCurrentRevision: true,
+          },
+        ]}
+        updates={[
+          {
+            id: "upd-1",
+            previousPercentage: 0,
+            newPercentage: 20,
+            previousStatus: "not_started",
+            newStatus: "in_progress",
+            description: "Informações publicadas no sítio institucional.",
+            createdAt: "2026-10-13T12:05:00Z",
+            createdByName: "Unidade",
+          },
+        ]}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Ver documentos e atualizações" }));
+    expect(screen.getByText("Ofício de publicação")).toBeTruthy();
+    expect(screen.getByText("oficio.pdf")).toBeTruthy();
+    expect(screen.getByText("Informações publicadas no sítio institucional.")).toBeTruthy();
+    expect(screen.queryByText("Atualização registrada")).toBeNull();
   });
 });

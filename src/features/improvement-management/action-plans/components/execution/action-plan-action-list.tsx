@@ -1,8 +1,7 @@
 "use client";
 
-import { typography } from "@/shared/layout/design-system";
-
 import { Fragment } from "react";
+import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
 import { Ban, CalendarClock, CalendarPlus, Eye, FileText, Pencil, Trash2, TrendingUp, X } from "lucide-react";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import { computeActionSla } from "@/features/improvement-management/action-plans/domain-model";
@@ -308,7 +307,7 @@ export function ActionPlanActionList({
                         {panel.kind === "evidence" ? (
                           <div className="rounded-xl bg-white p-4 shadow-sm sm:p-5">
                             <div className="mb-3 flex items-center justify-between gap-3">
-                              <h3 className={typography.subsectionTitle}>Comprovantes</h3>
+                              <h3 className={recommendationCardType.title}>Comprovantes</h3>
                               <button
                                 type="button"
                                 className={formSurface.ghostButton}

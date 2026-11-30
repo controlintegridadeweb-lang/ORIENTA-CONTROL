@@ -92,12 +92,6 @@ describe("respondentSectionActionWorkspacePath", () => {
     expect(path).not.toContain(firstRecommendationId);
     expect(path).not.toContain("/respondente/plano-acao/11111111");
   });
-
-  it("aceita a aba de problemas e soluções", () => {
-    expect(respondentSectionActionWorkspacePath(sectionId, cycleId, "problemas-solucoes")).toBe(
-      "/respondente/plano-acao/secao/22222222-2222-4222-8222-222222222222/problemas-solucoes?cycleId=33333333-3333-4333-8333-333333333333",
-    );
-  });
 });
 
 describe("respondentSectionPlanEntryPath", () => {

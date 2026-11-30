@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireUuid, withRoute } from "@/infrastructure/api/with-route";
+import { createListActionPlanDocumentsRoute } from "@/features/improvement-management/action-plans/route-handlers";
 import { ActionPlanDocumentService } from "@/features/improvement-management/action-plans/document-service";
 import {
   actionPlanDocumentConfirmBodySchema,
@@ -8,6 +9,8 @@ import {
 } from "@/features/improvement-management/action-plans/document-http-contracts";
 
 const ROUTE = "/api/respondent/action-plans/[planId]/documents";
+
+export const GET = createListActionPlanDocumentsRoute("respondent");
 
 function respondentCaller(auth: { userId: string; organizationId: string }) {
   return { userId: auth.userId, organizationId: auth.organizationId };

@@ -1,9 +1,8 @@
 "use client";
 
-import { typography } from "@/shared/layout/design-system";
-
 import { useEffect, useState, type ReactNode } from "react";
-import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
+import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
+import type { ActionPlanAction, ActionPlanDocument } from "@/features/improvement-management/action-plans/domain-model";
 import { computeActionSla } from "@/features/improvement-management/action-plans/domain-model";
 import { PLAN_STATUS_LABELS } from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
 import {
@@ -47,8 +46,26 @@ function lastUpdateLabel(updatedAt: string): string | null {
   return formatted;
 }
 
+function currentDocuments(plan: ActionPlanAction): ActionPlanDocument[] {
+  return plan.documents.filter((document) => document.isCurrentRevision);
+}
+
+function displayFilename(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
+
+function documentHref(document: ActionPlanDocument): string | null {
+  if (document.kind === "link") return document.externalLink;
+  if (document.fileValidationStatus !== "valid") return null;
+  return `/api/action-plan-documents/${encodeURIComponent(document.id)}/file?download=1`;
+}
+
 export function evidenceCountLabel(plan: ActionPlanAction): string {
-  const count = plan.documents.filter((document) => document.isCurrentRevision).length;
+  const count = currentDocuments(plan).length;
   if (count === 0) return "Nenhuma comprovação da execução na revisão atual.";
   if (count === 1) return "1 comprovação da execução na revisão atual.";
   return `${count} comprovações da execução na revisão atual.`;
@@ -58,17 +75,19 @@ function InstitutionalTable({
   columns,
   children,
   tone = "detail",
+  tableClassName = "",
 }: {
   columns: readonly string[];
   children: ReactNode;
   tone?: "detail" | "history";
+  tableClassName?: string;
 }) {
   const headRow =
     tone === "history" ? overviewNestedTable.historyHeadRow : overviewNestedTable.headRow;
 
   return (
     <div className="overflow-x-auto">
-      <table className={overviewNestedTable.table}>
+      <table className={`${overviewNestedTable.table} ${tableClassName}`.trim()}>
         <thead>
           <tr className={headRow}>
             {columns.map((column) => (
@@ -84,8 +103,50 @@ function InstitutionalTable({
   );
 }
 
+function ExecutionEvidence({ plan }: { plan: ActionPlanAction }) {
+  const documents = currentDocuments(plan);
+  return (
+    <div className="space-y-2">
+      <SectionTitle>Comprovação da execução</SectionTitle>
+      {documents.length === 0 ? (
+        <p className="text-sm leading-relaxed text-slate-700">{evidenceCountLabel(plan)}</p>
+      ) : (
+        <ul className="space-y-2">
+          {documents.map((document) => {
+            const href = documentHref(document);
+            const filename = document.originalFilename
+              ? displayFilename(document.originalFilename)
+              : null;
+            return (
+              <li
+                key={document.id}
+                className="flex items-start justify-between gap-3 border-b border-slate-100 pb-2 last:border-b-0 last:pb-0"
+              >
+                <div className="min-w-0">
+                  <p className="truncate text-sm font-medium text-slate-900">{document.title}</p>
+                  {filename ? <p className="mt-1 text-xs text-slate-500">{filename}</p> : null}
+                </div>
+                {href ? (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={formSurface.secondaryButtonSm}
+                  >
+                    Abrir
+                  </a>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <h4 className="text-sm font-semibold text-slate-900">{children}</h4>;
+  return <h4 className={recommendationCardType.title}>{children}</h4>;
 }
 
 export function ActionPlanProgressUpdatesList({
@@ -192,19 +253,22 @@ function ActionSummaryTable({ plan }: { plan: ActionPlanAction }) {
   const isOverdue = sla === "overdue" && !isCancelled;
   const isDueSoon = sla === "due_soon" && !isCancelled;
 
+  const nowrapCell = `${overviewNestedTable.bodyCell} whitespace-nowrap`;
+
   return (
     <InstitutionalTable
       columns={["Ação", "Área responsável", "Início", "Final", "Situação", "Progresso"]}
+      tableClassName="min-w-[52rem]"
     >
       <tr className={overviewNestedTable.bodyRow}>
-        <td className={leftCellClass}>
-          <p className="whitespace-pre-wrap font-medium leading-relaxed text-slate-900">
+        <td className={`${leftCellClass} min-w-64 align-top`}>
+          <p className="whitespace-pre-wrap font-normal leading-relaxed text-slate-800">
             {plan.actionText}
           </p>
         </td>
-        <td className={overviewNestedTable.bodyCell}>{responsibleAreaLabel(plan)}</td>
-        <td className={overviewNestedTable.bodyCell}>{formatLocalDate(plan.startDate)}</td>
-        <td className={overviewNestedTable.bodyCell}>
+        <td className={`${overviewNestedTable.bodyCell} min-w-36`}>{responsibleAreaLabel(plan)}</td>
+        <td className={nowrapCell}>{formatLocalDate(plan.startDate)}</td>
+        <td className={nowrapCell}>
           <p className={isOverdue ? "font-medium text-rose-700" : undefined}>
             {formatLocalDate(plan.dueDate)}
           </p>
@@ -217,8 +281,8 @@ function ActionSummaryTable({ plan }: { plan: ActionPlanAction }) {
             </p>
           ) : null}
         </td>
-        <td className={overviewNestedTable.bodyCell}>{PLAN_STATUS_LABELS[plan.status]}</td>
-        <td className={overviewNestedTable.bodyCell}>{`${plan.progressPercentage}%`}</td>
+        <td className={nowrapCell}>{PLAN_STATUS_LABELS[plan.status]}</td>
+        <td className={nowrapCell}>{`${plan.progressPercentage}%`}</td>
       </tr>
     </InstitutionalTable>
   );
@@ -232,7 +296,7 @@ export function ViewActionDetailsPanel({ plan, role, onClose }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className={typography.subsectionTitle}>Visualizar ação</h3>
+        <h3 className={recommendationCardType.title}>Visualizar ação</h3>
         <button type="button" className={formSurface.ghostButton} onClick={onClose}>
           fechar
         </button>
@@ -261,10 +325,7 @@ export function ViewActionDetailsPanel({ plan, role, onClose }: Props) {
 
         <ActionPlanProgressUpdatesSection planId={plan.id} role={role} />
 
-        <div className="space-y-1.5">
-          <SectionTitle>Comprovação da execução</SectionTitle>
-          <p className="text-sm leading-relaxed text-slate-700">{evidenceCountLabel(plan)}</p>
-        </div>
+        <ExecutionEvidence plan={plan} />
       </div>
     </div>
   );

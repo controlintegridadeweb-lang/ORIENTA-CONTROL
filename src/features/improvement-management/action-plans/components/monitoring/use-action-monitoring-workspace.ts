@@ -5,15 +5,18 @@ import { usePatchState } from "@/shared/hooks/use-patch-state";
 import { describeError } from "@/infrastructure/notifications/notify";
 import {
   listActionPlanAudit,
+  listActionPlanDocuments,
   listActionPlanProgressUpdates,
   listAdminDeadlineChangeRequests,
   listRespondentActionPlanAudit,
+  listRespondentActionPlanDocuments,
   listRespondentActionPlanProgressUpdates,
   listRespondentDeadlineChangeRequests,
   listRespondentSupervisionNotes,
   listSupervisionNotes,
   type SupervisionHistoryPageInput,
 } from "@/features/improvement-management/action-plans/client";
+import type { ActionPlanDocument } from "@/features/improvement-management/action-plans/domain-model";
 import type {
   ActionPlanAuditEntry,
   ActionPlanDeadlineChangeRequest,
@@ -91,6 +94,8 @@ export function useActionMonitoringWorkspace({
     progressUpdates: [] as ActionPlanProgressUpdate[],
     progressError: null as string | null,
     progressLoading: false,
+    documents: [] as ActionPlanDocument[],
+    documentsLoading: true,
     progressRetry: 0,
     auditEntries: [] as ActionPlanAuditEntry[],
     auditOffset: 0,
@@ -164,6 +169,8 @@ export function useActionMonitoringWorkspace({
         progressUpdates: [],
         progressError: null,
         progressLoading: false,
+        documents: [],
+        documentsLoading: false,
       });
       return;
     }
@@ -174,6 +181,7 @@ export function useActionMonitoringWorkspace({
       deadlineError: null,
       progressLoading: true,
       progressError: null,
+      documentsLoading: true,
     });
 
     const deadlineLoader =
@@ -184,16 +192,20 @@ export function useActionMonitoringWorkspace({
       role === "admin"
         ? listActionPlanProgressUpdates
         : listRespondentActionPlanProgressUpdates;
+    const documentLoader =
+      role === "admin" ? listActionPlanDocuments : listRespondentActionPlanDocuments;
 
     void Promise.all([
       deadlineLoader({ planId: selectedActionId, limit: DEADLINE_LIMIT, offset: 0 }),
       progressLoader(selectedActionId),
+      documentLoader(selectedActionId),
     ])
-      .then(([deadlinePage, progressItems]) => {
+      .then(([deadlinePage, progressItems, documentItems]) => {
         if (cancelled) return;
         patchState({
           deadlineRequests: deadlinePage.items,
           progressUpdates: progressItems,
+          documents: documentItems,
         });
       })
       .catch((caught) => {
@@ -209,6 +221,7 @@ export function useActionMonitoringWorkspace({
           patchState({
             deadlineLoading: false,
             progressLoading: false,
+            documentsLoading: false,
           });
         }
       });
@@ -305,6 +318,8 @@ export function useActionMonitoringWorkspace({
     supervisionError: state.notesError,
     pendingItems,
     progressUpdates: state.progressUpdates,
+    documents: state.documents,
+    documentsLoading: state.documentsLoading,
     operationalLoading,
     operationalError,
     retryOperational,

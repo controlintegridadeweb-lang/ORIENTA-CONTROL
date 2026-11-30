@@ -7,7 +7,6 @@ import type { ActionPlanAction } from "@/features/improvement-management/action-
 import type { ActionPlanListItem } from "@/features/improvement-management/action-plans/types";
 import { invalidateRespondentOverviewCache } from "@/features/improvement-management/action-plans/respondent-overview/cache";
 import { SectionActionPlanWorkspace } from "./section-action-plan-workspace";
-import { SectionProblemSolutionTree } from "./section-problem-solution-tree";
 import { SectionWorkspaceOverview } from "./section-workspace-overview";
 import { SectionWorkspaceActions } from "./section-workspace-actions";
 import { SectionWorkspaceMonitoring } from "./section-workspace-monitoring";
@@ -59,6 +58,8 @@ vi.mock("@/features/improvement-management/action-plans/client", () => ({
   listRespondentActionPlanProgressUpdates: async () => [],
   listActionPlanAudit: async () => ({ items: [], total: 0, hasMore: false }),
   listRespondentActionPlanAudit: async () => ({ items: [], total: 0, hasMore: false }),
+  listActionPlanDocuments: async () => [],
+  listRespondentActionPlanDocuments: async () => [],
 }));
 
 afterEach(() => {
@@ -171,12 +172,13 @@ describe("SectionActionPlanWorkspace", () => {
     const tabNav = screen.getByRole("navigation", { name: "Seções do workspace" });
     expect(
       Array.from(tabNav.querySelectorAll("a")).map((link) => link.textContent),
-    ).toEqual(["Visão geral", "Ações", "Monitoramento", "Problemas e soluções"]);
-    const treeTab = screen.getByRole("link", { name: "Problemas e soluções" });
-    expect(treeTab.getAttribute("href")).toContain(`/secao/${SECTION_ID}/problemas-solucoes`);
-    expect(treeTab.getAttribute("href")).toContain(`cycleId=${CYCLE_ID}`);
-    expect(treeTab.getAttribute("href")).toContain("returnTo=");
-    expect(treeTab.getAttribute("href")).not.toContain(REC_1);
+    ).toEqual(["Visão geral", "Ações", "Monitoramento"]);
+    expect(screen.queryByRole("link", { name: "Problemas e soluções" })).toBeNull();
+    const actionsTab = screen.getByRole("link", { name: "Ações" });
+    expect(actionsTab.getAttribute("href")).toContain(`/secao/${SECTION_ID}/acoes`);
+    expect(actionsTab.getAttribute("href")).toContain(`cycleId=${CYCLE_ID}`);
+    expect(actionsTab.getAttribute("href")).toContain("returnTo=");
+    expect(actionsTab.getAttribute("href")).not.toContain(REC_1);
     expect(screen.getByRole("link", { name: /Voltar ao Plano de integridade e compliance/i }).getAttribute("href")).toBe(
       RETURN_TO,
     );
@@ -223,7 +225,8 @@ describe("SectionActionPlanWorkspace", () => {
     );
 
     await waitFor(() => {
-      expect(screen.getByText(/2 recomendações · 2 ações · 1 concluída/)).toBeTruthy();
+      expect(screen.getByText("Recomendações")).toBeTruthy();
+      expect(screen.getByText("Concluídas")).toBeTruthy();
       expect(screen.getByText("70%")).toBeTruthy();
     });
 
@@ -243,7 +246,10 @@ describe("SectionWorkspaceOverview", () => {
     expect(screen.queryByRole("heading", { name: "Recomendações da seção" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Recomendação 1.1" })).toBeNull();
     expect(screen.queryByText("Promover a divulgação das informações relativas à UCI.")).toBeNull();
-    expect(screen.getByText(/2 recomendações · 2 ações · 1 concluída/)).toBeTruthy();
+    expect(screen.getByText("Recomendações")).toBeTruthy();
+    expect(screen.getByText("Ações")).toBeTruthy();
+    expect(screen.getByText("Concluídas")).toBeTruthy();
+    expect(screen.queryByText(/recomendações ·/)).toBeNull();
     expect(screen.getByRole("heading", { name: "Setores responsáveis" })).toBeTruthy();
     const sectorList = screen.getByRole("list", { name: "Ações de UCI" });
     expect(sectorList.textContent).toContain("A1 · Criar página institucional da UCI");
@@ -265,17 +271,55 @@ describe("SectionWorkspaceActions", () => {
 
     expect(screen.getByText("Criar página institucional da UCI")).toBeTruthy();
     expect(screen.getByText("Publicar competências do CIC")).toBeTruthy();
-    expect(screen.getAllByText("Área responsável")).toHaveLength(2);
+    expect(screen.getByText("Promover a divulgação das informações relativas à UCI.")).toBeTruthy();
+    expect(screen.getByText("As informações relativas à UCI estão devidamente divulgadas?")).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "Pergunta que motivou a recomendação" })).toHaveLength(
+      2,
+    );
+    expect(screen.queryByRole("button", { name: "Ver recomendação" })).toBeNull();
+    expect(screen.queryByText("Área responsável")).toBeNull();
+    expect(screen.getAllByText("Responsável")).toHaveLength(2);
+    expect(screen.getAllByText("Prazo")).toHaveLength(2);
+    expect(screen.queryByText("Progresso")).toBeNull();
+    expect(screen.queryByText("Em elaboração")).toBeNull();
+    expect(screen.queryByText(/UCI · até/)).toBeNull();
     expect(screen.getAllByText("UCI")).toHaveLength(2);
+    expect(screen.getByText("O percentual precisa acompanhar o que já foi executado.")).toBeTruthy();
+    expect(screen.getByText("O registro fica disponível para consulta.")).toBeTruthy();
+    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
     expect(screen.queryByText("Unidade X")).toBeNull();
-    const progressButtons = screen.getAllByRole("button", { name: "Andamento" });
+    const progressButtons = screen.getAllByRole("button", { name: "Atualizar andamento" });
     expect(progressButtons).toHaveLength(2);
     fireEvent.click(progressButtons[0]!);
     expect(screen.getByRole("heading", { name: "Atualizar andamento" })).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Andamento" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Atualizar andamento" })).toBeNull();
     fireEvent.click(screen.getAllByRole("button", { name: "Gerenciar ação" })[0]!);
     expect(screen.getByRole("menuitem", { name: "Dados" })).toBeTruthy();
+    expect(screen.queryByRole("menuitem", { name: "Visualizar" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Gerenciar ação" })).toBeNull();
+  });
+
+  it("não repete o selo da recomendação nem o progresso zerado", () => {
+    render(
+      <SectionWorkspaceActions
+        role="respondent"
+        section={sectionFrom([
+          listItem({
+            plans: [action({ status: "not_started", progressPercentage: 0 })],
+          }),
+        ])}
+        parentReturnTo={RETURN_TO}
+      />,
+    );
+
+    expect(screen.getByText("Não iniciado")).toBeTruthy();
+    expect(screen.queryByText("Em elaboração")).toBeNull();
+    expect(screen.queryByText("Progresso")).toBeNull();
+    expect(screen.queryByText("0%")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
+    expect(
+      screen.getByText("Registre o ponto de partida para a execução começar a contar."),
+    ).toBeTruthy();
   });
 
   it("mostra o estado vazio quando a seção não tem ações", () => {
@@ -346,69 +390,5 @@ describe("SectionWorkspaceMonitoring", () => {
     );
 
     expect(screen.getByText("Não há ações para monitorar nesta seção")).toBeTruthy();
-  });
-});
-
-describe("SectionProblemSolutionTree", () => {
-  it("exibe a árvore apenas da seção carregada", () => {
-    render(<SectionProblemSolutionTree section={sectionFrom(twoRecommendations)} />);
-
-    const figure = screen.getByRole("figure");
-    expect(figure.getAttribute("data-section-id")).toBe(SECTION_ID);
-    expect(figure.textContent).toContain("As informações relativas à UCI estão devidamente divulgadas?");
-    expect(figure.textContent).toContain("As informações relativas ao CIC estão devidamente divulgadas?");
-    expect(figure.textContent).toContain("Criar página institucional da UCI");
-    expect(figure.textContent).toContain("Publicar competências do CIC");
-    expect(figure.textContent).not.toContain("Ação de outra seção");
-    expect(document.querySelectorAll("[data-node='recomendacao']")).toHaveLength(2);
-  });
-
-  it("mostra o texto integral da pergunta, da recomendação e da ação", () => {
-    const question =
-      "As informações relativas à UCI estão devidamente divulgadas no sítio eletrônico institucional, incluindo competência, composição e normas internas?";
-    const recommendation =
-      "Promover a divulgação, no sítio eletrônico institucional, das informações relativas à Unidade de Controle Interno.";
-    const actionText =
-      "Adicionar as referidas informações no sítio eletrônico e revisar o conteúdo publicado a cada ciclo.";
-
-    render(
-      <SectionProblemSolutionTree
-        section={sectionFrom([
-          listItem({
-            questionPrompt: question,
-            recommendationText: recommendation,
-            plans: [action({ actionText })],
-          }),
-        ])}
-      />,
-    );
-
-    const pergunta = document.querySelector("[data-node='pergunta']");
-    const recomendacao = document.querySelector("[data-node='recomendacao']");
-    const acao = document.querySelector("[data-node='acao']");
-
-    expect(pergunta?.textContent).toContain(question);
-    expect(recomendacao?.textContent).toContain(recommendation);
-    expect(acao?.textContent).toContain(actionText);
-    expect(pergunta?.querySelector(".truncate")).toBeNull();
-    expect(recomendacao?.querySelector(".truncate")).toBeNull();
-    expect(acao?.querySelector(".line-clamp-2")).toBeNull();
-  });
-
-  it("mostra o estado vazio quando a seção não tem estrutura de recomendações", () => {
-    const empty = sectionFrom(twoRecommendations);
-    render(
-      <SectionProblemSolutionTree
-        section={{
-          ...empty,
-          recommendations: [],
-          actions: [],
-        }}
-      />,
-    );
-
-    expect(
-      screen.getByText("Nenhuma estrutura de problemas e soluções foi registrada para esta seção."),
-    ).toBeTruthy();
   });
 });

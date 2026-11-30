@@ -22,7 +22,6 @@ export const SECTION_WORKSPACE_TAB_ORDER = SECTION_ACTION_WORKSPACE_TABS;
 
 export const SECTION_WORKSPACE_TAB_LABELS: Record<SectionActionPlanWorkspaceTab, string> = {
   "visao-geral": "Visão geral",
-  "problemas-solucoes": "Problemas e soluções",
   acoes: "Ações",
   monitoramento: "Monitoramento",
 };

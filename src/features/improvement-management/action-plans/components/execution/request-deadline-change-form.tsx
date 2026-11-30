@@ -1,8 +1,7 @@
 "use client";
 
-import { typography } from "@/shared/layout/design-system";
-
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import type {
   ActionPlanDeadlineChangeRequest,
@@ -205,7 +204,7 @@ export function RequestDeadlineChangeForm({
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h3 className={typography.subsectionTitle}>{labels.title}</h3>
+          <h3 className={recommendationCardType.title}>{labels.title}</h3>
           <p className="mt-0.5 text-xs leading-relaxed text-slate-500">{labels.intro}</p>
         </div>
         <button type="button" className={formSurface.ghostButton} onClick={onCancel}>
@@ -219,27 +218,27 @@ export function RequestDeadlineChangeForm({
       {pendingRequest ? (
         <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/60 p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm font-semibold text-slate-900">Solicitação em análise</p>
+            <p className={recommendationCardType.title}>Solicitação em análise</p>
             <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${statusClass.pending}`}>
               {statusLabel.pending}
             </span>
           </div>
           <dl className="grid gap-3 text-sm sm:grid-cols-2">
             <div>
-              <dt className="text-xs font-medium text-slate-500">{labels.pendingCurrent}</dt>
+              <dt className={recommendationCardType.title}>{labels.pendingCurrent}</dt>
               <dd className="mt-0.5 font-semibold text-slate-900">
                 {shownDate(pendingRequest, target, "previous")}
               </dd>
             </div>
             <div>
-              <dt className="text-xs font-medium text-slate-500">{labels.pendingRequested}</dt>
+              <dt className={recommendationCardType.title}>{labels.pendingRequested}</dt>
               <dd className="mt-0.5 font-semibold text-slate-900">
                 {shownDate(pendingRequest, target, "requested")}
               </dd>
             </div>
           </dl>
           <div>
-            <p className="text-xs font-medium text-slate-500">Justificativa</p>
+            <p className={recommendationCardType.title}>Justificativa</p>
             <p className="mt-1 whitespace-pre-wrap text-sm leading-relaxed text-slate-700">{pendingRequest.reason}</p>
           </div>
           <p className="text-xs text-slate-500">
@@ -250,13 +249,13 @@ export function RequestDeadlineChangeForm({
         <form onSubmit={handleSubmit} className="space-y-4 rounded-xl bg-white p-4 shadow-sm sm:p-5">
           <div className="grid gap-4 sm:grid-cols-2">
             <div className={formSurface.fieldGroup}>
-              <span className={formSurface.label}>{labels.currentLabel}</span>
+              <span className={recommendationCardType.title}>{labels.currentLabel}</span>
               <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-semibold text-slate-800">
                 {formatLocalDate(currentDate)}
               </div>
             </div>
             <label className={formSurface.fieldGroup}>
-              <span className={formSurface.label}>{labels.requestedLabel}</span>
+              <span className={recommendationCardType.title}>{labels.requestedLabel}</span>
               <input
                 type="date"
                 value={requestedDate}
@@ -270,7 +269,7 @@ export function RequestDeadlineChangeForm({
           </div>
 
           <label className={formSurface.fieldGroup}>
-            <span className={formSurface.label}>Justificativa da alteração</span>
+            <span className={recommendationCardType.title}>Justificativa da alteração</span>
             <textarea
               value={reason}
               onChange={(event) => setReason(event.target.value)}

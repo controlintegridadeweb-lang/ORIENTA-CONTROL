@@ -12,6 +12,7 @@ function thenable<T>(result: T) {
   const self = () => builder;
   builder.select = vi.fn(self);
   builder.eq = vi.fn(self);
+  builder.is = vi.fn(self);
   builder.in = vi.fn(self);
   builder.order = vi.fn(self);
   builder.range = vi.fn(self);
@@ -25,12 +26,13 @@ function clientForProgressUpdates(args: {
   organizationId: string;
   updates?: unknown[];
   profiles?: unknown[];
+  documents?: unknown[];
 }) {
   return {
     from(table: string) {
       if (table === "action_plans") {
         return thenable({
-          data: { id: planId, recommendation_id: recommendationId },
+          data: { id: planId, recommendation_id: recommendationId, revision: 2 },
           error: null,
         });
       }
@@ -45,6 +47,9 @@ function clientForProgressUpdates(args: {
       }
       if (table === "profiles") {
         return thenable({ data: args.profiles ?? [], error: null });
+      }
+      if (table === "action_plan_documents") {
+        return thenable({ data: args.documents ?? [], error: null });
       }
       throw new Error(`tabela inesperada: ${table}`);
     },
@@ -100,6 +105,50 @@ describe("ActionPlansQueryService.listPlanProgressUpdates", () => {
         description: "Capacitação iniciada com a equipe.",
         createdAt: "2026-08-13T12:00:00Z",
         createdByName: "Alice",
+      },
+    ]);
+  });
+});
+
+describe("ActionPlansQueryService.listPlanDocuments", () => {
+  it("devolve os arquivos gravados na ação", async () => {
+    const service = new ActionPlansQueryService(
+      clientForProgressUpdates({
+        organizationId,
+        documents: [
+          {
+            id: "doc-1",
+            action_revision: 2,
+            kind: "file",
+            title: "Ofício de publicação",
+            external_link: null,
+            original_filename: "oficio.pdf",
+            mime_type: "application/pdf",
+            size_bytes: 2048,
+            file_validation_status: "valid",
+            validated_at: "2026-08-13T10:00:00Z",
+            created_at: "2026-08-13T10:00:00Z",
+          },
+        ],
+      }) as never,
+    );
+
+    await expect(
+      service.listPlanDocuments(planId, { role: "respondent", organizationId }),
+    ).resolves.toEqual([
+      {
+        id: "doc-1",
+        actionRevision: 2,
+        kind: "file",
+        title: "Ofício de publicação",
+        externalLink: null,
+        originalFilename: "oficio.pdf",
+        mimeType: "application/pdf",
+        sizeBytes: 2048,
+        fileValidationStatus: "valid",
+        validatedAt: "2026-08-13T10:00:00Z",
+        createdAt: "2026-08-13T10:00:00Z",
+        isCurrentRevision: true,
       },
     ]);
   });

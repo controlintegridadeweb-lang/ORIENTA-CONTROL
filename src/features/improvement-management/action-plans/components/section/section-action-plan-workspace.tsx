@@ -17,7 +17,6 @@ import {
   sectionPlanStatusFromSection,
 } from "@/features/improvement-management/action-plans/components/section/section-plan-status-badge";
 import { SectionWorkspaceOverview } from "@/features/improvement-management/action-plans/components/section/section-workspace-overview";
-import { SectionProblemSolutionTree } from "@/features/improvement-management/action-plans/components/section/section-problem-solution-tree";
 import { SectionWorkspaceActions } from "@/features/improvement-management/action-plans/components/section/section-workspace-actions";
 import { SectionWorkspaceMonitoring } from "@/features/improvement-management/action-plans/components/section/section-workspace-monitoring";
 import {
@@ -189,7 +188,6 @@ export function SectionActionPlanWorkspace({
       <RecommendationDetailTabs tabs={tabs} aria-label="Seções do workspace" />
 
       {activeTab === "visao-geral" ? <SectionWorkspaceOverview section={section} /> : null}
-      {activeTab === "problemas-solucoes" ? <SectionProblemSolutionTree section={section} /> : null}
       {activeTab === "acoes" ? (
         <SectionWorkspaceActions role={role} section={section} parentReturnTo={returnTo} />
       ) : null}

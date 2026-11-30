@@ -2,13 +2,12 @@ import { actionNumberInSection } from "@/features/improvement-management/action-
 import type { SectionActionPlanGroup } from "@/features/improvement-management/action-plans/section-action-plan-model";
 import {
   OverviewBlockTitle,
-  OverviewSoftPanel,
+  OverviewCardShell,
   overviewStack,
 } from "@/features/improvement-management/recommendations/components/hub/overview-section-primitives";
-import {
-  RecommendationCardField,
-  RecommendationCardText,
-} from "@/features/improvement-management/recommendations/components/recommendation-card-field";
+import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
+import { recommendationAxisSurface } from "@/features/improvement-management/recommendations/components/recommendation-list-surface";
+import { RespondentRecommendationProgress } from "@/features/improvement-management/recommendations/components/respondent/respondent-recommendation-progress";
 import { countLabel } from "@/shared/format/count-label";
 
 type SectorAction = {
@@ -52,6 +51,7 @@ export function sectionActionsBySector(section: SectionActionPlanGroup): Section
 export function SectionMonitoringSectors({ section }: { section: SectionActionPlanGroup }) {
   const groups = sectionActionsBySector(section);
   if (groups.length === 0) return null;
+  const surface = recommendationAxisSurface(section.axisName);
 
   return (
     <section aria-labelledby="section-sectors-heading" className={overviewStack}>
@@ -62,33 +62,49 @@ export function SectionMonitoringSectors({ section }: { section: SectionActionPl
       />
       <div className="space-y-3">
         {groups.map((group) => (
-          <OverviewSoftPanel key={group.sector}>
+          <OverviewCardShell key={group.sector} accentColor={surface.accent}>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
-              <RecommendationCardField label="Setor">
-                <RecommendationCardText variant="highlight">{group.sector}</RecommendationCardText>
-              </RecommendationCardField>
-              <RecommendationCardText variant="meta">
+              <div className="space-y-1">
+                <p className={recommendationCardType.caption}>Setor</p>
+                <h3 className={recommendationCardType.title}>{group.sector}</h3>
+              </div>
+              <span
+                className="inline-flex w-fit shrink-0 items-center rounded-full px-2.5 py-1 text-xs font-normal"
+                style={{ backgroundColor: surface.soft, color: surface.accent }}
+              >
                 {countLabel(group.actions.length, "ação", "ações")}
-              </RecommendationCardText>
+              </span>
             </div>
-            <ul className="mt-4 space-y-2" aria-label={`Ações de ${group.sector}`}>
+            <ul className="space-y-3" aria-label={`Ações de ${group.sector}`}>
               {group.actions.map((action) => (
                 <li
                   key={action.id}
-                  className="flex items-start justify-between gap-3 border-t border-slate-200/70 pt-2"
+                  className="flex items-center gap-3 border-t border-slate-100 pt-3"
                 >
-                  <p className="min-w-0 text-sm text-slate-800">
-                    <span className="font-medium">{action.label}</span>
-                    {" · "}
+                  <span
+                    className="inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-xs font-normal"
+                    style={{ backgroundColor: surface.soft, color: surface.accent }}
+                  >
+                    {action.label}
+                  </span>
+                  <p className={`${recommendationCardType.content} min-w-0 flex-1`}>
+                    <span className="sr-only">{action.label} · </span>
                     {action.text}
                   </p>
-                  <span className="shrink-0 text-sm font-medium tabular-nums text-slate-600">
+                  <div className="hidden w-24 shrink-0 sm:block">
+                    <RespondentRecommendationProgress
+                      value={action.progress}
+                      size="sm"
+                      ariaLabel={`Andamento de ${action.label}`}
+                    />
+                  </div>
+                  <span className="w-10 shrink-0 text-right text-sm font-normal tabular-nums text-slate-800">
                     {action.progress}%
                   </span>
                 </li>
               ))}
             </ul>
-          </OverviewSoftPanel>
+          </OverviewCardShell>
         ))}
       </div>
     </section>

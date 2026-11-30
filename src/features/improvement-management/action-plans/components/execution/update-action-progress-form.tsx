@@ -1,8 +1,7 @@
 "use client";
 
-import { typography } from "@/shared/layout/design-system";
-
 import { useId, useState } from "react";
+import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import { updateRespondentActionProgress } from "@/features/improvement-management/action-plans/client";
 import {
@@ -70,7 +69,7 @@ export function UpdateActionProgressForm({
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className={typography.subsectionTitle}>Atualizar andamento</h3>
+        <h3 className={recommendationCardType.title}>Atualizar andamento</h3>
         <button type="button" className={formSurface.secondaryButtonSm} onClick={onCancel}>
           Cancelar
         </button>
@@ -92,7 +91,7 @@ export function UpdateActionProgressForm({
 
         <div className={formSurface.fieldGroup}>
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className={formSurface.label} id={progressLabelId}>
+            <span className={recommendationCardType.title} id={progressLabelId}>
               Progresso da ação
             </span>
             <div className="flex items-center gap-2">
@@ -148,7 +147,7 @@ export function UpdateActionProgressForm({
         </div>
 
         <label className={formSurface.fieldGroup}>
-          <span className={formSurface.label}>O que foi realizado nesta atualização?</span>
+          <span className={recommendationCardType.title}>O que foi realizado nesta atualização?</span>
           <textarea
             name="progressUpdateDescription"
             rows={3}

@@ -1,4 +1,5 @@
 import { actionPlanAvailabilityForCycleState } from "@/features/improvement-management/action-plans/availability";
+import type { RecommendationStatus } from "@/features/improvement-management/recommendations/schemas";
 import type { RespondentRecommendationItem } from "@/features/improvement-management/recommendations/respondent-presentation";
 import { formatRecommendationDate } from "@/features/improvement-management/recommendations/components/respondent/respondent-recommendation-row-utils";
 import { RECOMMENDATION_REGISTRY, recommendationTypeLabel } from "@/shared/ui/status-registry";
@@ -10,12 +11,20 @@ import {
 export const RECOMMENDATION_CARD_LABELS = {
   form: "Formulário",
   organization: "Órgão",
+  /** Pergunta visível no card do respondente, acima da recomendação. */
+  motivatingQuestion: "Pergunta que motivou a recomendação",
   originQuestion: "Pergunta de origem",
   recommendation: "Recomendação",
   situation: "Situação",
   progress: "Progresso",
+  actions: "Ações",
+  consultOrigin: "Ver origem",
+  nextStep: "Próximo passo",
   reason: "Motivo",
-  lastUpdatedPrefix: "Atualizado",
+  lastUpdatedPrefix: "Atualizado em",
+  actionsCount: "Ações",
+  progressState: "Andamento",
+  lastUpdate: "Última atualização",
   showSecondary: "Ver informações adicionais",
   hideSecondary: "Ocultar informações adicionais",
   secondaryTitle: "Informações adicionais",
@@ -34,7 +43,7 @@ export function originQuestionsHeading(count: number): string {
 
 export const RECOMMENDATION_PRIMARY_ACTION_LABELS = {
   registerActions: "Cadastrar ações",
-  continuePlan: "Continuar plano de integridade e compliance",
+  continuePlan: "Continuar elaboração",
   viewActions: "Visualizar ações",
   followActions: "Acompanhar ações",
   followDiagnosis: "Acompanhar diagnóstico",
@@ -67,9 +76,16 @@ export type RecommendationCardViewModel = {
   recommendationText: string;
   actionSummary: string;
   actionCountLabel?: string;
+  actionCount: number;
   lastUpdatedLabel?: string;
   lastUpdatedIso?: string;
   progressPercent?: number;
+  /** Rótulo curto do selo de situação, separado da contagem de ações. */
+  statusLabel: string;
+  /** Uma frase que diz o que fazer agora, sem repetir o selo nem o botão. */
+  guidance: string;
+  /** Barra só com avanço real. 0% apenas repete “ainda sem avanço”. */
+  showProgress: boolean;
   primaryAction: RecommendationPrimaryAction | null;
   secondaryDetails?: RecommendationSecondaryDetails;
 };
@@ -92,6 +108,68 @@ function sectionPlanHref(item: RespondentRecommendationItem, returnPath: string)
 function actionCountSummary(item: RespondentRecommendationItem): string {
   if (item.actionCount <= 0) return "Sem ações vinculadas";
   return item.actionCount === 1 ? "1 ação vinculada" : `${item.actionCount} ações vinculadas`;
+}
+
+/**
+ * Orientação do card quando ainda falta uma instrução.
+ * Com ações já cadastradas, a contagem e o andamento ficam em campos rotulados.
+ */
+export function resolveRecommendationGuidance(item: RespondentRecommendationItem): string {
+  switch (item.status) {
+    case "dismissed":
+      return "Nada mais precisa ser feito nesta recomendação.";
+    case "completed":
+      return "Consulte o que foi realizado.";
+    case "awaiting_approval":
+      return "O plano já foi enviado.";
+    case "adjustment_requested":
+      return "Revise o que foi pedido e reenvie o plano.";
+    case "exception_requested":
+      return "Não altere o plano até sair o resultado.";
+    case "in_action_plan":
+      if (item.actionCount <= 0) return "Inclua as ações que ainda faltam.";
+      // A contagem e o andamento aparecem como dados rotulados no card.
+      return "";
+    case "generated":
+      break;
+  }
+
+  if (!item.hasPlan && !item.canCreateActionPlan) {
+    return (
+      actionPlanAvailabilityForCycleState(item.cycleState)?.description ??
+      "O cadastro será liberado quando o diagnóstico estiver consolidado."
+    );
+  }
+
+  return "Defina o que será feito para atender esta recomendação.";
+}
+
+/** Selo curto da recomendação, sem a frase longa do registro oficial. */
+export function shortRecommendationStatusLabel(status: RecommendationStatus): string {
+  switch (status) {
+    case "dismissed":
+      return "Dispensada";
+    case "completed":
+      return "Concluída";
+    case "awaiting_approval":
+      return "Aguardando aceite";
+    case "adjustment_requested":
+      return "Ajuste solicitado";
+    case "exception_requested":
+      return "Exceção em análise";
+    case "in_action_plan":
+      return "Em elaboração";
+    case "generated":
+      return "Aguardando ações";
+  }
+}
+
+/** Selo curto do card — a contagem de ações fica em outra linha. */
+export function resolveCardStatusLabel(item: RespondentRecommendationItem): string {
+  if (item.status === "generated" && !item.canCreateActionPlan) {
+    return "Aguardando liberação";
+  }
+  return shortRecommendationStatusLabel(item.status);
 }
 
 /**
@@ -263,9 +341,13 @@ export function toRecommendationCardViewModel(
     recommendationText: item.recommendationText,
     actionSummary: resolveOperationalSituation(item),
     actionCountLabel: actionCountSummary(item),
+    actionCount: item.actionCount,
     lastUpdatedLabel: lastUpdatedLabel && lastUpdatedLabel !== "—" ? lastUpdatedLabel : undefined,
     lastUpdatedIso: updatedIso,
     progressPercent: showProgress ? item.progress : 0,
+    statusLabel: resolveCardStatusLabel(item),
+    guidance: resolveRecommendationGuidance(item),
+    showProgress: item.progress > 0,
     primaryAction: resolveRecommendationPrimaryAction(item, returnPath),
     secondaryDetails: buildSecondaryDetails(item),
   };

@@ -9,6 +9,7 @@ import {
   removeActionPlanDocument,
 } from "@/features/improvement-management/action-plans/client";
 import { describeError, notify } from "@/infrastructure/notifications/notify";
+import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
 import { formSurface } from "@/shared/layout/form-surface";
 import { LoadingButton } from "@/shared/ui/components/loading";
 
@@ -113,9 +114,7 @@ export function ActionPlanEvidenceManager({
       aria-label="Documentos e comprovantes"
     >
       <div>
-        <h4 className={embedded ? formSurface.label : "text-sm font-semibold text-slate-900"}>
-          Documentos e comprovantes
-        </h4>
+        <h4 className={recommendationCardType.title}>Documentos e comprovantes</h4>
         {!embedded ? (
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
             Anexe arquivos (PDF, PNG, JPEG, WebP) ou links HTTPS. O aceite administrativo exige ao
@@ -198,7 +197,7 @@ export function ActionPlanEvidenceManager({
         <div className={formSurface.messageWarning}>
           <p className="font-semibold">Remover “{removing.title}”?</p>
           <label className={`${formSurface.fieldGroup} mt-2`}>
-            <span className={formSurface.label}>Motivo da remoção</span>
+            <span className={recommendationCardType.title}>Motivo da remoção</span>
             <textarea
               value={removalReason}
               onChange={(event) => setRemovalReason(event.target.value)}
@@ -267,12 +266,12 @@ export function ActionPlanEvidenceManager({
             </button>
           </div>
           <label className={formSurface.fieldGroup}>
-            <span className={formSurface.label}>Título da comprovação</span>
+            <span className={recommendationCardType.title}>Título da comprovação</span>
             <input name="title" className={formSurface.input} minLength={3} maxLength={200} required placeholder="Ex.: Relatório de implantação" />
           </label>
           {kind === "file" ? (
             <label className={formSurface.fieldGroup}>
-              <span className={formSurface.label}>Arquivo</span>
+              <span className={recommendationCardType.title}>Arquivo</span>
               <input
                 name="file"
                 type="file"
@@ -286,7 +285,7 @@ export function ActionPlanEvidenceManager({
             </label>
           ) : (
             <label className={formSurface.fieldGroup}>
-              <span className={formSurface.label}>Endereço HTTPS</span>
+              <span className={recommendationCardType.title}>Endereço HTTPS</span>
               <input name="externalLink" type="url" pattern="https://.*" className={formSurface.input} required placeholder="https://…" />
             </label>
           )}

@@ -123,7 +123,7 @@ export function ActionMonitoringWorkspace({ role }: Props) {
       />
 
       {selectedPlan ? (
-        <ExecutionProofsSection plan={selectedPlan} consultHref={evidenceHref} />
+        <ExecutionProofsSection plan={selectedPlan} consultHref={evidenceHref} role={role} />
       ) : null}
 
       <AuditHistorySection
@@ -137,6 +137,9 @@ export function ActionMonitoringWorkspace({ role }: Props) {
         onRetry={data.retryAudit}
         onPrevious={data.previousAuditPage}
         onNext={data.nextAuditPage}
+        documents={data.documents}
+        documentsLoading={data.documentsLoading}
+        updates={data.progressUpdates}
       />
     </div>
   );

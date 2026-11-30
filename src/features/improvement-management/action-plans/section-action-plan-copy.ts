@@ -7,9 +7,6 @@ import type {
 } from "./section-action-plan-model";
 
 export const SECTION_PLAN_EMPTY = {
-  treeTitle: "Nenhuma estrutura de problemas e soluções foi registrada para esta seção.",
-  treeDescription:
-    "A árvore desta seção é derivada das perguntas do diagnóstico, das recomendações e das ações vinculadas.",
   actionsTitle: "Nenhuma ação foi cadastrada para as recomendações desta seção.",
   actionsDescription: "O acompanhamento ficará disponível quando houver ações vinculadas às recomendações.",
   monitoringTitle: "Não há ações para monitorar nesta seção",

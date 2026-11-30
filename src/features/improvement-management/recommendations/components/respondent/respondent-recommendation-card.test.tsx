@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RespondentRecommendationItem } from "@/features/improvement-management/recommendations/respondent-presentation";
@@ -68,7 +68,7 @@ describe("RespondentRecommendationCard", () => {
     cleanup();
   });
 
-  it("ordena formulário → pergunta → recomendação → situação no DOM", () => {
+  it("mostra formulário, pergunta, recomendação e o botão nessa ordem", () => {
     const viewModel = toRecommendationCardViewModel(item(), "/respondente/recomendacoes", {
       recommendationDisplayCode: "1.1",
     });
@@ -78,31 +78,47 @@ describe("RespondentRecommendationCard", () => {
     expect(article).toBeTruthy();
     const html = article!.textContent ?? "";
     const formIndex = html.indexOf("Formulário");
-    const questionIndex = html.indexOf("Pergunta de origem");
-    const recommendationLabelIndex = html.indexOf("Recomendação 1.1");
+    const questionIndex = html.indexOf("Pergunta que motivou a recomendação");
     const questionTextIndex = html.indexOf("capacitação compatível");
+    const recommendationLabelIndex = html.indexOf("Recomendação 1.1");
     const recommendationTextIndex = html.indexOf("Promover a capacitação");
-    const situationIndex = html.indexOf("Situação");
+    const actionIndex = html.indexOf("Cadastrar ações");
 
     expect(formIndex).toBeGreaterThan(-1);
     expect(questionIndex).toBeGreaterThan(formIndex);
-    expect(recommendationLabelIndex).toBeGreaterThan(questionIndex);
     expect(questionTextIndex).toBeGreaterThan(questionIndex);
-    expect(recommendationTextIndex).toBeGreaterThan(questionTextIndex);
-    expect(situationIndex).toBeGreaterThan(recommendationTextIndex);
+    expect(recommendationLabelIndex).toBeGreaterThan(questionTextIndex);
+    expect(recommendationTextIndex).toBeGreaterThan(recommendationLabelIndex);
+    expect(actionIndex).toBeGreaterThan(recommendationTextIndex);
+    expect(html).not.toContain("Ações");
+    expect(html).not.toContain("Progresso");
+    expect(html).not.toContain("Pergunta de origem");
+    expect(html).not.toContain("Ver origem");
+    expect(screen.getByText("Aguardando ações")).toBeTruthy();
+    expect(
+      screen.getByText("Defina o que será feito para atender esta recomendação."),
+    ).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Formulário" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Pergunta que motivou a recomendação" }),
+    ).toBeTruthy();
   });
 
-  it("usa o rótulo Pergunta de origem", () => {
+  it("mostra a pergunta que motivou a recomendação sem recolher a origem", () => {
     const viewModel = toRecommendationCardViewModel(item(), "/respondente/recomendacoes");
     render(<RespondentRecommendationCard viewModel={viewModel} />);
-    expect(screen.getByRole("heading", { name: "Pergunta de origem" })).toBeTruthy();
+    expect(
+      screen.getByRole("heading", { name: "Pergunta que motivou a recomendação" }),
+    ).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Pergunta de origem" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ver origem" })).toBeNull();
     expect(screen.queryByText("Critério de origem")).toBeNull();
   });
 
   it("não concatena órgão no bloco de formulário", () => {
     const viewModel = toRecommendationCardViewModel(item(), "/respondente/recomendacoes");
     render(<RespondentRecommendationCard viewModel={viewModel} />);
-    expect(screen.getByText(/Diagnóstico de Integridade 2026 · Versão 1/)).toBeTruthy();
+    expect(screen.getByText(/Diagnóstico de Integridade 2026 - Versão 1/)).toBeTruthy();
     expect(screen.queryByText(/· Corpo de Bombeiros/i)).toBeNull();
   });
 
@@ -131,7 +147,12 @@ describe("RespondentRecommendationCard", () => {
     const withoutPlan = toRecommendationCardViewModel(item(), "/respondente/recomendacoes");
     const { rerender } = render(<RespondentRecommendationCard viewModel={withoutPlan} />);
     expect(screen.getByRole("link", { name: /Cadastrar ações/i })).toBeTruthy();
-    expect(screen.getByText("Aguardando cadastro de ações")).toBeTruthy();
+    expect(screen.getByText("Aguardando ações")).toBeTruthy();
+    expect(
+      screen.getByText("Defina o que será feito para atender esta recomendação."),
+    ).toBeTruthy();
+    expect(screen.queryByText("Sem ações vinculadas")).toBeNull();
+    expect(screen.queryByRole("progressbar")).toBeNull();
     expect(screen.queryByText("Em andamento")).toBeNull();
 
     const withPlan = toRecommendationCardViewModel(
@@ -144,11 +165,21 @@ describe("RespondentRecommendationCard", () => {
       "/respondente/recomendacoes",
     );
     rerender(<RespondentRecommendationCard viewModel={withPlan} />);
-    expect(screen.getByRole("link", { name: /Continuar plano de integridade e compliance/i })).toBeTruthy();
+    expect(screen.getByRole("link", { name: /Continuar elaboração/i })).toBeTruthy();
+    expect(screen.getByText("Em elaboração")).toBeTruthy();
+    expect(screen.getByText("Ações")).toBeTruthy();
+    expect(screen.getByText("1")).toBeTruthy();
+    expect(screen.getByText("Andamento")).toBeTruthy();
+    expect(screen.getByText("20%")).toBeTruthy();
+    expect(screen.queryByText(/Há 1 ação vinculada/)).toBeNull();
+    expect(screen.queryByText(/ainda sem avanço/)).toBeNull();
+    expect(screen.queryByText(/Atualizado em/)).toBeNull();
+    expect(screen.getByRole("progressbar")).toBeTruthy();
+    expect(screen.queryByText("Progresso")).toBeNull();
     expect(screen.queryByRole("link", { name: /Cadastrar ações/i })).toBeNull();
   });
 
-  it("permite expandir detalhes secundários por teclado", () => {
+  it("mostra observações entre a recomendação e o botão", () => {
     const viewModel = toRecommendationCardViewModel(
       item({
         status: "in_action_plan",
@@ -174,17 +205,15 @@ describe("RespondentRecommendationCard", () => {
       "/respondente/recomendacoes",
     );
 
-    render(<RespondentRecommendationCard viewModel={viewModel} />);
+    const { container } = render(<RespondentRecommendationCard viewModel={viewModel} />);
+    const html = container.textContent ?? "";
+    const recommendationTextIndex = html.indexOf("Promover a capacitação");
+    const observationsIndex = html.indexOf("Histórico administrativo");
+    const actionIndex = html.indexOf("Continuar elaboração");
 
-    const toggle = screen.getByRole("button", { name: /Ver informações adicionais/i });
-    expect(toggle.getAttribute("aria-expanded")).toBe("false");
-    expect(toggle.getAttribute("aria-controls")).toBeTruthy();
-    toggle.focus();
-    expect(document.activeElement).toBe(toggle);
-    fireEvent.keyDown(toggle, { key: "Enter", code: "Enter" });
-    fireEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect(screen.getByText("Histórico administrativo")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: /Ver origem/i })).toBeNull();
+    expect(observationsIndex).toBeGreaterThan(recommendationTextIndex);
+    expect(actionIndex).toBeGreaterThan(observationsIndex);
   });
 });
 
@@ -221,9 +250,12 @@ describe("RespondentRecommendationList", () => {
     expect(
       screen.getByRole("heading", { name: /Seção 1 — Gestão da Transparência/i }),
     ).toBeTruthy();
-    expect(screen.getByText("Critério A?")).toBeTruthy();
     expect(screen.getByText("Recomendação A completa.")).toBeTruthy();
-    expect(screen.getByText("Critério B?")).toBeTruthy();
     expect(screen.getByText("Recomendação B completa.")).toBeTruthy();
+    expect(screen.getAllByRole("heading", { name: "Pergunta que motivou a recomendação" })).toHaveLength(
+      2,
+    );
+    expect(screen.getByText("Critério A?")).toBeTruthy();
+    expect(screen.getByText("Critério B?")).toBeTruthy();
   });
 });

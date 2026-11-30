@@ -1,8 +1,13 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, FileText, Link2 } from "lucide-react";
 import type { ActionPlanAction, ActionPlanDocument } from "@/features/improvement-management/action-plans/domain-model";
+import {
+  listActionPlanDocuments,
+  listRespondentActionPlanDocuments,
+} from "@/features/improvement-management/action-plans/client";
 import {
   ACTION_DOCUMENT_STATUS_LABEL,
   summarizeActionDocuments,
@@ -16,6 +21,7 @@ import { statusPillBase } from "@/shared/ui/components/status-pill";
 type Props = {
   plan: ActionPlanAction;
   consultHref: string | null;
+  role?: "admin" | "respondent";
 };
 
 function statusBadgeClass(
@@ -29,6 +35,19 @@ function statusBadgeClass(
 
 function documentTitle(document: ActionPlanDocument): string {
   return document.title.trim() || document.originalFilename || "Comprovação";
+}
+
+function documentHref(document: ActionPlanDocument): string | null {
+  if (document.kind === "link") return document.externalLink;
+  if (document.fileValidationStatus !== "valid") return null;
+  return `/api/action-plan-documents/${encodeURIComponent(document.id)}/file?download=1`;
+}
+
+function consultableDocuments(documents: ActionPlanDocument[]): ActionPlanDocument[] {
+  return documents
+    .filter((document) => document.fileValidationStatus !== "removed")
+    .slice()
+    .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 }
 
 function documentMeta(document: ActionPlanDocument): string {
@@ -46,8 +65,33 @@ function documentMeta(document: ActionPlanDocument): string {
   return date;
 }
 
-export function ExecutionProofsSection({ plan, consultHref }: Props) {
-  const summary = summarizeActionDocuments(plan.documents);
+export function ExecutionProofsSection({ plan, consultHref, role }: Props) {
+  const [storedDocuments, setStoredDocuments] = useState<ActionPlanDocument[] | null>(null);
+  const [loadingDocuments, setLoadingDocuments] = useState(Boolean(role));
+
+  useEffect(() => {
+    if (!role) return;
+    let cancelled = false;
+    const load = role === "admin" ? listActionPlanDocuments : listRespondentActionPlanDocuments;
+    setLoadingDocuments(true);
+    void load(plan.id)
+      .then((items) => {
+        if (!cancelled) setStoredDocuments(items);
+      })
+      .catch(() => {
+        if (!cancelled) setStoredDocuments(null);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadingDocuments(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [plan.id, role]);
+
+  const source = storedDocuments ?? plan.documents;
+  const summary = summarizeActionDocuments(source);
+  const documents = consultableDocuments(source);
   const consultLink = consultHref ? (
     <Link href={consultHref} className={formSurface.secondaryButtonSm}>
       Consultar comprovações
@@ -57,14 +101,18 @@ export function ExecutionProofsSection({ plan, consultHref }: Props) {
 
   return (
     <PanelSection title="Comprovações da execução" size="compact">
-      {summary.current.length === 0 ? (
-        <p className={typography.auxiliary}>Nenhuma comprovação nesta revisão da ação.</p>
+      {loadingDocuments && documents.length === 0 ? (
+        <p className={typography.auxiliary}>Carregando comprovações…</p>
+      ) : documents.length === 0 ? (
+        <p className={typography.auxiliary}>Nenhuma comprovação anexada nesta ação.</p>
       ) : (
         <div className="space-y-3">
           {summary.line ? <p className={typography.meta}>{summary.line}</p> : null}
           <ul className="space-y-2">
-            {summary.recent.map((document) => {
+            {documents.map((document) => {
               const KindIcon = document.kind === "file" ? FileText : Link2;
+              const href = documentHref(document);
+              const title = documentTitle(document);
               return (
                 <li
                   key={document.id}
@@ -77,18 +125,28 @@ export function ExecutionProofsSection({ plan, consultHref }: Props) {
                     <KindIcon className="h-4 w-4" />
                   </span>
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium text-slate-900">
-                      {documentTitle(document)}
-                    </p>
+                    <p className="truncate text-sm font-medium text-slate-900">{title}</p>
                     <p className={`mt-0.5 truncate ${typography.meta}`}>
                       {documentMeta(document)}
                     </p>
                   </div>
-                  <span
-                    className={`${statusPillBase} ${statusBadgeClass(document.fileValidationStatus)} shrink-0`}
-                  >
-                    {ACTION_DOCUMENT_STATUS_LABEL[document.fileValidationStatus]}
-                  </span>
+                  <div className="flex shrink-0 flex-col items-end gap-2">
+                    <span
+                      className={`${statusPillBase} ${statusBadgeClass(document.fileValidationStatus)}`}
+                    >
+                      {ACTION_DOCUMENT_STATUS_LABEL[document.fileValidationStatus]}
+                    </span>
+                    {href ? (
+                      <a
+                        href={href}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={formSurface.secondaryButtonSm}
+                      >
+                        Abrir
+                      </a>
+                    ) : null}
+                  </div>
                 </li>
               );
             })}

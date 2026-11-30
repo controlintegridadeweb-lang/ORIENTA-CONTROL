@@ -2,7 +2,6 @@ export const SECTION_ACTION_WORKSPACE_TABS = [
   "visao-geral",
   "acoes",
   "monitoramento",
-  "problemas-solucoes",
 ] as const;
 
 export type SectionActionWorkspaceTab = (typeof SECTION_ACTION_WORKSPACE_TABS)[number];

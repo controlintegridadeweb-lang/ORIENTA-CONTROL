@@ -1,8 +1,7 @@
 "use client";
 
-import { typography } from "@/shared/layout/design-system";
-
 import { useState } from "react";
+import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import { cancelRespondentActionPlan } from "@/features/improvement-management/action-plans/client";
 import { formSurface } from "@/shared/layout/form-surface";
@@ -64,7 +63,7 @@ export function CancelActionDialog({
         className="w-full max-w-lg space-y-4 rounded-xl bg-white p-5 shadow-xl"
       >
         <div>
-          <h3 id="cancel-action-title" className={typography.subsectionTitle}>
+          <h3 id="cancel-action-title" className={recommendationCardType.title}>
             Cancelar ação?
           </h3>
           <p className="mt-1 text-sm text-slate-600">
@@ -76,7 +75,7 @@ export function CancelActionDialog({
         {error ? <p role="alert" className={formSurface.messageError}>{error}</p> : null}
 
         <label className={`${formSurface.fieldGroup} block`}>
-          <span className={formSurface.label}>Motivo do cancelamento</span>
+          <span className={recommendationCardType.title}>Motivo do cancelamento</span>
           <textarea
             name="observations"
             rows={3}

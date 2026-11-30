@@ -4,7 +4,10 @@
  * respondente; pareceres administrativos permanecem em serviço próprio.
  */
 import { z } from "zod";
-import { buildActionPlanByCyclePayload } from "@/features/improvement-management/action-plans/domain-model";
+import {
+  buildActionPlanByCyclePayload,
+  type ActionPlanDocument,
+} from "@/features/improvement-management/action-plans/domain-model";
 import { isGlobalAdmin } from "@/infrastructure/auth/scope";
 import { createSupabaseServiceRoleClient } from "@/infrastructure/supabase/server";
 import { resolveCycleOperationalScope } from "@/infrastructure/supabase/cycle-operational-scope";
@@ -31,6 +34,20 @@ import type {
   ActionPlanListItem,
   ActionPlansListResult,
 } from "./types";
+
+const planDocumentRowSchema = z.object({
+  id: z.string().min(1),
+  action_revision: z.coerce.number().int().positive(),
+  kind: z.enum(["file", "link"]),
+  title: z.string(),
+  external_link: z.string().nullable().optional(),
+  original_filename: z.string().nullable().optional(),
+  mime_type: z.string().nullable().optional(),
+  size_bytes: z.union([z.null(), z.coerce.number().int().nonnegative()]).optional(),
+  file_validation_status: z.enum(["not_applicable", "valid", "rejected", "removed"]),
+  validated_at: z.string().nullable().optional(),
+  created_at: z.string(),
+});
 
 export class ActionPlansQueryService {
   private supabase: Client;
@@ -281,6 +298,44 @@ export class ActionPlansQueryService {
       .object({ cycles: z.object({ organization_id: z.string().min(1) }) })
       .parse(rec).cycles.organization_id;
     enforceOrgScope(caller, organizationId);
+  }
+
+  async listPlanDocuments(planId: string, caller: Caller): Promise<ActionPlanDocument[]> {
+    await this.requirePlanScope(planId, caller);
+
+    const { data: plan, error: planError } = await this.supabase
+      .from("action_plans")
+      .select("revision")
+      .eq("id", planId)
+      .maybeSingle();
+    if (planError) throw planError;
+    if (!plan) throw new ActionPlansNotFoundError("Plano não encontrado.");
+    const revision = Math.max(1, Number(plan.revision ?? 1));
+
+    const { data, error } = await this.supabase
+      .from("action_plan_documents")
+      .select(
+        "id, action_revision, kind, title, external_link, original_filename, mime_type, size_bytes, file_validation_status, validated_at, created_at",
+      )
+      .eq("action_plan_id", planId)
+      .is("deactivated_at", null)
+      .order("created_at", { ascending: false });
+    if (error) throw error;
+
+    return z.array(planDocumentRowSchema).parse(data ?? []).map((row) => ({
+      id: row.id,
+      actionRevision: row.action_revision,
+      kind: row.kind,
+      title: row.title,
+      externalLink: row.external_link ?? null,
+      originalFilename: row.original_filename ?? null,
+      mimeType: row.mime_type ?? null,
+      sizeBytes: row.size_bytes ?? null,
+      fileValidationStatus: row.file_validation_status,
+      validatedAt: row.validated_at ?? null,
+      createdAt: row.created_at,
+      isCurrentRevision: row.action_revision === revision,
+    }));
   }
 
   async listPlanProgressUpdates(

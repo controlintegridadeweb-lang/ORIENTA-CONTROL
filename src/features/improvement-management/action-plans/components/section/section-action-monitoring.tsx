@@ -84,7 +84,9 @@ export function SectionActionMonitoring({ role, section }: Props) {
 
       <RecentActivitySection items={data.progressUpdates} loading={data.operationalLoading} />
 
-      {selectedPlan ? <ExecutionProofsSection plan={selectedPlan} consultHref={null} /> : null}
+      {selectedPlan ? (
+        <ExecutionProofsSection plan={selectedPlan} consultHref={null} role={role} />
+      ) : null}
 
       <AuditHistorySection
         items={data.auditFeedItems}
@@ -97,6 +99,9 @@ export function SectionActionMonitoring({ role, section }: Props) {
         onRetry={data.retryAudit}
         onPrevious={data.previousAuditPage}
         onNext={data.nextAuditPage}
+        documents={data.documents}
+        documentsLoading={data.documentsLoading}
+        updates={data.progressUpdates}
       />
     </div>
   );
