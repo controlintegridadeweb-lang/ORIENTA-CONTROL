@@ -70,6 +70,7 @@ export function ExecutionProofsSection({ plan, consultHref, role }: Props) {
     if (!role) return;
     let cancelled = false;
     const load = role === "admin" ? listActionPlanDocuments : listRespondentActionPlanDocuments;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- Inicia a leitura assíncrona da API para a ação atual; os demais setters ficam na continuação da requisição.
     setLoadingDocuments(true);
     void load(plan.id)
       .then((items) => {

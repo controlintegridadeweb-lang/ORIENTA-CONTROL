@@ -94,8 +94,8 @@ function ActionExecution({
           <p className={recommendationCardType.content}>{actionGuidance(action)}</p>
           {sector || dueLabel || showActionProgress(action) ? (
             <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
-              <ActionFact label="Responsável" children={sector} />
-              <ActionFact label="Prazo" children={dueLabel} />
+              <ActionFact label="Responsável">{sector}</ActionFact>
+              <ActionFact label="Prazo">{dueLabel}</ActionFact>
               {showActionProgress(action) ? (
                 <div>
                   <dt className={recommendationCardType.caption}>
