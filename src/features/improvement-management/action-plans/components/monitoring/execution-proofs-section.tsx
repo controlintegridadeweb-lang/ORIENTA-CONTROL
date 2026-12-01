@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, FileText, Link2 } from "lucide-react";
+import { ArrowRight, ExternalLink } from "lucide-react";
 import type { ActionPlanAction, ActionPlanDocument } from "@/features/improvement-management/action-plans/domain-model";
 import {
   listActionPlanDocuments,
@@ -16,7 +16,6 @@ import { formatLocalDate } from "@/shared/datetime/business-date";
 import { PanelSection } from "@/shared/ui/components/panel-section";
 import { formSurface } from "@/shared/layout/form-surface";
 import { typography } from "@/shared/layout/design-system";
-import { statusPillBase } from "@/shared/ui/components/status-pill";
 
 type Props = {
   plan: ActionPlanAction;
@@ -24,13 +23,11 @@ type Props = {
   role?: "admin" | "respondent";
 };
 
-function statusBadgeClass(
-  status: ActionPlanDocument["fileValidationStatus"],
-): string {
-  if (status === "valid") return formSurface.badge.success;
-  if (status === "rejected") return formSurface.badge.danger;
-  if (status === "removed") return formSurface.badge.muted;
-  return formSurface.badge.info;
+function statusTextClass(status: ActionPlanDocument["fileValidationStatus"]): string {
+  if (status === "valid") return "font-medium text-brand-700";
+  if (status === "rejected") return "font-medium text-rose-700";
+  if (status === "removed") return "font-medium text-slate-600";
+  return "font-medium text-sky-800";
 }
 
 function documentTitle(document: ActionPlanDocument): string {
@@ -108,45 +105,33 @@ export function ExecutionProofsSection({ plan, consultHref, role }: Props) {
       ) : (
         <div className="space-y-3">
           {summary.line ? <p className={typography.meta}>{summary.line}</p> : null}
-          <ul className="space-y-2">
+          <ul>
             {documents.map((document) => {
-              const KindIcon = document.kind === "file" ? FileText : Link2;
               const href = documentHref(document);
               const title = documentTitle(document);
               return (
                 <li
                   key={document.id}
-                  className="flex items-start gap-3 rounded-lg border border-slate-200 bg-white p-3"
+                  className="flex items-start justify-between gap-3 border-b border-slate-100 py-3 first:pt-0 last:border-b-0 last:pb-0"
                 >
-                  <span
-                    className="mt-0.5 inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-brand-50 text-brand-800"
-                    aria-hidden
-                  >
-                    <KindIcon className="h-4 w-4" />
-                  </span>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 space-y-1">
                     <p className="truncate text-sm font-medium text-slate-900">{title}</p>
-                    <p className={`mt-0.5 truncate ${typography.meta}`}>
-                      {documentMeta(document)}
+                    <p className="truncate text-xs text-slate-500">{documentMeta(document)}</p>
+                    <p className={`text-sm ${statusTextClass(document.fileValidationStatus)}`}>
+                      {ACTION_DOCUMENT_STATUS_LABEL[document.fileValidationStatus]}
                     </p>
                   </div>
-                  <div className="flex shrink-0 flex-col items-end gap-2">
-                    <span
-                      className={`${statusPillBase} ${statusBadgeClass(document.fileValidationStatus)}`}
+                  {href ? (
+                    <a
+                      href={href}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-sky-700 hover:underline"
                     >
-                      {ACTION_DOCUMENT_STATUS_LABEL[document.fileValidationStatus]}
-                    </span>
-                    {href ? (
-                      <a
-                        href={href}
-                        target="_blank"
-                        rel="noreferrer"
-                        className={formSurface.secondaryButtonSm}
-                      >
-                        Abrir
-                      </a>
-                    ) : null}
-                  </div>
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                      Abrir
+                    </a>
+                  ) : null}
                 </li>
               );
             })}

@@ -11,16 +11,24 @@ import {
   sectionActionPlanSourcesFromListItems,
 } from "@/features/improvement-management/action-plans/section-action-plan-model";
 import { recommendationWorkspacePath } from "@/features/improvement-management/action-plans/components/section/section-workspace-navigation";
-import { SectionActionPlanHierarchyList } from "@/features/improvement-management/action-plans/components/section/section-action-plan-hierarchy-list";
+import {
+  SectionActionPlanHierarchyList,
+  type SectionPlanContentView,
+} from "@/features/improvement-management/action-plans/components/section/section-action-plan-hierarchy-list";
 import { adminSectionPlanEntryHref } from "@/shared/navigation/admin-paths";
 import { currentAdminListPath, withAdminReturnPath } from "@/shared/navigation/admin-navigation-context";
 
 type Props = {
   items: AdminPlanItem[];
   hideOrganization?: boolean;
+  contentView?: SectionPlanContentView;
 };
 
-export function AdminActionPlanList({ items, hideOrganization = false }: Props) {
+export function AdminActionPlanList({
+  items,
+  hideOrganization = false,
+  contentView,
+}: Props) {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const returnTo = currentAdminListPath(pathname, searchParams.toString());
@@ -58,6 +66,7 @@ export function AdminActionPlanList({ items, hideOrganization = false }: Props) 
     <SectionActionPlanHierarchyList
       hierarchy={hierarchy}
       showOrganization={!hideOrganization}
+      contentView={contentView}
       planHref={(section) =>
         withAdminReturnPath(
           adminSectionPlanEntryHref(section.sectionId, section.cycleId, "/admin/plano-acao"),

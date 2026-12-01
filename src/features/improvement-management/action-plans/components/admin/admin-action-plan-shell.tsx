@@ -3,10 +3,9 @@
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AdminMonitoringWorkspace } from "@/shared/ui/admin/admin-monitoring-workspace";
-import {
-  AdminMonitoringViewSwitcher,
-  type AdminMonitoringViewMode,
-} from "@/features/improvement-management/monitoring/components/admin-monitoring-view-switcher";
+import type { AdminMonitoringViewMode } from "@/features/improvement-management/monitoring/components/admin-monitoring-view-switcher";
+import type { SectionPlanContentView } from "@/features/improvement-management/action-plans/components/section/section-action-plan-hierarchy-list";
+import { SegmentedTabs } from "@/shared/ui/components/segmented-tabs";
 import { AsyncErrorState } from "@/shared/ui/components/async-error-state";
 import { TableSkeleton } from "@/shared/ui/components/loading";
 import {
@@ -37,6 +36,8 @@ type Props = {
 
 const PAGE_SIZE = 10;
 const PLAN_CARD_FILTERS = ["in_progress", "completed", "overdue"] as const;
+
+type AdminPlanListView = "sections" | "actions" | "organization";
 
 export function AdminActionPlanShell({
   initialFilters,
@@ -102,6 +103,7 @@ export function AdminActionPlanShell({
     [filters, controls.searchDebounced, controls.cardFilter, controls.viewMode, controls.page],
   );
 
+  const [contentView, setContentView] = useState<SectionPlanContentView>("sections");
   const { data, filterOptions, loading, error, refetch } =
     useAdminActionPlans(query);
   const items = data?.items ?? [];
@@ -142,6 +144,8 @@ export function AdminActionPlanShell({
   if (!data) return null;
 
   const emptyKind = controls.cardFilter === "overdue" ? "no-overdue" : "no-results";
+  const listView: AdminPlanListView =
+    controls.viewMode === "organization" ? "organization" : contentView;
   const content = data.total === 0
     ? presentation.activeFilters
       ? (
@@ -153,18 +157,28 @@ export function AdminActionPlanShell({
           />
         )
       : <AdminActionPlanEmptyState kind="none" />
-    : controls.viewMode === "list"
-      ? <AdminActionPlanList items={items} />
-      : (
+    : listView === "organization"
+      ? (
           <AdminActionPlanOrganizationView
             items={items}
             paginationResetKey={controls.filterSignature}
             serverPaginated
+            contentView="sections"
           />
-        );
+        )
+      : <AdminActionPlanList items={items} contentView={listView} />;
+
+  function selectListView(next: AdminPlanListView) {
+    if (next === "organization") {
+      controls.setViewMode("organization");
+      return;
+    }
+    setContentView(next);
+    controls.setViewMode("list");
+  }
 
   const resultLabel =
-    controls.viewMode === "organization"
+    listView === "organization"
       ? { singular: "organização", plural: "organizações" }
       : { singular: "ação", plural: "ações" };
 
@@ -215,9 +229,15 @@ export function AdminActionPlanShell({
       hasCardFilter={Boolean(controls.cardFilter)}
       scopeParts={presentation.scopeParts}
       viewSwitcher={
-        <AdminMonitoringViewSwitcher
-          value={controls.viewMode}
-          onChange={controls.setViewMode}
+        <SegmentedTabs
+          aria-label="Organização da lista"
+          value={listView}
+          onChange={selectListView}
+          items={[
+            { id: "sections", label: "Por seção" },
+            { id: "actions", label: "Todas as ações" },
+            { id: "organization", label: "Por organização" },
+          ]}
         />
       }
       content={content}
@@ -229,7 +249,7 @@ export function AdminActionPlanShell({
       onPageChange={controls.setPage}
       resultLabel={resultLabel}
       paginationAriaLabel={
-        controls.viewMode === "organization"
+        listView === "organization"
           ? "Paginação por organização"
           : "Paginação de ações"
       }

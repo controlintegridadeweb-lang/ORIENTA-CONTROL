@@ -30,7 +30,7 @@ import {
 import { RespondentRecommendationProgress } from "@/features/improvement-management/recommendations/components/respondent/respondent-recommendation-progress";
 import { SegmentedTabs } from "@/shared/ui/components/segmented-tabs";
 
-type PlanOrganization = "sections" | "actions";
+export type SectionPlanContentView = "sections" | "actions";
 
 type Props = {
   hierarchy: SectionActionPlanAxisGroup[];
@@ -40,6 +40,8 @@ type Props = {
   progressHref?: (section: SectionActionPlanGroup, recommendationId: string, actionId: string) => string;
   showOrganization?: boolean;
   listLabel?: string;
+  /** Quando definido, a lista obedece a essa vista e não desenha o seletor interno. */
+  contentView?: SectionPlanContentView;
 };
 
 export function SectionActionPlanHierarchyList({
@@ -50,23 +52,27 @@ export function SectionActionPlanHierarchyList({
   progressHref,
   showOrganization = false,
   listLabel = "Planos de integridade e compliance por eixo e seção",
+  contentView,
 }: Props) {
-  const [organization, setOrganization] = useState<PlanOrganization>("sections");
+  const [organization, setOrganization] = useState<SectionPlanContentView>("sections");
+  const activeView = contentView ?? organization;
 
   if (hierarchy.length === 0) return null;
 
   return (
     <div className="space-y-6">
-      <SegmentedTabs
-        aria-label="Organização do plano"
-        value={organization}
-        onChange={setOrganization}
-        items={[
-          { id: "sections", label: "Por seção" },
-          { id: "actions", label: "Todas as ações" },
-        ]}
-      />
-      {organization === "actions" ? (
+      {contentView ? null : (
+        <SegmentedTabs
+          aria-label="Organização do plano"
+          value={activeView}
+          onChange={setOrganization}
+          items={[
+            { id: "sections", label: "Por seção" },
+            { id: "actions", label: "Todas as ações" },
+          ]}
+        />
+      )}
+      {activeView === "actions" ? (
         <SectionActionPlanAllActions
           hierarchy={hierarchy}
           planHref={planHref}

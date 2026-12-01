@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminActionPlanSupervisionWorkspace } from "../admin/admin-action-plan-supervision-workspace";
 
@@ -113,9 +113,19 @@ describe("AdminActionPlanSupervisionWorkspace", () => {
     render(<AdminActionPlanSupervisionWorkspace />);
 
     expect(screen.getByRole("heading", { name: "Monitoramento" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Geral" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.getByRole("heading", { name: "Situação das ações" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Execução média" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Progresso por ação" })).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "Execução média de 45 por cento" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Progresso por ação" })).toBeTruthy();
+    expect(screen.queryByRole("img", { name: "Situação das ações" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Ação monitorada" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Registrar acompanhamento" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Específica" }));
+
+    expect(screen.queryByRole("heading", { name: "Situação das ações" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Ação monitorada" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Acompanhamento" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Pendências e decisões" })).toBeTruthy();
@@ -124,9 +134,6 @@ describe("AdminActionPlanSupervisionWorkspace", () => {
     expect(screen.queryByRole("heading", { name: "Árvore de problemas e soluções" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Supervisão por ação" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Distribuição das ações" })).toBeNull();
-    expect(screen.getByRole("img", { name: "Situação das ações" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Progresso por ação" })).toBeTruthy();
-
     expect(screen.queryByRole("heading", { name: "Situação atual" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Histórico de acompanhamento" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Evidências vinculadas" })).toBeNull();

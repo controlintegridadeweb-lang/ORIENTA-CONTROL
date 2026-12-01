@@ -360,11 +360,21 @@ describe("SectionWorkspaceMonitoring", () => {
     );
 
     expect(screen.getByRole("heading", { name: "Monitoramento" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Geral" }).getAttribute("aria-pressed")).toBe("true");
     expect(screen.queryByRole("heading", { name: "Setores responsáveis" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Situação das ações" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Execução média" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Progresso por ação" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Situação das ações" })).toBeTruthy();
+    const progressList = screen.getByRole("list", { name: "Progresso por ação" });
+    expect(progressList.textContent).toContain("Criar página institucional da UCI");
+    expect(progressList.textContent).toContain("Publicar competências do CIC");
+    expect(screen.queryByRole("img", { name: "Situação das ações" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Ação monitorada" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Pendências e decisões" })).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Específica" }));
+
+    expect(screen.queryByRole("heading", { name: "Situação das ações" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Ação monitorada" })).toBeTruthy();
     expect(screen.getByLabelText("Ação monitorada")).toBeTruthy();
     expect(screen.getByRole("option", { name: "Criar página institucional da UCI" })).toBeTruthy();

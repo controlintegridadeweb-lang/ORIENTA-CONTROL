@@ -1,85 +1,47 @@
-import { BarChart3 } from "lucide-react";
+import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
+import { RespondentRecommendationProgress } from "@/features/improvement-management/recommendations/components/respondent/respondent-recommendation-progress";
 import type { MonitoringActionBar } from "./monitoring-chart-model";
 
 type Props = {
   bars: MonitoringActionBar[];
+  accent: string;
+  soft: string;
 };
 
-export function ActionProgressChart({ bars }: Props) {
+export function ActionProgressChart({ bars, accent, soft }: Props) {
   if (bars.length === 0) {
-    return (
-      <div className="flex min-h-40 flex-col items-center justify-center gap-2 px-5 py-8 text-center">
-        <BarChart3 className="h-8 w-8 text-slate-300" aria-hidden />
-        <p className="text-base font-medium text-slate-700">Nenhuma ação para plotar</p>
-        <p className="max-w-sm text-sm leading-relaxed text-slate-500">
-          O progresso por ação aparece quando houver ações cadastradas.
-        </p>
-      </div>
-    );
+    return <p className={recommendationCardType.content}>Nenhuma ação para exibir.</p>;
   }
 
-  const height = Math.max(160, 36 + bars.length * 36);
-  const width = 480;
-  const padding = { top: 8, right: 56, bottom: 8, left: 48 };
-  const innerWidth = width - padding.left - padding.right;
-  const rowHeight = (height - padding.top - padding.bottom) / bars.length;
-
   return (
-    <svg
-      viewBox={`0 0 ${width} ${height}`}
-      role="img"
-      aria-label="Progresso por ação"
-      className="h-auto w-full"
-    >
-      {bars.map((bar, index) => {
-        const progress = Math.max(0, Math.min(100, bar.progress));
-        const y = padding.top + index * rowHeight;
-        const barY = y + 8;
-        const barHeight = Math.max(12, rowHeight - 16);
-        const barWidth = Math.max(progress === 0 ? 0 : 4, (progress / 100) * innerWidth);
+    <ul className="space-y-3" aria-label="Progresso por ação">
+      {bars.map((bar) => {
+        const progress = Math.max(0, Math.min(100, Math.round(bar.progress)));
         return (
-          <g key={bar.id}>
-            <title>{`${bar.label}: ${bar.title} · ${progress}%`}</title>
-            <text
-              x={padding.left - 10}
-              y={barY + barHeight / 2 + 4}
-              textAnchor="end"
-              fontSize="12"
-              fontWeight="600"
-              fill="#475569"
+          <li key={bar.id} className="flex items-center gap-3 border-t border-slate-100 pt-3">
+            <span
+              className="inline-flex shrink-0 items-center rounded-md px-1.5 py-0.5 text-xs font-normal"
+              style={{ backgroundColor: soft, color: accent }}
             >
               {bar.label}
-            </text>
-            <rect
-              x={padding.left}
-              y={barY}
-              width={innerWidth}
-              height={barHeight}
-              fill="#f1f5f9"
-              rx="6"
-            />
-            {barWidth > 0 ? (
-              <rect
-                x={padding.left}
-                y={barY}
-                width={barWidth}
-                height={barHeight}
-                fill={bar.color}
-                rx="6"
+            </span>
+            <p className={`${recommendationCardType.content} min-w-0 flex-1`}>
+              <span className="sr-only">{bar.label} · </span>
+              {bar.title}
+            </p>
+            <div className="hidden w-24 shrink-0 sm:block">
+              <RespondentRecommendationProgress
+                value={progress}
+                size="sm"
+                ariaLabel={`${bar.label}: ${progress} por cento`}
               />
-            ) : null}
-            <text
-              x={padding.left + innerWidth + 8}
-              y={barY + barHeight / 2 + 4}
-              fontSize="12"
-              fontWeight="700"
-              fill="#0f172a"
-            >
+            </div>
+            <span className="w-10 shrink-0 text-right text-sm font-normal tabular-nums text-slate-800">
               {progress}%
-            </text>
-          </g>
+            </span>
+          </li>
         );
       })}
-    </svg>
+    </ul>
   );
 }

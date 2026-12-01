@@ -61,7 +61,8 @@ describe("toAdminRecommendationCardViewModel", () => {
     expect(vm.recommendationDisplayCode).toBe("1.1");
     expect(vm.situationLabel).toBe("Gerada");
     expect(vm.actionCountLabel).toBe("Sem ações vinculadas");
-    expect(vm.actionPlanHref).toContain(
+    expect(vm.primaryAction.label).toBe("Consultar recomendação");
+    expect(vm.primaryAction.href).toContain(
       "/admin/plano-acao/11111111-1111-4111-8111-111111111111/visao-geral",
     );
   });
@@ -73,6 +74,10 @@ describe("toAdminRecommendationCardViewModel", () => {
       { returnTo: "/admin/recomendacoes", showOrganization: false },
     );
     expect(vm.situationLabel).toBe("Solicitação de ajuste");
+    expect(vm.primaryAction.label).toBe("Acompanhar ações");
+    expect(vm.primaryAction.href).toContain(
+      "/admin/plano-acao/11111111-1111-4111-8111-111111111111/acoes",
+    );
   });
 
   it("omite o órgão quando hideOrganization", () => {

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { layout, typography } from "@/shared/layout/design-system";
-import { adminPlanoAcaoDetailHref, adminPlanoAcaoHref, adminRecomendacoesHref } from "@/shared/navigation/admin-paths";
+import { adminPlanoAcaoDetailHref, adminPlanoAcaoHref } from "@/shared/navigation/admin-paths";
 import { adminReturnLabel, adminReturnPathOrFallback, withAdminReturnPath } from "@/shared/navigation/admin-navigation-context";
 import {
   RESPONDENT_ACTION_PLAN_MODULE_LABEL,
@@ -112,11 +112,6 @@ export function RecommendationDetailHeader() {
         )
       : null;
 
-  const recHref =
-    role === "admin"
-      ? withAdminReturnPath(adminRecomendacoesHref(item.recommendationId), adminReturnTo)
-      : null;
-
   const backLabel = role === "admin"
     ? adminReturnLabel(adminBackPath)
     : respondentReturnLabel(respondentBackPath);
@@ -149,11 +144,6 @@ export function RecommendationDetailHeader() {
               Ir para execução
             </Link>
           </div>
-        ) : null}
-        {adminSupervision && recHref ? (
-          <Link href={recHref} className={`${typography.inlineNavLink} text-sm`}>
-            Ver recomendação
-          </Link>
         ) : null}
       </header>
     );

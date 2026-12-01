@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { layout } from "@/shared/layout/design-system";
 import { AsyncErrorState } from "@/shared/ui/components/async-error-state";
 import { useRecommendationDetailContext } from "@/features/improvement-management/recommendations/components/hub/recommendation-detail-context";
@@ -14,6 +14,10 @@ import { MonitoringComposer } from "@/features/improvement-management/action-pla
 import { RecentActivitySection } from "@/features/improvement-management/action-plans/components/monitoring/recent-activity-section";
 import { ExecutionProofsSection } from "@/features/improvement-management/action-plans/components/monitoring/execution-proofs-section";
 import { AuditHistorySection } from "@/features/improvement-management/action-plans/components/monitoring/audit-history-section";
+import {
+  MonitoringScopeSwitch,
+  type MonitoringScope,
+} from "@/features/improvement-management/action-plans/components/monitoring/monitoring-scope-switch";
 import { useActionMonitoringWorkspace } from "@/features/improvement-management/action-plans/components/monitoring/use-action-monitoring-workspace";
 import { useMonitoredAction } from "@/features/improvement-management/action-plans/components/monitoring/use-monitored-action";
 
@@ -23,7 +27,40 @@ type Props = {
 
 export function ActionMonitoringWorkspace({ role }: Props) {
   const context = useRecommendationDetailContext();
-  const { row, adminItem, detailBasePath, actionsTabHrefSegment } = context;
+  const plans = useMemo(() => context.row?.plans ?? [], [context.row?.plans]);
+  const [scope, setScope] = useState<MonitoringScope>("general");
+
+  if (!context.row) return null;
+  if (role === "admin" && !context.adminItem) return null;
+  if (plans.length === 0) return <MonitoringEmptyState />;
+
+  if (role !== "admin") {
+    return <RecommendationActionMonitoring role={role} />;
+  }
+
+  return (
+    <div className="space-y-8">
+      <MonitoringScopeSwitch value={scope} onChange={setScope} />
+      {scope === "general" ? (
+        <ActionPlanMonitoringDashboard
+          items={plans.map((plan, index) => ({
+            action: plan,
+            label: `A${index + 1}`,
+          }))}
+          axisName={context.row.axisName}
+          showHeading={false}
+          description="Situação das ações desta recomendação e o percentual de cada uma."
+        />
+      ) : (
+        <RecommendationActionMonitoring role={role} />
+      )}
+    </div>
+  );
+}
+
+function RecommendationActionMonitoring({ role }: Props) {
+  const context = useRecommendationDetailContext();
+  const { row, detailBasePath, actionsTabHrefSegment } = context;
   const plans = useMemo(() => row?.plans ?? [], [row?.plans]);
   const { selectedActionId, selectedPlan, selectAction } = useMonitoredAction(plans);
   const data = useActionMonitoringWorkspace({
@@ -33,8 +70,6 @@ export function ActionMonitoringWorkspace({ role }: Props) {
   });
 
   if (!row) return null;
-  if (role === "admin" && !adminItem) return null;
-  if (plans.length === 0) return <MonitoringEmptyState />;
 
   const detailsHref = selectedActionId
     ? actionWorkspaceHref({
@@ -54,15 +89,7 @@ export function ActionMonitoringWorkspace({ role }: Props) {
 
   return (
     <div className={`${layout.panelStack} gap-6`}>
-      {role === "admin" ? (
-        <ActionPlanMonitoringDashboard
-          items={plans.map((plan, index) => ({
-            action: plan,
-            label: `A${index + 1}`,
-          }))}
-          description="Leitura gráfica da recomendação: situação, execução média e progresso de cada ação."
-        />
-      ) : (
+      {role === "respondent" ? (
         <MonitoringOrganogram
           axisName={row.axisName}
           sectionName={row.sectionName}
@@ -71,7 +98,7 @@ export function ActionMonitoringWorkspace({ role }: Props) {
           selectedPlanId={selectedPlan?.id ?? null}
           onSelectAction={selectAction}
         />
-      )}
+      ) : null}
       <ActionMonitoringSummary
         plans={plans}
         selectedPlan={selectedPlan}

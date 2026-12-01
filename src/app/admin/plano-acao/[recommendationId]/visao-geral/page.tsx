@@ -1,5 +1,5 @@
-import { AdminActionPlanExecutiveOverview } from "@/features/improvement-management/action-plans/components/admin/admin-action-plan-executive-overview";
+import { RecommendationOverviewPanel } from "@/features/improvement-management/recommendations/components/hub/recommendation-overview-panel";
 
 export default function AdminPlanoAcaoVisaoGeralPage() {
-  return <AdminActionPlanExecutiveOverview />;
+  return <RecommendationOverviewPanel />;
 }

@@ -44,12 +44,23 @@ export function RecommendationNextStepSection({
   const searchParams = useSearchParams();
   const returnTo = searchParams.get("returnTo") ?? listPath;
   const hasActions = actionCount > 0;
+  const adminView = role === "admin";
 
   const situation = hasActions
     ? highlightActionText?.trim()
       ? `Atualizar ação “${highlightActionText.trim()}”`
       : "Há ações cadastradas. Atualize o andamento no plano de integridade e compliance."
     : "Aguardando cadastro de ações / Sem ações vinculadas";
+  const guidance = hasActions
+    ? "Use o plano de integridade e compliance para atualizar o andamento."
+    : adminView
+      ? "A organização ainda não vinculou ações a esta recomendação."
+      : "Cadastre a primeira ação para iniciar a execução.";
+  const actionLabel = hasActions
+    ? "Ir para plano de integridade e compliance"
+    : adminView
+      ? "Acompanhar ações"
+      : "Cadastrar ação";
 
   return (
     <section aria-labelledby="rec-next-step-heading" className={overviewStack}>
@@ -66,9 +77,7 @@ export function RecommendationNextStepSection({
 
         <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
           <RecommendationCardText variant="metaSecondary" className="min-w-0 flex-1">
-            {hasActions
-              ? "Use o plano de integridade e compliance para atualizar o andamento."
-              : "Cadastre a primeira ação para iniciar a execução."}
+            {guidance}
           </RecommendationCardText>
 
           <Link
@@ -77,11 +86,11 @@ export function RecommendationNextStepSection({
               actionsTabHrefSegment,
               role,
               returnTo,
-              { openNew: !hasActions },
+              { openNew: !hasActions && !adminView },
             )}
             className={`${formSurface.primaryButton} w-full justify-center sm:w-auto sm:min-w-44`}
           >
-            {hasActions ? "Ir para plano de integridade e compliance" : "Cadastrar ação"}
+            {actionLabel}
             <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
           </Link>
         </div>

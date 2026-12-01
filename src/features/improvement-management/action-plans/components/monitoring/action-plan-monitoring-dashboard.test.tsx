@@ -54,10 +54,16 @@ describe("ActionPlanMonitoringDashboard", () => {
     expect(screen.getByRole("heading", { name: "Situação das ações" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Execução média" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Progresso por ação" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Situação das ações" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Execução média de 6 por cento" })).toBeTruthy();
-    expect(screen.getByRole("img", { name: "Progresso por ação" })).toBeTruthy();
-    expect(screen.queryByText("execução média")).toBeNull();
-    expect(screen.getByText("1 ação em atraso")).toBeTruthy();
+    expect(screen.getByText("Em andamento")).toBeTruthy();
+    expect(screen.getByText("Em atraso")).toBeTruthy();
+    expect(screen.getByText("6%")).toBeTruthy();
+    expect(
+      screen.getByRole("progressbar", { name: "Execução média de 6 por cento" }),
+    ).toBeTruthy();
+    expect(screen.getByRole("list", { name: "Progresso por ação" })).toBeTruthy();
+    expect(screen.getByText("Publicar informações no portal institucional")).toBeTruthy();
+    expect(screen.getByText("Capacitar a equipe")).toBeTruthy();
+    expect(screen.queryByRole("img", { name: "Situação das ações" })).toBeNull();
+    expect(screen.queryByText("Cada ação aparece em um único grupo.")).toBeNull();
   });
 });
