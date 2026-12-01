@@ -1,8 +1,8 @@
 # Migrations do ORIENTA
 
-Este diretório contém **28 migrations SQL timestampadas**: as 10 primeiras formam a baseline canônica validada da primeira implantação e permanecem imutáveis; as seguintes são evoluções pós-baseline.
+Este diretório contém **30 migrations SQL timestampadas**: as 10 primeiras formam a baseline canônica validada da primeira implantação e permanecem imutáveis; as seguintes são evoluções pós-baseline.
 
-Não há migrations corretivas, backfills históricos ou dados reais neste diretório. A sequência atual vai de `20260812000100` a `20261106120000`.
+Não há migrations corretivas, backfills históricos ou dados reais neste diretório. A sequência atual vai de `20260812000100` a `20261127120000`.
 
 ## Ordem canônica
 
@@ -36,6 +36,8 @@ Não há migrations corretivas, backfills históricos ou dados reais neste diret
 | `20261007150000_suspended_form_unpublish_delete.sql` | Permite despublicar ou excluir um formulário cuja coleta está totalmente suspensa. |
 | `20261008120000_action_plan_start_date_change.sql` | Solicitação e decisão administrativa para alteração do prazo inicial da ação. |
 | `20261106120000_exercise_2026_interim_exclusion.sql` | Exercício 2026 sem relatório de monitoramento nem FAMI preliminar; o resultado oficial permanece no fechamento do diagnóstico. |
+| `20261124140000_commit_action_plan_document_column_reference.sql` | Qualifica as colunas da confirmação do comprovante para o arquivo não permanecer só no Storage. |
+| `20261127120000_action_plan_document_storage_path_reference.sql` | Qualifica `storage_path` na remoção e no descarte do comprovante para a operação não abortar por ambiguidade. |
 
 ## Regras
 

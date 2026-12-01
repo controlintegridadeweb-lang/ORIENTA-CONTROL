@@ -2,13 +2,18 @@ import { describe, expect, it } from "vitest";
 import { recommendationCardType } from "./recommendation-card-typography";
 
 describe("recommendationCardType", () => {
-  it("define quatro níveis tipográficos estáveis", () => {
+  it("define os níveis tipográficos estáveis", () => {
     expect(Object.keys(recommendationCardType).sort()).toEqual([
       "body",
+      "caption",
+      "content",
       "highlight",
       "label",
       "meta",
       "metaSecondary",
+      "quietLabel",
+      "sectionTitle",
+      "title",
     ].sort());
   });
 
