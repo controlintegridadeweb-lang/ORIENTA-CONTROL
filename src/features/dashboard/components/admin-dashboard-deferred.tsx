@@ -4,6 +4,7 @@ import { getCurrentUser } from "@/infrastructure/auth/current-user";
 import {
   adminPendenciesGlobal,
   evidenceStatusBreakdownGlobal,
+  listDashboardMaturityByOrganization,
   recentActivities,
 } from "@/features/dashboard/queries";
 import { RecommendationsAdminService } from "@/features/improvement-management/server";
@@ -20,15 +21,17 @@ async function AdminDashboardDeferredContent() {
   const user = await getCurrentUser();
   if (!user) return null;
 
-  const [evidenceStatus, activities, pendencies, filterOptions] = await Promise.all([
-    evidenceStatusBreakdownGlobal(),
-    recentActivities(8),
-    adminPendenciesGlobal(),
-    new RecommendationsAdminService().listFilterOptions({
-      role: user.role,
-      organizationId: user.organizationId,
-    }),
-  ]);
+  const [evidenceStatus, activities, pendencies, filterOptions, maturityByOrganization] =
+    await Promise.all([
+      evidenceStatusBreakdownGlobal(),
+      recentActivities(8),
+      adminPendenciesGlobal(),
+      new RecommendationsAdminService().listFilterOptions({
+        role: user.role,
+        organizationId: user.organizationId,
+      }),
+      listDashboardMaturityByOrganization(null),
+    ]);
 
   const pendenciesCount = pendencies.total;
 
@@ -75,7 +78,10 @@ async function AdminDashboardDeferredContent() {
         <div className={layout.maturityAndEvidenceGrid}>
           <div className="xl:col-span-3">
             <DashboardMaturityByAxisPanel
-              initialAxes={[]}
+              initialAxes={maturityByOrganization.axes}
+              initialOrganizations={maturityByOrganization.organizations}
+              initialAvailableYears={maturityByOrganization.availableYears}
+              initialOverallPercentage={maturityByOrganization.overallPercentage}
               filterOptions={filterOptions}
             />
           </div>

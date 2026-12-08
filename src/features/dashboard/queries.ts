@@ -1,8 +1,10 @@
 import { createSupabaseServiceRoleClient } from "@/infrastructure/supabase/server";
 import {
   countEvidencesAwaitingValidationForOverview,
+  countMonitoringReportsForOverview,
   countOfficialRecommendationsForOverview,
-  countPlansInProgressForOverview,
+  countOrganizationsForOverview,
+  countOrganizationsWithRegisteredActionsForOverview,
   countPublishedFormsForOverview,
   mapActionPlanStatusMetrics,
 } from "@/features/dashboard/admin-overview-kpis";
@@ -15,9 +17,24 @@ import {
   resolveLatestFamiContextForOrganization,
 } from "@/features/fami/server";
 import { adminPlanPendencyHref } from "@/features/admin";
+import { listOrganizationFilterOptions } from "@/features/admin/server";
+import {
+  buildDashboardMaturityIndex,
+  buildOrganizationMaturityComparison,
+  mapOfficialAxisFamiRows,
+  mapOfficialGlobalFamiRows,
+  type DashboardMaturityIndex,
+  type OrganizationMaturityComparison,
+} from "@/features/dashboard/maturity-by-organization";
 import { loadOpenRecommendationsWithoutPlan } from "@/features/improvement-management/server";
 import type { EvidenceStatusBreakdown } from "@/features/dashboard/types";
 import type { PlanStatus } from "@/features/improvement-management";
+import {
+  countOrganizationsThatCompletedForm,
+  listDashboardFormChoices,
+  listDashboardOrganizationChoices,
+  type DashboardFilterChoice,
+} from "@/features/dashboard/form-completion";
 
 const PENDENCY_AWAITING_ACTION_TITLE = "Aguardando ação da organização";
 
@@ -57,6 +74,28 @@ export async function countActiveForms(): Promise<number> {
   return countPublishedFormsForOverview(getClient());
 }
 
+export type DashboardFormCompletionSnapshot = {
+  forms: DashboardFilterChoice[];
+  organizations: DashboardFilterChoice[];
+  organizationCount: number;
+};
+
+/** Recorte inicial do card: todos os formulários e todos os órgãos. */
+export async function loadDashboardFormCompletion(): Promise<DashboardFormCompletionSnapshot> {
+  const client = getClient();
+  const [forms, organizations, organizationCount] = await Promise.all([
+    listDashboardFormChoices(client),
+    listDashboardOrganizationChoices(client),
+    countOrganizationsThatCompletedForm(client, {}),
+  ]);
+  return { forms, organizations, organizationCount };
+}
+
+/** Total de órgãos cadastrados (`/admin/organizacoes`, sem filtro de busca). */
+export async function countOrganizationsGlobal(): Promise<number> {
+  return countOrganizationsForOverview(getClient());
+}
+
 /** Total de perfis com acesso à plataforma (dashboard admin / sistema). */
 export async function countProfiles(): Promise<number> {
   const { count, error } = await getClient()
@@ -69,14 +108,9 @@ export async function countProfiles(): Promise<number> {
   return count;
 }
 
-/** Relatórios oficiais gerados e persistidos em `reports`. */
-export async function countReportsGenerated(): Promise<number> {
-  const { count, error } = await getClient()
-    .from("reports")
-    .select("id", { count: "exact", head: true })
-    .in("status", ["completed", "legacy"]);
-  if (error) throw error;
-  return count ?? 0;
+/** Relatórios de monitoramento do catálogo visível em `/admin/relatorios`. */
+export async function countMonitoringReportsGenerated(): Promise<number> {
+  return countMonitoringReportsForOverview(getClient());
 }
 
 export async function countPendingEvidencesGlobal(): Promise<number> {
@@ -88,9 +122,9 @@ export async function countRecommendationsGlobal(): Promise<number> {
   return countOfficialRecommendationsForOverview(getClient());
 }
 
-/** Ações em andamento na mesma definição de `/admin/plano-acao?status=in_progress`. */
-export async function countPlansInProgressGlobal(): Promise<number> {
-  return countPlansInProgressForOverview(getClient());
+/** Órgãos com ao menos uma ação cadastrada (`/admin/plano-acao?layout=organization`). */
+export async function countOrganizationsWithRegisteredActionsGlobal(): Promise<number> {
+  return countOrganizationsWithRegisteredActionsForOverview(getClient());
 }
 
 export async function countActionPlansByStatusGlobal(): Promise<
@@ -137,6 +171,146 @@ export async function maturityDashboardAvailableYearsForOrganization(
     await resolveLatestFamiContextForOrganization(organizationId);
   if (!baseline) return [];
   return getAvailableFamiYearsForCycle(baseline.cycleId);
+}
+
+const MATURITY_PAGE_SIZE = 1000;
+const MATURITY_MAX_PAGES = 50;
+const OFFICIAL_GLOBAL_FAMI_SELECT =
+  "created_at, percentage, maturity_level, cycle_id, cycle_processing_id, cycle_processings!inner(status, cycles!inner(organization_id, organizations!inner(id, name, acronym)))" as const;
+const OFFICIAL_AXIS_FAMI_SELECT =
+  "cycle_processing_id, scope_id, percentage, maturity_level" as const;
+const ID_CHUNK_SIZE = 80;
+
+export type DashboardOrganizationMaturity = OrganizationMaturityComparison & DashboardMaturityIndex;
+
+/**
+ * Resultado FAMI oficial mais recente de cada organização,
+ * com o índice geral e o índice por eixo desse conjunto.
+ */
+export async function listDashboardMaturityByOrganization(
+  year: number | null,
+): Promise<DashboardOrganizationMaturity> {
+  const client = getClient();
+  const [organizations, results] = await Promise.all([
+    listOrganizationFilterOptions(client),
+    loadOfficialGlobalFamiResults(client),
+  ]);
+  const comparison = buildOrganizationMaturityComparison({ organizations, results, year });
+  const axes = await loadNamedAxisResults(client, comparison.processingIds);
+  const index = buildDashboardMaturityIndex({
+    processingIds: comparison.processingIds,
+    scores: comparison.organizations.flatMap((row) =>
+      row.percentage != null && row.maturityLevel != null
+        ? [{ percentage: row.percentage, maturityLevel: row.maturityLevel }]
+        : [],
+    ),
+    axes,
+  });
+  return { ...comparison, ...index };
+}
+
+function chunkIds(ids: string[], size: number): string[][] {
+  const chunks: string[][] = [];
+  for (let index = 0; index < ids.length; index += size) {
+    chunks.push(ids.slice(index, index + size));
+  }
+  return chunks;
+}
+
+async function loadNamedAxisResults(client: Client, processingIds: string[]) {
+  if (processingIds.length === 0) return [];
+  const raw: unknown[] = [];
+  for (const ids of chunkIds(processingIds, ID_CHUNK_SIZE)) {
+    for (let page = 0; page < MATURITY_MAX_PAGES; page += 1) {
+      const offset = page * MATURITY_PAGE_SIZE;
+      const { data, error } = await client
+        .from("fami_results")
+        .select(OFFICIAL_AXIS_FAMI_SELECT)
+        .eq("scope_type", "axis")
+        .in("cycle_processing_id", ids)
+        .order("id", { ascending: true })
+        .range(offset, offset + MATURITY_PAGE_SIZE - 1);
+      if (error) throw error;
+      const rows = data ?? [];
+      raw.push(...rows);
+      if (rows.length < MATURITY_PAGE_SIZE) break;
+      if (page === MATURITY_MAX_PAGES - 1) {
+        throw new Error(
+          "listDashboardMaturityByOrganization: a leitura dos eixos FAMI não terminou dentro do limite.",
+        );
+      }
+    }
+  }
+
+  const axes = mapOfficialAxisFamiRows(raw);
+  const names = await loadFrozenAxisNames(
+    client,
+    [...new Set(axes.map((axis) => axis.axisId))],
+  );
+  return axes.map((axis) => {
+    const axisName = names.get(axis.axisId);
+    if (!axisName) {
+      throw new Error(`O eixo ${axis.axisId} não foi encontrado no histórico do formulário.`);
+    }
+    return { ...axis, axisName };
+  });
+}
+
+async function loadFrozenAxisNames(client: Client, axisIds: string[]): Promise<Map<string, string>> {
+  const names = new Map<string, string>();
+  for (const ids of chunkIds(axisIds, ID_CHUNK_SIZE)) {
+    for (let page = 0; page < MATURITY_MAX_PAGES; page += 1) {
+      const offset = page * MATURITY_PAGE_SIZE;
+      const { data, error } = await client
+        .from("question_versions")
+        .select("axis_id, axis_name")
+        .in("axis_id", ids)
+        .order("id", { ascending: true })
+        .range(offset, offset + MATURITY_PAGE_SIZE - 1);
+      if (error) throw error;
+      const rows = data ?? [];
+      for (const row of rows) {
+        const axisName = row.axis_name.trim();
+        if (!axisName) {
+          throw new Error(`O eixo ${row.axis_id} está sem nome no histórico do formulário.`);
+        }
+        const current = names.get(row.axis_id);
+        if (current != null && current !== axisName) {
+          throw new Error(`O eixo ${row.axis_id} possui nomes diferentes no histórico do formulário.`);
+        }
+        names.set(row.axis_id, axisName);
+      }
+      if (rows.length < MATURITY_PAGE_SIZE) break;
+      if (page === MATURITY_MAX_PAGES - 1) {
+        throw new Error(
+          "listDashboardMaturityByOrganization: a leitura dos nomes de eixo não terminou dentro do limite.",
+        );
+      }
+    }
+  }
+  return names;
+}
+
+async function loadOfficialGlobalFamiResults(client: Client) {
+  const raw: unknown[] = [];
+  for (let page = 0; page < MATURITY_MAX_PAGES; page += 1) {
+    const offset = page * MATURITY_PAGE_SIZE;
+    const { data, error } = await client
+      .from("fami_results")
+      .select(OFFICIAL_GLOBAL_FAMI_SELECT)
+      .eq("scope_type", "global")
+      .eq("cycle_processings.status", "completed")
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false })
+      .range(offset, offset + MATURITY_PAGE_SIZE - 1);
+    if (error) throw error;
+    const rows = data ?? [];
+    raw.push(...rows);
+    if (rows.length < MATURITY_PAGE_SIZE) return mapOfficialGlobalFamiRows(raw);
+  }
+  throw new Error(
+    "listDashboardMaturityByOrganization: a leitura dos resultados FAMI não terminou dentro do limite.",
+  );
 }
 
 export async function evidenceStatusBreakdown(

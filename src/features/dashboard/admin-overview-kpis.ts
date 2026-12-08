@@ -30,6 +30,37 @@ function requireCount(count: number | null, context: string): number {
   return count;
 }
 
+/**
+ * Organizações cadastradas (mesmo total de `/admin/organizacoes`, sem busca).
+ * `list_organizations_page` devolve `total_count` na primeira linha.
+ */
+export async function countOrganizationsForOverview(
+  client: Client = getClient(),
+): Promise<number> {
+  const { data, error } = await client.rpc("list_organizations_page", {
+    p_search: undefined,
+    p_limit: 1,
+    p_offset: 0,
+  });
+  if (error) throw error;
+  return Number(data?.[0]?.total_count ?? 0);
+}
+
+/**
+ * Relatórios de monitoramento visíveis no histórico de `/admin/relatorios`.
+ * A view `report_history_entries` já guarda só a emissão mais recente de cada
+ * relatório anual e de cada bimestre.
+ */
+export async function countMonitoringReportsForOverview(
+  client: Client = getClient(),
+): Promise<number> {
+  const { count, error } = await client
+    .from("report_history_entries")
+    .select("id", { count: "exact", head: true });
+  if (error) throw error;
+  return requireCount(count, "countMonitoringReportsForOverview");
+}
+
 /** Formulários cuja versão corrente está `published` (mesmo critério de `/admin/formularios?state=published`). */
 export async function countPublishedFormsForOverview(
   client: Client = getClient(),
@@ -68,13 +99,13 @@ export async function countOfficialRecommendationsForOverview(
 }
 
 /**
- * Ações com visão operacional `in_progress` (status DB `doing`, não atrasadas).
- * Alinha com `/admin/plano-acao?status=in_progress` (`p_view = in_progress`).
+ * Órgãos com pelo menos uma ação cadastrada (qualquer situação).
+ * Alinha com `/admin/plano-acao?layout=organization`: `paginationTotal`
+ * é o número de organizações distintas na mesma consulta do monitoramento.
  *
- * No domínio atual, `action_plans` são ações individuais vinculadas a uma
- * recomendação; a página de destino lista essas ações, não recomendações.
+ * `total` dessa RPC conta ações, não órgãos. O card usa só `paginationTotal`.
  */
-export async function countPlansInProgressForOverview(
+export async function countOrganizationsWithRegisteredActionsForOverview(
   client: Client = getClient(),
 ): Promise<number> {
   const { data, error } = await client.rpc(
@@ -83,12 +114,12 @@ export async function countPlansInProgressForOverview(
       p_organization_id: null,
       p_form_id: null,
       p_cycle_id: null,
-      p_view: "in_progress",
+      p_view: null,
       p_search: null,
       p_from: null,
       p_to: null,
       p_card_filter: null,
-      p_layout: "list",
+      p_layout: "organization",
       p_page: 1,
       p_page_size: 1,
     },
@@ -96,13 +127,13 @@ export async function countPlansInProgressForOverview(
   if (error) throw error;
   if (data == null || typeof data !== "object") {
     throw new Error(
-      "countPlansInProgressForOverview: resposta inválida do monitoramento de planos.",
+      "countOrganizationsWithRegisteredActionsForOverview: resposta inválida do monitoramento de planos.",
     );
   }
-  const total = (data as { total?: unknown }).total;
+  const total = (data as { paginationTotal?: unknown }).paginationTotal;
   if (typeof total !== "number" || !Number.isFinite(total) || total < 0) {
     throw new Error(
-      "countPlansInProgressForOverview: total ausente ou inválido.",
+      "countOrganizationsWithRegisteredActionsForOverview: total de órgãos ausente ou inválido.",
     );
   }
   return total;

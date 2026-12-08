@@ -1,14 +1,17 @@
-import { BellRing, ClipboardList, FileBarChart, FileCheck, Lightbulb, ListChecks, Users } from "lucide-react";
+import { BellRing, Building2, ClipboardList, FileBarChart, FileCheck, Landmark, Lightbulb, Users } from "lucide-react";
 import { adminQueueSegmentHref } from "@/features/admin";
 import {
   countActiveForms,
+  loadDashboardFormCompletion,
   countPendingEvidencesGlobal,
-  countPlansInProgressGlobal,
+  countOrganizationsWithRegisteredActionsGlobal,
   countRecommendationsGlobal,
+  countOrganizationsGlobal,
   countProfiles,
-  countReportsGenerated,
+  countMonitoringReportsGenerated,
   getAutomationQueueHealth,
 } from "@/features/dashboard/queries";
+import { DashboardFormCompletionCard } from "@/features/dashboard/components/dashboard-form-completion-card";
 import { MetricCard } from "@/shared/ui/components/metric-card";
 import { layout, typography } from "@/shared/layout/design-system";
 
@@ -18,18 +21,22 @@ export async function AdminDashboardKpisSection() {
     activeForms,
     pendingEvidences,
     recommendationsCount,
-    plansInProgress,
+    organizationsWithActions,
     profilesCount,
+    organizationsCount,
     reportsCount,
     queueHealth,
+    formCompletion,
   ] = await Promise.all([
       countActiveForms(),
       countPendingEvidencesGlobal(),
       countRecommendationsGlobal(),
-      countPlansInProgressGlobal(),
+      countOrganizationsWithRegisteredActionsGlobal(),
       countProfiles(),
-      countReportsGenerated(),
+      countOrganizationsGlobal(),
+      countMonitoringReportsGenerated(),
       getAutomationQueueHealth(),
+      loadDashboardFormCompletion(),
     ]);
 
   const queueScope = { globalView: true, organizationId: "" };
@@ -38,7 +45,9 @@ export async function AdminDashboardKpisSection() {
     status: "submitted",
   });
   const hrefRecomendacoes = adminQueueSegmentHref("recomendacoes", queueScope, {});
-  const hrefPlanosEmAndamento = adminQueueSegmentHref("plano-acao", queueScope, { status: "in_progress" });
+  const hrefOrgaosComAcao = adminQueueSegmentHref("plano-acao", queueScope, {
+    layout: "organization",
+  });
 
   return (
     <>
@@ -69,6 +78,13 @@ export async function AdminDashboardKpisSection() {
             href={hrefEvidenciasPending}
             ctaLabel="Ver fila de evidências"
           />
+          <div className="col-span-full">
+            <DashboardFormCompletionCard
+              forms={formCompletion.forms}
+              organizations={formCompletion.organizations}
+              initialCount={formCompletion.organizationCount}
+            />
+          </div>
           <MetricCard
             label="Recomendações"
             value={recommendationsCount}
@@ -80,14 +96,22 @@ export async function AdminDashboardKpisSection() {
             ctaLabel="Ver recomendações"
           />
           <MetricCard
-            label="Planos em andamento"
-            value={plansInProgress}
-            icon={ListChecks}
+            label="Órgãos com ação cadastrada"
+            value={organizationsWithActions}
+            icon={Building2}
             variant="info"
-            secondary={plansInProgress === 0 ? undefined : "Em execução"}
-            htmlTitle={plansInProgress === 0 ? "Crie planos a partir de recomendações." : undefined}
-            href={hrefPlanosEmAndamento}
-            ctaLabel="Ver planos em andamento"
+            secondary={
+              organizationsWithActions === 0
+                ? undefined
+                : "Com pelo menos uma ação no plano"
+            }
+            htmlTitle={
+              organizationsWithActions === 0
+                ? "Nenhum órgão cadastrou ações."
+                : "Órgãos que já cadastraram ao menos uma ação, em qualquer situação."
+            }
+            href={hrefOrgaosComAcao}
+            ctaLabel="Ver órgãos com ações"
           />
         </div>
       </section>
@@ -106,16 +130,26 @@ export async function AdminDashboardKpisSection() {
             ctaLabel="Gerenciar usuários"
           />
           <MetricCard
-            label="Relatórios gerados"
+            label="Órgãos cadastrados"
+            value={organizationsCount}
+            icon={Landmark}
+            variant="neutral"
+            secondary={organizationsCount === 0 ? "Nenhum órgão cadastrado" : "No cadastro do sistema"}
+            htmlTitle="Total de organizações cadastradas, o mesmo da tela de organizações."
+            href="/admin/organizacoes"
+            ctaLabel="Ver órgãos"
+          />
+          <MetricCard
+            label="Relatórios de monitoramento gerados"
             value={reportsCount}
             icon={FileBarChart}
             variant="info"
             secondary={
               reportsCount === 0
-                ? "Gere relatórios oficiais na área de relatórios."
-                : "PDFs oficiais já registrados."
+                ? "Nenhum relatório de monitoramento emitido."
+                : "Anuais e bimestrais já emitidos."
             }
-            htmlTitle="Registros na tabela de relatórios."
+            htmlTitle="Emissão mais recente de cada relatório anual e de cada bimestre no catálogo de monitoramento."
             href="/admin/relatorios"
             ctaLabel="Abrir relatórios"
           />

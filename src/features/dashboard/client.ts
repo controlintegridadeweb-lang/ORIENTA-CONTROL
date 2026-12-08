@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { apiResponseSchema, buildHeaders, formatError, parseJson } from "@/infrastructure/api/fetch-client";
 import type { AxisMaturity } from "@/features/fami";
+import type { OrganizationMaturityRow } from "@/features/dashboard/maturity-by-organization";
 
 const axisMaturitySchema = z.object({
   axisId: z.string().optional(),
@@ -9,10 +10,17 @@ const axisMaturitySchema = z.object({
   maturityLevel: z.number().finite().nullable(),
 });
 
-const dashboardMaturitySchema = apiResponseSchema({
-  items: z.array(axisMaturitySchema),
-  scope: z.literal("organization"),
+const organizationMaturityRowSchema = z.object({
   organizationId: z.string(),
+  organizationName: z.string(),
+  organizationAcronym: z.string(),
+  percentage: z.number().finite().nullable(),
+  maturityLevel: z.number().finite().nullable(),
+  cycleId: z.string().nullable(),
+  calculatedAt: z.string().nullable(),
+});
+
+const maturityContextSchema = {
   snapshotYearApplied: z.number().int().nullable(),
   availableYears: z.array(z.number().int()),
   overallPercentage: z.number().finite().nullable(),
@@ -25,7 +33,24 @@ const dashboardMaturitySchema = apiResponseSchema({
   waivedQuestions: z.number().finite(),
   notApplicableResponses: z.number().finite(),
   calculatedAt: z.string().nullable(),
-});
+};
+
+const dashboardMaturitySchema = z.union([
+  apiResponseSchema({
+    items: z.array(axisMaturitySchema),
+    scope: z.literal("organization"),
+    organizationId: z.string(),
+    organizations: z.array(organizationMaturityRowSchema),
+    ...maturityContextSchema,
+  }),
+  apiResponseSchema({
+    items: z.array(axisMaturitySchema),
+    scope: z.literal("global"),
+    organizationId: z.null(),
+    organizations: z.array(organizationMaturityRowSchema),
+    ...maturityContextSchema,
+  }),
+]);
 
 const dashboardEvidenceStatusSchema = apiResponseSchema({
   data: z.record(z.string(), z.number().finite()),
@@ -33,13 +58,9 @@ const dashboardEvidenceStatusSchema = apiResponseSchema({
   organizationId: z.string().nullable(),
 });
 
-export type DashboardMaturityResponse = {
-  items: AxisMaturity[];
-  scope: "organization";
-  organizationId: string;
+type MaturityContext = {
   snapshotYearApplied: number | null;
   availableYears: number[];
-  /** Resultado FAMI do diagnóstico mais recente da organização selecionada. */
   overallPercentage: number | null;
   cycleId: string | null;
   formId: string | null;
@@ -52,12 +73,29 @@ export type DashboardMaturityResponse = {
   calculatedAt: string | null;
 };
 
+export type DashboardMaturityResponse = MaturityContext &
+  (
+    | {
+        items: AxisMaturity[];
+        scope: "organization";
+        organizationId: string;
+        organizations: OrganizationMaturityRow[];
+      }
+    | {
+        /** Média dos eixos aplicáveis no conjunto. */
+        items: AxisMaturity[];
+        scope: "global";
+        organizationId: null;
+        organizations: OrganizationMaturityRow[];
+      }
+  );
+
 export async function fetchDashboardMaturityByAxis(
-  organizationId: string,
+  organizationId: string | null,
   options?: { year?: number | null },
 ): Promise<DashboardMaturityResponse> {
   const params = new URLSearchParams();
-  params.set("organizationId", organizationId);
+  if (organizationId) params.set("organizationId", organizationId);
   if (options?.year != null && Number.isFinite(options.year)) params.set("year", String(options.year));
   const qs = params.toString();
   const res = await fetch(`/api/admin/dashboard/maturity-by-axis${qs ? `?${qs}` : ""}`, {
@@ -73,6 +111,28 @@ export type DashboardEvidenceStatusResponse = {
   scope: "global" | "organization";
   organizationId: string | null;
 };
+
+const dashboardFormCompletionSchema = apiResponseSchema({
+  organizationCount: z.number().int().nonnegative(),
+});
+
+export async function fetchDashboardFormCompletion(input: {
+  formId: string;
+  organizationId: string;
+}): Promise<{ organizationCount: number }> {
+  const params = new URLSearchParams();
+  if (input.formId) params.set("formId", input.formId);
+  if (input.organizationId) params.set("organizationId", input.organizationId);
+  const qs = params.toString();
+  const res = await fetch(`/api/admin/dashboard/form-completion${qs ? `?${qs}` : ""}`, {
+    headers: buildHeaders(),
+  });
+  const body = await parseJson(res, dashboardFormCompletionSchema);
+  if (!res.ok) {
+    throw new Error(formatError(body, "Falha ao contar órgãos que realizaram o formulário."));
+  }
+  return { organizationCount: body.organizationCount };
+}
 
 export async function fetchDashboardEvidenceStatus(
   organizationId: string | null,
