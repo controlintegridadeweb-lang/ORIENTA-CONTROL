@@ -36,6 +36,47 @@ function baseRow() {
   };
 }
 
+function deadlineLookup(pendingIds: readonly string[]) {
+  return {
+    from(table: string) {
+      if (table !== "action_plan_deadline_change_requests") {
+        throw new Error(`Consulta inesperada: ${table}`);
+      }
+      return {
+        select() {
+          return {
+            eq(column: string, value: string) {
+              if (column !== "status" || value !== "pending") {
+                throw new Error(`Filtro inesperado: ${column}=${value}`);
+              }
+              return {
+                eq(targetColumn: string, targetValue: string) {
+                  if (targetColumn !== "change_target" || targetValue !== "due_date") {
+                    throw new Error(`Filtro inesperado: ${targetColumn}=${targetValue}`);
+                  }
+                  return {
+                    in(idColumn: string, ids: string[]) {
+                      if (idColumn !== "action_plan_id") {
+                        throw new Error(`Filtro inesperado: ${idColumn}`);
+                      }
+                      return Promise.resolve({
+                        data: ids
+                          .filter((id) => pendingIds.includes(id))
+                          .map((action_plan_id) => ({ action_plan_id })),
+                        error: null,
+                      });
+                    },
+                  };
+                },
+              };
+            },
+          };
+        },
+      };
+    },
+  };
+}
+
 function commonPayload(items: unknown[], summary: Record<string, number>) {
   return {
     items,
@@ -127,7 +168,10 @@ describe("AdminMonitoringService", () => {
       ),
       error: null,
     });
-    const service = new AdminMonitoringService({ rpc } as never);
+    const service = new AdminMonitoringService({
+      rpc,
+      ...deadlineLookup([IDS.plan]),
+    } as never);
 
     const result = await service.listActionPlans({ page: 1, pageSize: 10 });
 
@@ -140,6 +184,7 @@ describe("AdminMonitoringService", () => {
       startDate: "2026-07-01",
       sectionOrder: 2,
       questionOrder: 4,
+      pendingDeadlineChangeRequest: true,
     });
     expect(rpc).toHaveBeenCalledWith(
       "get_admin_action_plan_monitoring_page",

@@ -59,6 +59,7 @@ const actionPlanActionSchema = z.object({
   revision: z.number().int().positive(),
   documents: z.array(actionPlanDocumentSchema),
   slaLabel: z.enum(["ok", "due_soon", "overdue", "na"]),
+  pendingDeadlineChangeRequest: z.boolean().optional(),
 });
 
 export const actionPlanListItemSchema: ZodType<ActionPlanListItem> = z.object({
@@ -236,7 +237,7 @@ export const actionPlanDocumentUploadDiscardResponseSchema = apiResponseSchema({
 export const actionPlanDocumentDeleteResponseSchema = apiResponseSchema({ ok: z.boolean() });
 
 const adminPlanItemContract = objectContract<AdminActionPlanMonitoringResult["items"][number]>("item de monitoramento do plano", {
-  rowKey: "string", recommendationId: "string", questionId: "string", organizationId: "string", organizationName: "string", formId: "string", cycleId: "string", periodLabel: "string", formName: "string", formVersion: "number", axisId: "string", axisName: "string", sectionId: "string", sectionName: "string", sectionOrder: "number", questionOrder: "number", questionPrompt: "string", recommendationText: "string", recommendationType: "string", recommendationStatus: "string", view: "string", riskScore: "number", risk: "string", hasPlan: "boolean", isOverdue: "boolean", isDueSoon: "boolean", actionText: "string", responsibleName: "string", responsibleSector: "string", startDate: "nullable-string", lastActivityLabel: "string", progress: "number", totalActionsForRecommendation: "number", slaLabel: "string",
+  rowKey: "string", recommendationId: "string", questionId: "string", organizationId: "string", organizationName: "string", formId: "string", cycleId: "string", periodLabel: "string", formName: "string", formVersion: "number", axisId: "string", axisName: "string", sectionId: "string", sectionName: "string", sectionOrder: "number", questionOrder: "number", questionPrompt: "string", recommendationText: "string", recommendationType: "string", recommendationStatus: "string", view: "string", riskScore: "number", risk: "string", hasPlan: "boolean", isOverdue: "boolean", isDueSoon: "boolean", actionText: "string", responsibleName: "string", responsibleSector: "string", startDate: "nullable-string", lastActivityLabel: "string", progress: "number", totalActionsForRecommendation: "number", slaLabel: "string", pendingDeadlineChangeRequest: "boolean",
 });
 const adminPlanSummaryContract = objectContract<AdminActionPlanMonitoringResult["summary"]>("resumo do monitoramento de planos", {
   total: "number", inProgress: "number", completed: "number", overdue: "number", withoutResponsible: "number", dueSoon: "number", highRisk: "number", lowProgress: "number",

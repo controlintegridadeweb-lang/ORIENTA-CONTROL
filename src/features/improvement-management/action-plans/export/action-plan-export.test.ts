@@ -127,6 +127,7 @@ function makeAdminItem(over: Partial<AdminPlanItem> = {}): AdminPlanItem {
     observations: null,
     totalActionsForRecommendation: 1,
     slaLabel: "ok",
+    pendingDeadlineChangeRequest: false,
     ...over,
   };
 }

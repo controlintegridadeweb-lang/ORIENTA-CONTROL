@@ -97,7 +97,7 @@ function lastActivityLabel(iso: string | null | undefined, now: Date = new Date(
   return `Há ${days} dias`;
 }
 
-export type AdminPlanView = PlanStatus | "overdue";
+export type AdminPlanView = PlanStatus | "overdue" | "deadline_change";
 
 /** Atraso é uma visão derivada do SLA, nunca um estado gravável. */
 export function derivePlanView(row: ActionPlanListItem, _now: Date = new Date()): AdminPlanView {
@@ -170,6 +170,7 @@ export type AdminPlanItem = {
   progress: number;
   totalActionsForRecommendation: number;
   slaLabel: ActionPlanListItem["slaLabel"];
+  pendingDeadlineChangeRequest: boolean;
 };
 
 export function toAdminPlanItem(row: ActionPlanListItem, now: Date = new Date()): AdminPlanItem {
@@ -217,6 +218,7 @@ export function toAdminPlanItem(row: ActionPlanListItem, now: Date = new Date())
     progress: progressFromAction(plan),
     totalActionsForRecommendation: row.recommendationActionCount ?? row.plans.length,
     slaLabel: row.slaLabel,
+    pendingDeadlineChangeRequest: plan?.pendingDeadlineChangeRequest === true,
   };
 }
 
@@ -339,5 +341,6 @@ export function actionFromAdminPlanItem(item: AdminPlanItem): ActionPlanAction |
     revision: 1,
     documents: [],
     slaLabel: item.slaLabel,
+    pendingDeadlineChangeRequest: item.pendingDeadlineChangeRequest,
   };
 }

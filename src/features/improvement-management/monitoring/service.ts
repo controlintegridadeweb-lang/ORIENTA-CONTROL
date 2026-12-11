@@ -2,6 +2,7 @@ import { z } from "zod";
 import { createSupabaseServiceRoleClient } from "@/infrastructure/supabase/server";
 import { toListItem } from "@/features/improvement-management/action-plans/mappers";
 import { toAdminPlanItem } from "@/features/improvement-management/action-plans/admin-monitoring";
+import { loadPendingDeadlineChangePlanIds } from "@/features/improvement-management/action-plans/pending-deadline-change";
 import { toAdminItem } from "@/features/improvement-management/recommendations/admin-presentation";
 import { parseOrThrow, type Client } from "@/features/improvement-management/action-plans/access";
 import type { RecommendationRowRaw } from "@/features/improvement-management/action-plans/types";
@@ -270,7 +271,18 @@ export class AdminMonitoringService {
     );
     if (error) throw error;
     const payload = actionPlanPayloadSchema.parse(data);
-    return { ...payload, items: mapActionPlanRows(payload.items) };
+    const items = mapActionPlanRows(payload.items);
+    const pending = await loadPendingDeadlineChangePlanIds(
+      this.supabase,
+      items.flatMap((item) => (item.planId ? [item.planId] : [])),
+    );
+    return {
+      ...payload,
+      items: items.map((item) => ({
+        ...item,
+        pendingDeadlineChangeRequest: item.planId != null && pending.has(item.planId),
+      })),
+    };
   }
 
   private async loadRecommendationPage(

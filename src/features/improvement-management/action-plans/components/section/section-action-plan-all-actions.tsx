@@ -10,6 +10,7 @@ import type {
   SectionActionPlanGroup,
 } from "@/features/improvement-management/action-plans/section-action-plan-model";
 import { PlanStatusBadge } from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
+import { DeadlineChangeRequestTag } from "@/features/improvement-management/action-plans/components/shared/deadline-change-request-tag";
 import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
 import {
   recommendationAxisSurface,
@@ -30,6 +31,7 @@ type Props = {
   actionLinkLabel?: string;
   progressHref?: (section: SectionActionPlanGroup, recommendationId: string, actionId: string) => string;
   showOrganization?: boolean;
+  showDeadlineChangeTag?: boolean;
 };
 
 type ActionRow = {
@@ -122,6 +124,7 @@ export function SectionActionPlanAllActions({
   actionLinkLabel = "Abrir ação",
   progressHref,
   showOrganization = false,
+  showDeadlineChangeTag = false,
 }: Props) {
   const rows = useMemo(() => flattenActions(hierarchy), [hierarchy]);
   const pagination = usePagination({
@@ -218,7 +221,12 @@ export function SectionActionPlanAllActions({
                                 <section className="space-y-2 pb-4">
                                   <header className="flex items-start justify-between gap-3">
                                     <h4 className={recommendationCardType.title}>{row.actionLabel}</h4>
-                                    <PlanStatusBadge status={row.action.status} />
+                                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                                      {showDeadlineChangeTag && row.action.pendingDeadlineChangeRequest ? (
+                                        <DeadlineChangeRequestTag />
+                                      ) : null}
+                                      <PlanStatusBadge status={row.action.status} />
+                                    </div>
                                   </header>
                                   <p className={`${recommendationCardType.content} whitespace-pre-wrap`}>
                                     {row.action.actionText}

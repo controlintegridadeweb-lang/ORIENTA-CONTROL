@@ -161,4 +161,31 @@ describe("ActionPlanActionList", () => {
     expect(screen.getByText("TI")).toBeTruthy();
     expect(screen.queryByText("Alice")).toBeNull();
   });
+
+  it("mostra a tag de solicitação de alteração de prazo só para o administrador", () => {
+    const pending = plan({ pendingDeadlineChangeRequest: true });
+    const { rerender } = render(
+      <ActionPlanActionList
+        {...listProps}
+        plans={[pending]}
+        role="admin"
+        panel={{ kind: "none" }}
+        onPanelChange={() => undefined}
+      />,
+    );
+
+    expect(screen.getByText("Solicitação de alteração de prazo")).toBeTruthy();
+
+    rerender(
+      <ActionPlanActionList
+        {...listProps}
+        plans={[pending]}
+        role="respondent"
+        panel={{ kind: "none" }}
+        onPanelChange={() => undefined}
+      />,
+    );
+
+    expect(screen.queryByText("Solicitação de alteração de prazo")).toBeNull();
+  });
 });

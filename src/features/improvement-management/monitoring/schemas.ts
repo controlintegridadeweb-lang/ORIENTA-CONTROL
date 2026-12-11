@@ -49,7 +49,7 @@ export const adminActionPlanMonitoringQuerySchema = baseSchema.and(
     view: z
       .preprocess(
         (value) => (value === "" ? undefined : value),
-        z.enum(["not_started", "in_progress", "overdue", "completed", "cancelled"]).optional(),
+        z.enum(["not_started", "in_progress", "overdue", "deadline_change", "completed", "cancelled"]).optional(),
       ),
     cardFilter: z
       .preprocess(

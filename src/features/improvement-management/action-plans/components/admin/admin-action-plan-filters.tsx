@@ -52,6 +52,7 @@ export function AdminActionPlanFilters({ value, organizations, forms, onChange }
             { value: "not_started", label: STATUS_META.not_started.label },
             { value: "in_progress", label: STATUS_META.in_progress.label },
             { value: "overdue", label: "Em atraso" },
+            { value: "deadline_change", label: "Solicitação de alteração de prazo" },
             { value: "completed", label: STATUS_META.completed.label },
             { value: "cancelled", label: STATUS_META.cancelled.label },
           ],

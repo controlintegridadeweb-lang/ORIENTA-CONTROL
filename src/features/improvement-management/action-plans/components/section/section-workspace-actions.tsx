@@ -11,6 +11,7 @@ import {
 } from "@/features/improvement-management/action-plans/section-action-plan-copy";
 import { AdminActionPlanProgress } from "@/features/improvement-management/action-plans/components/admin/admin-action-plan-progress";
 import { PlanStatusBadge } from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
+import { DeadlineChangeRequestTag } from "@/features/improvement-management/action-plans/components/shared/deadline-change-request-tag";
 import { SectionActionControls } from "@/features/improvement-management/action-plans/components/section/section-action-controls";
 import {
   currentSectionWorkspacePath,
@@ -85,7 +86,12 @@ function ActionExecution({
     <section className="space-y-3 py-4" aria-label={actionLabel}>
       <header className="flex items-start justify-between gap-3">
         <h3 className={recommendationCardType.title}>{actionLabel}</h3>
-        <PlanStatusBadge status={action.status} />
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          {role === "admin" && action.pendingDeadlineChangeRequest ? (
+            <DeadlineChangeRequestTag />
+          ) : null}
+          <PlanStatusBadge status={action.status} />
+        </div>
       </header>
       <p className={`${recommendationCardType.content} whitespace-pre-wrap`}>{action.actionText}</p>
 

@@ -78,6 +78,7 @@ function item(over: Partial<AdminPlanItem> = {}): AdminPlanItem {
     progress: 0,
     totalActionsForRecommendation: 1,
     slaLabel: "ok",
+    pendingDeadlineChangeRequest: false,
     ...over,
   };
 }
@@ -148,5 +149,17 @@ describe("AdminActionPlanList", () => {
     expect(links[1]?.getAttribute("href")).toContain(`/secao/${OTHER_SECTION_ID}/acoes`);
     expect(screen.getByText("Pergunta de outra seção")).toBeTruthy();
     expect(screen.getByText("As informações relativas à UCI estão devidamente divulgadas?")).toBeTruthy();
+  });
+
+  it("marca a seção e a ação que aguardam alteração de prazo", () => {
+    const pending = item({ pendingDeadlineChangeRequest: true });
+    const { rerender } = render(<AdminActionPlanList items={[pending]} />);
+
+    expect(screen.getByText("Solicitação de alteração de prazo")).toBeTruthy();
+
+    rerender(<AdminActionPlanList items={[pending]} contentView="actions" />);
+
+    expect(screen.getByText("Ação A1")).toBeTruthy();
+    expect(screen.getByText("Solicitação de alteração de prazo")).toBeTruthy();
   });
 });

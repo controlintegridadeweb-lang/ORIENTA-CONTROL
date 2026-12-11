@@ -335,6 +335,20 @@ describe("SectionWorkspaceActions", () => {
       screen.getByText("Nenhuma ação foi cadastrada para as recomendações desta seção."),
     ).toBeTruthy();
   });
+
+  it("mostra a tag de solicitação de alteração de prazo para o administrador", () => {
+    render(
+      <SectionWorkspaceActions
+        role="admin"
+        section={sectionFrom([
+          listItem({ plans: [action({ pendingDeadlineChangeRequest: true })] }),
+        ])}
+        parentReturnTo={RETURN_TO}
+      />,
+    );
+
+    expect(screen.getByText("Solicitação de alteração de prazo")).toBeTruthy();
+  });
 });
 
 describe("SectionWorkspaceMonitoring", () => {

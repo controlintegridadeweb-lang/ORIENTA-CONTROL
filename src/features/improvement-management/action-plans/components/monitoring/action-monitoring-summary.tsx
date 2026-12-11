@@ -4,6 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import { PLAN_STATUS_LABELS } from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
+import { DeadlineChangeRequestTag } from "@/features/improvement-management/action-plans/components/shared/deadline-change-request-tag";
 import { formatLocalDate } from "@/shared/datetime/business-date";
 import { PanelSection } from "@/shared/ui/components/panel-section";
 import { OverviewSoftPanel } from "@/features/improvement-management/recommendations/components/hub/overview-section-primitives";
@@ -34,6 +35,7 @@ type Props = {
   selectedPlan: ActionPlanAction | null;
   onSelectAction: (planId: string) => void;
   detailsHref: string | null;
+  showDeadlineChangeTag?: boolean;
 };
 
 export function ActionMonitoringSummary({
@@ -41,6 +43,7 @@ export function ActionMonitoringSummary({
   selectedPlan,
   onSelectAction,
   detailsHref,
+  showDeadlineChangeTag = false,
 }: Props) {
   return (
     <PanelSection title="Ação monitorada" size="compact">
@@ -69,7 +72,17 @@ export function ActionMonitoringSummary({
               <OverviewSoftPanel padded={false} className="px-5 py-5 sm:px-6 sm:py-6">
                 <dl className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-3">
                   <Field label="Área responsável" value={responsibleAreaLabel(selectedPlan)} />
-                  <Field label="Situação" value={PLAN_STATUS_LABELS[selectedPlan.status]} />
+                  <Field
+                    label="Situação"
+                    value={
+                      <span className="inline-flex flex-wrap items-center gap-2">
+                        <span>{PLAN_STATUS_LABELS[selectedPlan.status]}</span>
+                        {showDeadlineChangeTag && selectedPlan.pendingDeadlineChangeRequest ? (
+                          <DeadlineChangeRequestTag />
+                        ) : null}
+                      </span>
+                    }
+                  />
                   <Field label="Progresso" value={`${selectedPlan.progressPercentage}%`} />
                   <Field label="Início" value={formatLocalDate(selectedPlan.startDate)} />
                   <Field label="Prazo final" value={formatLocalDate(selectedPlan.dueDate)} />

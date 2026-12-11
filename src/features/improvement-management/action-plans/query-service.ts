@@ -24,6 +24,7 @@ import {
   type Client,
 } from "./access";
 import { toListItem } from "./mappers";
+import { applyPendingDeadlineChangeFlags } from "./pending-deadline-change";
 import { isDbActionPlanStatus, planStatusFromDb } from "./plan-status-map";
 import type {
   ActionPlanAuditEntry,
@@ -141,7 +142,9 @@ export class ActionPlansQueryService {
       organizationId: scope.organizationId,
     });
     const row = rows.find((candidate) => candidate.id === recommendationId);
-    return row ? toListItem(row) : null;
+    if (!row) return null;
+    const [item] = await applyPendingDeadlineChangeFlags(this.supabase, [toListItem(row)]);
+    return item ?? null;
   }
 
   async list(rawQuery: unknown, caller: Caller): Promise<ActionPlansListResult> {
@@ -236,8 +239,9 @@ export class ActionPlansQueryService {
       total_count: z.number(),
     });
     const rows = z.array(rowSchema).parse(data ?? []);
-    const items = rows.map((row) =>
-      toListItem({
+    const items = await applyPendingDeadlineChangeFlags(
+      this.supabase,
+      rows.map((row) => toListItem({
         id: row.recommendation_id,
         cycle_id: row.cycle_id,
         period_label: row.period_label,
@@ -266,7 +270,7 @@ export class ActionPlansQueryService {
         },
         action_plans: row.action_plans,
         created_at: row.recommendation_created_at,
-      }),
+      })),
     );
 
     return {

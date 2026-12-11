@@ -14,6 +14,7 @@ import {
   SectionPlanStatusBadge,
   sectionPlanStatusFromSection,
 } from "@/features/improvement-management/action-plans/components/section/section-plan-status-badge";
+import { DeadlineChangeRequestTag } from "@/features/improvement-management/action-plans/components/shared/deadline-change-request-tag";
 import { formSurface } from "@/shared/layout/form-surface";
 import { typography } from "@/shared/layout/design-system";
 import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
@@ -42,7 +43,14 @@ type Props = {
   listLabel?: string;
   /** Quando definido, a lista obedece a essa vista e não desenha o seletor interno. */
   contentView?: SectionPlanContentView;
+  showDeadlineChangeTag?: boolean;
 };
+
+function sectionHasPendingDeadlineChange(section: SectionActionPlanGroup): boolean {
+  return section.recommendations.some((recommendation) =>
+    recommendation.actions.some((action) => action.pendingDeadlineChangeRequest === true),
+  );
+}
 
 export function SectionActionPlanHierarchyList({
   hierarchy,
@@ -53,6 +61,7 @@ export function SectionActionPlanHierarchyList({
   showOrganization = false,
   listLabel = "Planos de integridade e compliance por eixo e seção",
   contentView,
+  showDeadlineChangeTag = false,
 }: Props) {
   const [organization, setOrganization] = useState<SectionPlanContentView>("sections");
   const activeView = contentView ?? organization;
@@ -80,6 +89,7 @@ export function SectionActionPlanHierarchyList({
           actionLinkLabel={actionLinkLabel}
           progressHref={progressHref}
           showOrganization={showOrganization}
+          showDeadlineChangeTag={showDeadlineChangeTag}
         />
       ) : (
     <div className={recommendationHierarchySurface.stack} aria-label={listLabel}>
@@ -148,7 +158,12 @@ export function SectionActionPlanHierarchyList({
                                 <h3 id={headingId} className={recommendationCardType.title}>
                                   {sectionLabel}
                                 </h3>
-                                <SectionPlanStatusBadge status={status} />
+                                <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+                                  {showDeadlineChangeTag && sectionHasPendingDeadlineChange(section) ? (
+                                    <DeadlineChangeRequestTag />
+                                  ) : null}
+                                  <SectionPlanStatusBadge status={status} />
+                                </div>
                               </header>
                               <p className={`${recommendationCardType.content} whitespace-pre-wrap`}>
                                 {section.sectionName}

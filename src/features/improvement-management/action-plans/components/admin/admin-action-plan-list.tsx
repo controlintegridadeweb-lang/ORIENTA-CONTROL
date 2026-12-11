@@ -73,6 +73,7 @@ export function AdminActionPlanList({
           returnTo,
         )
       }
+      showDeadlineChangeTag
       actionLinkLabel="Ver ação"
       actionHref={(_section, recommendationId, actionId) =>
         recommendationWorkspacePath("admin", recommendationId, "acoes", returnTo, { actionId })

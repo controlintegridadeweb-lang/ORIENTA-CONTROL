@@ -3,7 +3,10 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 const loadRecommendationScopeMock = vi.fn();
 const queryRowsMock = vi.fn();
-const toListItemMock = vi.fn((row: { id: string }) => ({
+const toListItemMock = vi.fn((row: { id: string }): {
+  recommendationId: string;
+  plans?: Array<{ id: string }>;
+} => ({
   recommendationId: row.id,
 }));
 
@@ -60,6 +63,39 @@ describe("ActionPlansQueryService.getByRecommendation", () => {
     });
     expect(toListItemMock).toHaveBeenCalledWith({ id: recommendationId });
     expect(item).toEqual({ recommendationId });
+  });
+
+  it("marca a ação com solicitação de alteração de prazo pendente", async () => {
+    queryRowsMock.mockResolvedValue([{ id: recommendationId }]);
+    toListItemMock.mockReturnValueOnce({
+      recommendationId,
+      plans: [{ id: "plan-1" }, { id: "plan-2" }],
+    });
+    const from = vi.fn(() => ({
+      select: () => ({
+        eq: () => ({
+          eq: () => ({
+            in: () => Promise.resolve({
+              data: [{ action_plan_id: "plan-2" }],
+              error: null,
+            }),
+          }),
+        }),
+      }),
+    }));
+
+    const item = await new ActionPlansQueryService({ from } as never).getByRecommendation(
+      recommendationId,
+      { role: "admin", organizationId },
+    );
+
+    expect(item).toEqual({
+      recommendationId,
+      plans: [
+        { id: "plan-1", pendingDeadlineChangeRequest: false },
+        { id: "plan-2", pendingDeadlineChangeRequest: true },
+      ],
+    });
   });
 
   it("não revela recomendação de outra organização ao respondente", async () => {

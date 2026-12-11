@@ -6,6 +6,7 @@ import { Ban, CalendarClock, CalendarPlus, Eye, FileText, Pencil, Trash2, Trendi
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import { computeActionSla } from "@/features/improvement-management/action-plans/domain-model";
 import { PLAN_STATUS_LABELS } from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
+import { DeadlineChangeRequestTag } from "@/features/improvement-management/action-plans/components/shared/deadline-change-request-tag";
 import { UpdateActionProgressForm } from "@/features/improvement-management/action-plans/components/execution/update-action-progress-form";
 import { EditActionDetailsForm } from "@/features/improvement-management/action-plans/components/execution/edit-action-details-form";
 import { RequestDeadlineChangeForm } from "@/features/improvement-management/action-plans/components/execution/request-deadline-change-form";
@@ -215,6 +216,11 @@ export function ActionPlanActionList({
                       <p className="line-clamp-3 break-words font-medium text-slate-900">
                         {plan.actionText}
                       </p>
+                      {role === "admin" && plan.pendingDeadlineChangeRequest ? (
+                        <div className="mt-2">
+                          <DeadlineChangeRequestTag />
+                        </div>
+                      ) : null}
                     </td>
                     <td className={overviewActionsTable.bodyCell}>
                       {PLAN_STATUS_LABELS[plan.status]}

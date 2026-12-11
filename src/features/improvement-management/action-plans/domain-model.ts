@@ -43,6 +43,8 @@ export type ActionPlanAction = {
   revision: number;
   documents: ActionPlanDocument[];
   slaLabel: "ok" | "due_soon" | "overdue" | "na";
+  /** Solicitação de alteração do prazo final aguardando decisão administrativa. */
+  pendingDeadlineChangeRequest?: boolean;
 };
 
 export type ActionPlanRecommendationNode = {

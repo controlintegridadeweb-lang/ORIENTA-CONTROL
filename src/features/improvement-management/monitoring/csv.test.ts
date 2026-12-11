@@ -47,6 +47,7 @@ function makePlan(overrides: Partial<AdminPlanItem> = {}): AdminPlanItem {
     observations: null,
     totalActionsForRecommendation: 1,
     slaLabel: "ok",
+    pendingDeadlineChangeRequest: false,
     ...overrides,
   };
 }
