@@ -294,7 +294,7 @@ export type AdminPlanSummary = {
   lowProgress: number;
 };
 
-export function summarize(items: AdminPlanItem[]): AdminPlanSummary {
+export function summarize(items: readonly AdminPlanItem[]): AdminPlanSummary {
   const s: AdminPlanSummary = {
     total: items.length,
     inProgress: 0,
