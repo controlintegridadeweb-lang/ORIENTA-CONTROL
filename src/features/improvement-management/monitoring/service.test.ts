@@ -191,4 +191,102 @@ describe("AdminMonitoringService", () => {
       expect.objectContaining({ p_page: 1, p_page_size: 10 }),
     );
   });
+
+  it("filtra solicitação de alteração de prazo quando a função do banco ainda compara só o estado da ação", async () => {
+    const otherPlan = "99999999-9999-4999-8999-999999999999";
+    const rpc = vi.fn(async (_name: string, args: { p_view: string | null; p_page_size: number }) => {
+      if (args.p_view === "deadline_change") {
+        return {
+          data: commonPayload([], {
+            total: 0,
+            inProgress: 0,
+            completed: 0,
+            overdue: 0,
+            withoutResponsible: 0,
+            dueSoon: 0,
+            highRisk: 0,
+            lowProgress: 0,
+          }),
+          error: null,
+        };
+      }
+      return {
+        data: commonPayload(
+          [
+            {
+              ...baseRow(),
+              plan_id: IDS.plan,
+              action_text: "Criar procedimento",
+              start_date: "2026-07-01",
+              due_date: "2026-08-01",
+              section_order: 2,
+              question_order: 4,
+              responsible_label: "Controle — Ana",
+              progress_percentage: 55,
+              plan_status: "doing",
+              execution_notes: null,
+              updated_at: "2026-07-10T12:00:00.000Z",
+              revision: 1,
+              action_count: 2,
+            },
+            {
+              ...baseRow(),
+              recommendation_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              plan_id: otherPlan,
+              action_text: "Outra ação",
+              start_date: "2026-07-01",
+              due_date: "2026-08-01",
+              section_order: 2,
+              question_order: 5,
+              responsible_label: "Controle — Ana",
+              progress_percentage: 10,
+              plan_status: "todo",
+              execution_notes: null,
+              updated_at: "2026-07-10T12:00:00.000Z",
+              revision: 1,
+              action_count: 1,
+            },
+          ],
+          {
+            total: 2,
+            inProgress: 2,
+            completed: 0,
+            overdue: 0,
+            withoutResponsible: 0,
+            dueSoon: 0,
+            highRisk: 0,
+            lowProgress: 0,
+          },
+        ),
+        error: null,
+      };
+    });
+    const from = vi.fn(() => ({
+      select() {
+        return {
+          eq() {
+            return this;
+          },
+          range() {
+            return Promise.resolve({
+              data: [{ action_plan_id: IDS.plan }],
+              error: null,
+            });
+          },
+        };
+      },
+    }));
+    const service = new AdminMonitoringService({ rpc, from } as never);
+
+    const result = await service.listActionPlans({ view: "deadline_change", page: 1, pageSize: 10 });
+
+    expect(result.total).toBe(1);
+    expect(result.items.map((item) => item.planId)).toEqual([IDS.plan]);
+    expect(result.items[0]?.pendingDeadlineChangeRequest).toBe(true);
+    expect(rpc).toHaveBeenNthCalledWith(
+      2,
+      "get_admin_action_plan_monitoring_page",
+      expect.objectContaining({ p_view: null, p_card_filter: null, p_page_size: 100 }),
+    );
+  });
 });

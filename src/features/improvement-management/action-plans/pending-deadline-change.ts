@@ -42,6 +42,31 @@ export async function loadPendingDeadlineChangePlanIds(
   return pending;
 }
 
+/** Todas as ações com pedido de prazo final ainda sem decisão. */
+export async function loadAllPendingDueDatePlanIds(
+  client: SupabaseClient,
+): Promise<Set<string>> {
+  const pending = new Set<string>();
+  const pageSize = 1000;
+  for (let from = 0; ; from += pageSize) {
+    const { data, error } = await client
+      .from("action_plan_deadline_change_requests")
+      .select("action_plan_id")
+      .eq("status", "pending")
+      .eq("change_target", "due_date")
+      .range(from, from + pageSize - 1);
+    if (error) {
+      throw new Error(
+        `Falha ao consultar solicitações de alteração de prazo: ${error.message}`,
+      );
+    }
+    const rows = data ?? [];
+    for (const row of rows) pending.add(String(row.action_plan_id));
+    if (rows.length < pageSize) break;
+  }
+  return pending;
+}
+
 export async function applyPendingDeadlineChangeFlags<T extends PlanCarrier>(
   client: SupabaseClient,
   items: T[],

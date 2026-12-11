@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   applyPendingDeadlineChangeFlags,
+  loadAllPendingDueDatePlanIds,
   loadPendingDeadlineChangePlanIds,
 } from "./pending-deadline-change";
 
@@ -71,5 +72,33 @@ describe("solicitações de alteração de prazo pendentes", () => {
     ]);
 
     expect(item?.plans?.map((plan) => plan.pendingDeadlineChangeRequest)).toEqual([false, true]);
+  });
+
+  it("lista todas as ações com pedido de prazo final pendente", async () => {
+    const filters: Array<[string, string]> = [];
+    const from = vi.fn(() => ({
+      select() {
+        return {
+          eq(column: string, value: string) {
+            filters.push([column, value]);
+            return this;
+          },
+          range() {
+            return Promise.resolve({
+              data: [{ action_plan_id: "plan-9" }],
+              error: null,
+            });
+          },
+        };
+      },
+    }));
+
+    const pending = await loadAllPendingDueDatePlanIds({ from } as unknown as SupabaseClient);
+
+    expect([...pending]).toEqual(["plan-9"]);
+    expect(filters).toEqual([
+      ["status", "pending"],
+      ["change_target", "due_date"],
+    ]);
   });
 });

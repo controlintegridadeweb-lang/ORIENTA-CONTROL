@@ -1,8 +1,14 @@
 import { z } from "zod";
 import { createSupabaseServiceRoleClient } from "@/infrastructure/supabase/server";
 import { toListItem } from "@/features/improvement-management/action-plans/mappers";
-import { toAdminPlanItem } from "@/features/improvement-management/action-plans/admin-monitoring";
-import { loadPendingDeadlineChangePlanIds } from "@/features/improvement-management/action-plans/pending-deadline-change";
+import {
+  pageAdminPlanItems,
+  toAdminPlanItem,
+} from "@/features/improvement-management/action-plans/admin-monitoring";
+import {
+  loadAllPendingDueDatePlanIds,
+  loadPendingDeadlineChangePlanIds,
+} from "@/features/improvement-management/action-plans/pending-deadline-change";
 import { toAdminItem } from "@/features/improvement-management/recommendations/admin-presentation";
 import { parseOrThrow, type Client } from "@/features/improvement-management/action-plans/access";
 import type { RecommendationRowRaw } from "@/features/improvement-management/action-plans/types";
@@ -253,13 +259,53 @@ export class AdminMonitoringService {
     pageSize = query.pageSize,
     layout = query.layout,
   ): Promise<AdminActionPlanMonitoringResult> {
+    if (query.view !== "deadline_change") {
+      return this.loadActionPlanPageFromDatabase(query, page, pageSize, layout);
+    }
+
+    // A função publicada compara p_view com o estado da ação. Pedido de prazo
+    // não é estado, então essa comparação devolve vazio até a migration entrar.
+    const published = await this.loadActionPlanPageFromDatabase(query, page, pageSize, layout);
+    if (published.total > 0) return published;
+
+    const pending = await loadAllPendingDueDatePlanIds(this.supabase);
+    if (pending.size === 0) return published;
+
+    const collected = await this.collectActionPlanRows(query);
+    const matched = collected.rows.filter(
+      (row) => row.plan_id != null && pending.has(row.plan_id),
+    );
+    if (matched.length === 0) return published;
+
+    const paged = pageAdminPlanItems(
+      mapActionPlanRows(matched).map((item) => ({
+        ...item,
+        pendingDeadlineChangeRequest: true,
+      })),
+      {
+        page,
+        pageSize,
+        layout,
+        cardFilter: query.cardFilter ?? null,
+      },
+    );
+    return { ...paged, selectedCycleLabel: collected.selectedCycleLabel };
+  }
+
+  private async loadActionPlanPageFromDatabase(
+    query: ParsedAdminActionPlanMonitoringQuery,
+    page: number,
+    pageSize: number,
+    layout: ParsedAdminActionPlanMonitoringQuery["layout"],
+    view: ParsedAdminActionPlanMonitoringQuery["view"] | null = query.view ?? null,
+  ): Promise<AdminActionPlanMonitoringResult> {
     const { data, error } = await this.supabase.rpc(
       "get_admin_action_plan_monitoring_page",
       {
         p_organization_id: query.organizationId ?? null,
         p_form_id: query.formId ?? null,
         p_cycle_id: query.cycleId ?? null,
-        p_view: query.view ?? null,
+        p_view: view,
         p_search: query.search ?? null,
         p_from: query.from ?? null,
         p_to: query.to ?? null,
@@ -283,6 +329,41 @@ export class AdminMonitoringService {
         pendingDeadlineChangeRequest: item.planId != null && pending.has(item.planId),
       })),
     };
+  }
+
+  private async collectActionPlanRows(
+    query: ParsedAdminActionPlanMonitoringQuery,
+  ): Promise<{ rows: ActionPlanMonitoringRow[]; selectedCycleLabel: string | null }> {
+    const rows: ActionPlanMonitoringRow[] = [];
+    let selectedCycleLabel: string | null = null;
+    let page = 1;
+    let totalPages = 1;
+    while (page <= totalPages) {
+      const { data, error } = await this.supabase.rpc(
+        "get_admin_action_plan_monitoring_page",
+        {
+          p_organization_id: query.organizationId ?? null,
+          p_form_id: query.formId ?? null,
+          p_cycle_id: query.cycleId ?? null,
+          p_view: null,
+          p_search: query.search ?? null,
+          p_from: query.from ?? null,
+          p_to: query.to ?? null,
+          p_card_filter: null,
+          p_layout: "list",
+          p_page: page,
+          p_page_size: DB_PAGE_SIZE,
+        },
+      );
+      if (error) throw error;
+      const payload = actionPlanPayloadSchema.parse(data);
+      selectedCycleLabel = payload.selectedCycleLabel;
+      rows.push(...payload.items);
+      totalPages = payload.totalPages;
+      if (payload.items.length === 0) break;
+      page += 1;
+    }
+    return { rows, selectedCycleLabel };
   }
 
   private async loadRecommendationPage(

@@ -323,6 +323,95 @@ export function summarize(items: AdminPlanItem[]): AdminPlanSummary {
   }
   return s;
 }
+
+type AdminPlanCardFilter = "in_progress" | "completed" | "overdue";
+
+function matchesAdminPlanCard(item: AdminPlanItem, cardFilter: AdminPlanCardFilter): boolean {
+  if (cardFilter === "in_progress") {
+    return item.view === "in_progress" || item.view === "not_started";
+  }
+  if (cardFilter === "completed") return item.view === "completed";
+  return item.isOverdue;
+}
+
+/**
+ * Pagina um conjunto já recortado pela situação.
+ * Os indicadores saem do conjunto inteiro; o card restringe só a lista.
+ */
+export function pageAdminPlanItems(
+  items: readonly AdminPlanItem[],
+  options: {
+    page: number;
+    pageSize: number;
+    layout: "list" | "organization";
+    cardFilter?: AdminPlanCardFilter | null;
+  },
+): {
+  items: AdminPlanItem[];
+  summary: AdminPlanSummary;
+  total: number;
+  paginationTotal: number;
+  page: number;
+  pageSize: number;
+  totalPages: number;
+  layout: "list" | "organization";
+} {
+  const pageSize = Math.max(1, options.pageSize);
+  const summary = summarize(items);
+  const cardFilter = options.cardFilter;
+  const visible = cardFilter
+    ? items.filter((item) => matchesAdminPlanCard(item, cardFilter))
+    : [...items];
+
+  if (options.layout === "organization") {
+    const orgName = new Map<string, string>();
+    const orgOrder: string[] = [];
+    for (const item of visible) {
+      if (orgName.has(item.organizationId)) continue;
+      orgName.set(item.organizationId, item.organizationName);
+      orgOrder.push(item.organizationId);
+    }
+    orgOrder.sort(
+      (left, right) =>
+        (orgName.get(left) ?? "").localeCompare(orgName.get(right) ?? "", "pt-BR")
+        || left.localeCompare(right),
+    );
+    const totalPages = Math.max(1, Math.ceil(orgOrder.length / pageSize));
+    const page = Math.min(Math.max(1, options.page), totalPages);
+    const pageOrgIds = orgOrder.slice((page - 1) * pageSize, page * pageSize);
+    const rank = new Map(pageOrgIds.map((id, index) => [id, index]));
+    return {
+      items: visible
+        .filter((item) => rank.has(item.organizationId))
+        .sort(
+          (left, right) =>
+            (rank.get(left.organizationId) ?? 0) - (rank.get(right.organizationId) ?? 0),
+        ),
+      summary,
+      total: visible.length,
+      paginationTotal: orgOrder.length,
+      page,
+      pageSize,
+      totalPages,
+      layout: "organization",
+    };
+  }
+
+  const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
+  const page = Math.min(Math.max(1, options.page), totalPages);
+  const start = (page - 1) * pageSize;
+  return {
+    items: visible.slice(start, start + pageSize),
+    summary,
+    total: visible.length,
+    paginationTotal: visible.length,
+    page,
+    pageSize,
+    totalPages,
+    layout: "list",
+  };
+}
+
 /** Adapta uma linha administrativa de monitoramento para a ação canônica de leitura. */
 export function actionFromAdminPlanItem(item: AdminPlanItem): ActionPlanAction | null {
   if (!item.planId || !item.planStatus) return null;

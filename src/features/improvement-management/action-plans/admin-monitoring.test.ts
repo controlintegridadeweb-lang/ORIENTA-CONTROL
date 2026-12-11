@@ -5,6 +5,7 @@ import {
   derivePlanView,
   deriveRiskScore,
   groupByOrganization,
+  pageAdminPlanItems,
   progressFromAction,
   riskLevelFromScore,
   summarize,
@@ -200,5 +201,63 @@ describe("toAdminPlanItem com recomendação expandida", () => {
     expect(item.startDate).toBe("2099-01-01");
     expect(item.sectionOrder).toBe(1);
     expect(item.questionOrder).toBe(1);
+  });
+});
+
+describe("pageAdminPlanItems", () => {
+  const alfa = toAdminPlanItem(
+    makeRow({
+      organizationId: "org-a",
+      organizationName: "Alfa",
+      plans: [makePlan({ id: "plan-a" })],
+    }),
+    NOW,
+  );
+  const beta = toAdminPlanItem(
+    makeRow({
+      organizationId: "org-b",
+      organizationName: "Beta",
+      plans: [makePlan({ id: "plan-b", status: "in_progress", progressPercentage: 10 })],
+      slaLabel: "overdue",
+    }),
+    NOW,
+  );
+
+  it("pagina a lista e mantém os indicadores do conjunto inteiro", () => {
+    const page = pageAdminPlanItems([alfa, beta], {
+      page: 2,
+      pageSize: 1,
+      layout: "list",
+    });
+
+    expect(page.items.map((item) => item.planId)).toEqual(["plan-b"]);
+    expect(page.total).toBe(2);
+    expect(page.summary.total).toBe(2);
+    expect(page.page).toBe(2);
+  });
+
+  it("na visão por organização, a página corta órgãos e não ações", () => {
+    const page = pageAdminPlanItems([beta, alfa], {
+      page: 1,
+      pageSize: 1,
+      layout: "organization",
+    });
+
+    expect(page.paginationTotal).toBe(2);
+    expect(page.items.map((item) => item.organizationName)).toEqual(["Alfa"]);
+  });
+
+  it("o card de atraso restringe a lista sem zerar o indicador do conjunto", () => {
+    const page = pageAdminPlanItems([alfa, beta], {
+      page: 1,
+      pageSize: 10,
+      layout: "list",
+      cardFilter: "overdue",
+    });
+
+    expect(page.items.map((item) => item.planId)).toEqual(["plan-b"]);
+    expect(page.total).toBe(1);
+    expect(page.summary.total).toBe(2);
+    expect(page.summary.overdue).toBe(1);
   });
 });
