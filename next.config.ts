@@ -75,6 +75,9 @@ function securityHeaders() {
 }
 
 const nextConfig: NextConfig = {
+  // O indicador de rota do Next.js aparece só em desenvolvimento e não faz
+  // parte da interface da plataforma.
+  devIndicators: false,
   allowedDevOrigins: resolveAllowedDevOrigins(),
   serverExternalPackages: ["pdf-lib", "pg"],
   experimental: {
