@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useId } from "react";
-import { ListChecks } from "lucide-react";
+import { useId, useState } from "react";
+import { ListChecks, Plus } from "lucide-react";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import type { SectionActionPlanGroup, SectionActionPlanRecommendation } from "@/features/improvement-management/action-plans/section-action-plan-model";
 import {
@@ -13,6 +13,9 @@ import { AdminActionPlanProgress } from "@/features/improvement-management/actio
 import { PlanStatusBadge } from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
 import { DeadlineChangeRequestTag } from "@/features/improvement-management/action-plans/components/shared/deadline-change-request-tag";
 import { SectionActionControls } from "@/features/improvement-management/action-plans/components/section/section-action-controls";
+import { CreateActionForm } from "@/features/improvement-management/action-plans/components/execution/create-action-form";
+import { useActionPlanResponsibleMembers } from "@/features/improvement-management/action-plans/components/execution/use-action-plan-responsible-members";
+import { invalidateRespondentOverviewCache } from "@/features/improvement-management/action-plans/respondent-overview/cache";
 import {
   currentSectionWorkspacePath,
   recommendationWorkspacePath,
@@ -149,6 +152,9 @@ function RecommendationExecutionCard({
   const titleId = `${baseId}-title`;
   const code = `Recomendação ${section.sectionDisplayNumber}.${recommendationIndex + 1}`;
   const surface = recommendationAxisSurface(section.axisName);
+  const [creating, setCreating] = useState(false);
+  const canCreateAnother = role === "respondent" && recommendation.actions.length > 0;
+  const responsible = useActionPlanResponsibleMembers(canCreateAnother && creating);
 
   return (
     <article className={recommendationCardShell.article} aria-labelledby={titleId}>
@@ -208,6 +214,38 @@ function RecommendationExecutionCard({
               />
             ))
           )}
+
+          {canCreateAnother ? (
+            <div className="space-y-4 pt-4">
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  className={`${formSurface.primaryButtonSm} inline-flex w-full items-center justify-center gap-2 sm:w-auto`}
+                  aria-expanded={creating}
+                  onClick={() => setCreating((current) => !current)}
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden />
+                  Nova ação
+                </button>
+              </div>
+              {creating ? (
+                <CreateActionForm
+                  recommendationId={recommendation.recommendationId}
+                  recommendationText={recommendation.recommendationText}
+                  axisName={section.axisName}
+                  responsibleMembers={responsible.members}
+                  responsibleMembersLoading={responsible.loading}
+                  responsibleMembersError={responsible.error}
+                  onRetryResponsibleMembers={() => void responsible.reload()}
+                  onCancel={() => setCreating(false)}
+                  onCreated={async () => {
+                    setCreating(false);
+                    invalidateRespondentOverviewCache();
+                  }}
+                />
+              ) : null}
+            </div>
+          ) : null}
         </div>
       </div>
     </article>

@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import type { ActionPlanListItem } from "@/features/improvement-management/action-plans/types";
-import { invalidateRespondentOverviewCache } from "@/features/improvement-management/action-plans/respondent-overview/cache";
+import * as overviewCache from "@/features/improvement-management/action-plans/respondent-overview/cache";
 import { SectionActionPlanWorkspace } from "./section-action-plan-workspace";
 import { SectionWorkspaceOverview } from "./section-workspace-overview";
 import { SectionWorkspaceActions } from "./section-workspace-actions";
@@ -17,6 +17,7 @@ import {
 } from "@/features/improvement-management/action-plans/section-action-plan-model";
 
 const listAllActionPlansForCycle = vi.fn();
+const createRespondentActionPlan = vi.fn();
 
 vi.mock("next/link", () => ({
   default: ({
@@ -60,6 +61,10 @@ vi.mock("@/features/improvement-management/action-plans/client", () => ({
   listRespondentActionPlanAudit: async () => ({ items: [], total: 0, hasMore: false }),
   listActionPlanDocuments: async () => [],
   listRespondentActionPlanDocuments: async () => [],
+  listActionPlanResponsibleMembers: async () => [
+    { userId: "user-1", name: "Ana Respondente", email: "ana@org.test" },
+  ],
+  createRespondentActionPlan: (...args: unknown[]) => createRespondentActionPlan(...args),
 }));
 
 afterEach(() => {
@@ -230,7 +235,7 @@ describe("SectionActionPlanWorkspace", () => {
       expect(screen.getByText("70%")).toBeTruthy();
     });
 
-    invalidateRespondentOverviewCache();
+    overviewCache.invalidateRespondentOverviewCache();
 
     await waitFor(() => {
       expect(listAllActionPlansForCycle).toHaveBeenCalledTimes(2);
@@ -290,6 +295,11 @@ describe("SectionWorkspaceActions", () => {
     expect(screen.queryByText("Unidade X")).toBeNull();
     const progressButtons = screen.getAllByRole("button", { name: "Atualizar andamento" });
     expect(progressButtons).toHaveLength(2);
+    const newActionButtons = screen.getAllByRole("button", { name: "Nova ação" });
+    expect(newActionButtons).toHaveLength(2);
+    fireEvent.click(newActionButtons[0]!);
+    expect(screen.getByRole("heading", { name: "Cadastrar nova ação" })).toBeTruthy();
+    expect(screen.getAllByText("Promover a divulgação das informações relativas à UCI.")).toHaveLength(2);
     fireEvent.click(progressButtons[0]!);
     expect(screen.getByRole("heading", { name: "Atualizar andamento" })).toBeTruthy();
     expect(screen.queryByRole("link", { name: "Atualizar andamento" })).toBeNull();
@@ -297,6 +307,47 @@ describe("SectionWorkspaceActions", () => {
     expect(screen.getByRole("menuitem", { name: "Dados" })).toBeTruthy();
     expect(screen.queryByRole("menuitem", { name: "Visualizar" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Gerenciar ação" })).toBeNull();
+  });
+
+  it("atualiza o plano da seção depois de cadastrar outra ação", async () => {
+    const invalidate = vi.spyOn(overviewCache, "invalidateRespondentOverviewCache");
+    createRespondentActionPlan.mockResolvedValue({ planId: "new-plan", revision: 1 });
+
+    render(
+      <SectionWorkspaceActions
+        role="respondent"
+        section={sectionFrom([listItem()])}
+        parentReturnTo={RETURN_TO}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Nova ação" }));
+    expect(await screen.findByRole("option", { name: "Ana Respondente — ana@org.test" })).toBeTruthy();
+    fireEvent.change(screen.getByRole("textbox", { name: "Ação ou compromisso" }), {
+      target: { value: "Publicar o relatório anual da UCI" },
+    });
+    fireEvent.change(screen.getByRole("textbox", { name: "Área responsável" }), {
+      target: { value: "UCI" },
+    });
+    fireEvent.change(screen.getByRole("combobox", { name: "Respondente responsável" }), {
+      target: { value: "user-1" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar ação" }));
+
+    await waitFor(() => {
+      expect(createRespondentActionPlan).toHaveBeenCalledWith(
+        expect.objectContaining({
+          intent: "create",
+          recommendationId: REC_1,
+          actionText: "Publicar o relatório anual da UCI",
+          responsibleSector: "UCI",
+          responsibleUserId: "user-1",
+        }),
+      );
+      expect(invalidate).toHaveBeenCalled();
+    });
+    expect(screen.queryByRole("heading", { name: "Cadastrar nova ação" })).toBeNull();
+    invalidate.mockRestore();
   });
 
   it("não repete o selo da recomendação nem o progresso zerado", () => {
@@ -334,6 +385,8 @@ describe("SectionWorkspaceActions", () => {
     expect(
       screen.getByText("Nenhuma ação foi cadastrada para as recomendações desta seção."),
     ).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Nova ação" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Cadastrar ação" })).toBeTruthy();
   });
 
   it("mostra a tag de solicitação de alteração de prazo para o administrador", () => {
@@ -348,6 +401,7 @@ describe("SectionWorkspaceActions", () => {
     );
 
     expect(screen.getByText("Solicitação de alteração de prazo")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Nova ação" })).toBeNull();
   });
 });
 
