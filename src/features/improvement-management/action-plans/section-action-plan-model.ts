@@ -151,6 +151,9 @@ function sourceSectionKey(source: SectionActionPlanSource): string {
 }
 
 function compareActions(a: ActionPlanAction, b: ActionPlanAction): number {
+  if (a.sectionActionNumber != null && b.sectionActionNumber != null) {
+    return a.sectionActionNumber - b.sectionActionNumber || compareActionPlanActions(a, b);
+  }
   return compareActionPlanActions(a, b);
 }
 

@@ -9,7 +9,7 @@ import {
   type SectionActionPlanAxisGroup,
   type SectionActionPlanGroup,
 } from "@/features/improvement-management/action-plans/section-action-plan-model";
-import { sectionRecommendationSituationSummary } from "@/features/improvement-management/action-plans/section-action-plan-copy";
+import { sectionRecommendationSituationParts } from "@/features/improvement-management/action-plans/section-action-plan-copy";
 import {
   SectionPlanStatusBadge,
   sectionPlanStatusFromSection,
@@ -44,6 +44,7 @@ type Props = {
   /** Quando definido, a lista obedece a essa vista e não desenha o seletor interno. */
   contentView?: SectionPlanContentView;
   showDeadlineChangeTag?: boolean;
+  serverPaginated?: boolean;
 };
 
 function sectionHasPendingDeadlineChange(section: SectionActionPlanGroup): boolean {
@@ -62,6 +63,7 @@ export function SectionActionPlanHierarchyList({
   listLabel = "Planos de integridade e compliance por eixo e seção",
   contentView,
   showDeadlineChangeTag = false,
+  serverPaginated = false,
 }: Props) {
   const [organization, setOrganization] = useState<SectionPlanContentView>("sections");
   const activeView = contentView ?? organization;
@@ -90,6 +92,7 @@ export function SectionActionPlanHierarchyList({
           progressHref={progressHref}
           showOrganization={showOrganization}
           showDeadlineChangeTag={showDeadlineChangeTag}
+          serverPaginated={serverPaginated}
         />
       ) : (
     <div className={recommendationHierarchySurface.stack} aria-label={listLabel}>
@@ -184,8 +187,19 @@ export function SectionActionPlanHierarchyList({
                                 <dt className={recommendationCardType.caption}>
                                   {RECOMMENDATION_CARD_LABELS.situation}
                                 </dt>
-                                <dd className="mt-1 text-sm font-normal text-slate-800">
-                                  {sectionRecommendationSituationSummary(section.recommendations)}
+                                <dd className="mt-1">
+                                  <ul className="space-y-0.5">
+                                    {sectionRecommendationSituationParts(section.recommendations).map((part, index) => (
+                                      <li
+                                        key={part}
+                                        className={`text-sm font-normal leading-snug whitespace-nowrap ${
+                                          index === 0 ? "text-slate-800" : "text-slate-600"
+                                        }`}
+                                      >
+                                        {part}
+                                      </li>
+                                    ))}
+                                  </ul>
                                 </dd>
                               </div>
                               <div>

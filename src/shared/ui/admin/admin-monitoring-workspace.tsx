@@ -30,6 +30,7 @@ type Props = {
   pageItemCount: number;
   onPageChange: (page: number) => void;
   resultLabel: AdminMonitoringResultLabel;
+  countLabel?: AdminMonitoringResultLabel;
   paginationAriaLabel: string;
 };
 

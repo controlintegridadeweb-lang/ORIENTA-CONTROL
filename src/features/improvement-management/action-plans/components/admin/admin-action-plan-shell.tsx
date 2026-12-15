@@ -3,6 +3,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { AdminMonitoringWorkspace } from "@/shared/ui/admin/admin-monitoring-workspace";
+import type { AdminActionPlanLayout } from "@/features/improvement-management/monitoring/types";
 import type { AdminMonitoringViewMode } from "@/features/improvement-management/monitoring/components/admin-monitoring-view-switcher";
 import type { SectionPlanContentView } from "@/features/improvement-management/action-plans/components/section/section-action-plan-hierarchy-list";
 import { SegmentedTabs } from "@/shared/ui/components/segmented-tabs";
@@ -63,6 +64,7 @@ export function AdminActionPlanShell({
     };
   });
 
+  const [contentView, setContentView] = useState<SectionPlanContentView>("sections");
   const controls = useAdminMonitoringListControls({
     allowedCardFilters: PLAN_CARD_FILTERS,
     initialLayout: initialViewMode,
@@ -83,8 +85,16 @@ export function AdminActionPlanShell({
       filters.view,
       filters.from,
       filters.to,
+      contentView,
     ],
   });
+
+  const queryLayout: AdminActionPlanLayout =
+    controls.viewMode === "organization"
+      ? "organization"
+      : contentView === "actions"
+        ? "list"
+        : "section";
 
   const query = useMemo<AdminActionPlanMonitoringQuery>(
     () => ({
@@ -96,14 +106,12 @@ export function AdminActionPlanShell({
       from: filters.from || undefined,
       to: filters.to || undefined,
       cardFilter: controls.cardFilter,
-      layout: controls.viewMode,
+      layout: queryLayout,
       page: controls.page,
       pageSize: PAGE_SIZE,
     }),
-    [filters, controls.searchDebounced, controls.cardFilter, controls.viewMode, controls.page],
+    [filters, controls.searchDebounced, controls.cardFilter, queryLayout, controls.page],
   );
-
-  const [contentView, setContentView] = useState<SectionPlanContentView>("sections");
   const { data, filterOptions, loading, error, refetch } =
     useAdminActionPlans(query);
   const items = data?.items ?? [];
@@ -180,7 +188,21 @@ export function AdminActionPlanShell({
   const resultLabel =
     listView === "organization"
       ? { singular: "organização", plural: "organizações" }
-      : { singular: "ação", plural: "ações" };
+      : listView === "sections"
+        ? { singular: "seção", plural: "seções" }
+        : { singular: "ação", plural: "ações" };
+  const resultsDescription =
+    listView === "organization"
+      ? "As organizações aparecem da maior concentração de risco e atraso para a menor. Abra a organização para ver os planos por eixo e seção."
+      : listView === "actions"
+        ? "Cada página lista ações na ordem do diagnóstico. A numeração A1, A2 é a posição da ação na seção."
+        : "Cada página reúne seções inteiras, com a situação e o progresso de todas as ações da seção. Abra a seção para a visão geral, as ações e o monitoramento.";
+  const pageItemCount =
+    listView === "organization"
+      ? new Set(items.map((item) => item.organizationId)).size
+      : listView === "sections"
+        ? new Set(items.map((item) => `${item.cycleId}\0${item.sectionId}`)).size
+        : items.length;
 
   return (
     <AdminMonitoringWorkspace
@@ -223,9 +245,9 @@ export function AdminActionPlanShell({
         />
       }
       filtersDescription="Refine por organização, formulário, situação ou prazo."
-      resultsDescription="Acompanhe os planos por eixo e seção. Abra a seção para a visão geral, as ações e o monitoramento."
-      total={data.total}
-      summaryTotal={data.summary.total}
+      resultsDescription={resultsDescription}
+      total={data.paginationTotal}
+      summaryTotal={data.scopeTotal}
       hasCardFilter={Boolean(controls.cardFilter)}
       scopeParts={presentation.scopeParts}
       viewSwitcher={
@@ -245,13 +267,16 @@ export function AdminActionPlanShell({
       pageSize={data.pageSize}
       paginationTotal={data.paginationTotal}
       totalPages={data.totalPages}
-      pageItemCount={presentation.pageItemCount}
+      pageItemCount={pageItemCount}
       onPageChange={controls.setPage}
       resultLabel={resultLabel}
+      countLabel={resultLabel}
       paginationAriaLabel={
         listView === "organization"
           ? "Paginação por organização"
-          : "Paginação de ações"
+          : listView === "sections"
+            ? "Paginação por seção"
+            : "Paginação de ações"
       }
     />
   );

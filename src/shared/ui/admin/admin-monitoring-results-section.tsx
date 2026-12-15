@@ -24,6 +24,8 @@ type Props = {
   pageItemCount: number;
   onPageChange: (page: number) => void;
   resultLabel: AdminMonitoringResultLabel;
+  /** Unidade do contador do cabeçalho. Sem valor, o texto continua "resultado". */
+  countLabel?: AdminMonitoringResultLabel;
   paginationAriaLabel: string;
 };
 
@@ -43,8 +45,10 @@ export function AdminMonitoringResultsSection({
   pageItemCount,
   onPageChange,
   resultLabel,
+  countLabel = { singular: "resultado", plural: "resultados" },
   paginationAriaLabel,
 }: Props) {
+  const countNoun = total === 1 ? countLabel.singular : countLabel.plural;
   return (
     <PanelSection
       title={title}
@@ -53,7 +57,7 @@ export function AdminMonitoringResultsSection({
       actions={
         <p className={`${typography.meta} text-right`}>
           <span className="font-semibold tabular-nums text-slate-800">{total}</span>{" "}
-          {total === 1 ? "resultado" : "resultados"}
+          {countNoun}
           {hasCardFilter ? (
             <>
               {" "}de <span className="tabular-nums text-slate-600">{summaryTotal}</span> no recorte

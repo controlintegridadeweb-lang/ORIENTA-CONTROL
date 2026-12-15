@@ -236,15 +236,55 @@ describe("pageAdminPlanItems", () => {
     expect(page.page).toBe(2);
   });
 
-  it("na visão por organização, a página corta órgãos e não ações", () => {
-    const page = pageAdminPlanItems([beta, alfa], {
+  it("na visão por organização, a primeira página é a de maior risco e atraso", () => {
+    const page = pageAdminPlanItems([alfa, beta], {
       page: 1,
       pageSize: 1,
       layout: "organization",
     });
 
     expect(page.paginationTotal).toBe(2);
-    expect(page.items.map((item) => item.organizationName)).toEqual(["Alfa"]);
+    expect(page.scopeTotal).toBe(2);
+    expect(page.items.map((item) => item.organizationName)).toEqual(["Beta"]);
+  });
+
+  it("na visão por seção, a página traz todas as ações da seção", () => {
+    const firstA = toAdminPlanItem(
+      makeRow({
+        sectionId: "section-1",
+        sectionOrder: 1,
+        plans: [makePlan({ id: "plan-a" })],
+      }),
+      NOW,
+    );
+    const firstB = toAdminPlanItem(
+      makeRow({
+        recommendationId: "rec-2",
+        sectionId: "section-1",
+        sectionOrder: 1,
+        questionOrder: 2,
+        plans: [makePlan({ id: "plan-b" })],
+      }),
+      NOW,
+    );
+    const second = toAdminPlanItem(
+      makeRow({
+        sectionId: "section-2",
+        sectionName: "Outra",
+        sectionOrder: 2,
+        plans: [makePlan({ id: "plan-c" })],
+      }),
+      NOW,
+    );
+    const page = pageAdminPlanItems([second, firstB, firstA], {
+      page: 1,
+      pageSize: 1,
+      layout: "section",
+    });
+
+    expect(page.paginationTotal).toBe(2);
+    expect(page.scopeTotal).toBe(2);
+    expect(page.items.map((item) => item.planId).sort()).toEqual(["plan-a", "plan-b"]);
   });
 
   it("o card de atraso restringe a lista sem zerar o indicador do conjunto", () => {

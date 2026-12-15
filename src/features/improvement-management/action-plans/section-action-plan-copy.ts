@@ -27,15 +27,21 @@ const SITUATION_PARTS: Array<{
   { status: "dismissed", singular: "dispensada", plural: "dispensadas" },
 ];
 
-export function sectionRecommendationSituationSummary(
+export function sectionRecommendationSituationParts(
   recommendations: readonly SectionActionPlanRecommendation[],
-): string {
+): string[] {
   const parts = [countLabel(recommendations.length, "recomendação", "recomendações")];
   for (const { status, singular, plural } of SITUATION_PARTS) {
     const count = recommendations.filter((item) => item.recommendationStatus === status).length;
     if (count > 0) parts.push(countLabel(count, singular, plural));
   }
-  return parts.join(" · ");
+  return parts;
+}
+
+export function sectionRecommendationSituationSummary(
+  recommendations: readonly SectionActionPlanRecommendation[],
+): string {
+  return sectionRecommendationSituationParts(recommendations).join(" · ");
 }
 
 export function sectionExecutionSituationSummary(section: SectionActionPlanGroup): string {

@@ -237,7 +237,7 @@ export const actionPlanDocumentUploadDiscardResponseSchema = apiResponseSchema({
 export const actionPlanDocumentDeleteResponseSchema = apiResponseSchema({ ok: z.boolean() });
 
 const adminPlanItemContract = objectContract<AdminActionPlanMonitoringResult["items"][number]>("item de monitoramento do plano", {
-  rowKey: "string", recommendationId: "string", questionId: "string", organizationId: "string", organizationName: "string", formId: "string", cycleId: "string", periodLabel: "string", formName: "string", formVersion: "number", axisId: "string", axisName: "string", sectionId: "string", sectionName: "string", sectionOrder: "number", questionOrder: "number", questionPrompt: "string", recommendationText: "string", recommendationType: "string", recommendationStatus: "string", view: "string", riskScore: "number", risk: "string", hasPlan: "boolean", isOverdue: "boolean", isDueSoon: "boolean", actionText: "string", responsibleName: "string", responsibleSector: "string", startDate: "nullable-string", lastActivityLabel: "string", progress: "number", totalActionsForRecommendation: "number", slaLabel: "string", pendingDeadlineChangeRequest: "boolean",
+  rowKey: "string", recommendationId: "string", questionId: "string", organizationId: "string", organizationName: "string", formId: "string", cycleId: "string", periodLabel: "string", formName: "string", formVersion: "number", axisId: "string", axisName: "string", sectionId: "string", sectionName: "string", sectionOrder: "number", questionOrder: "number", questionPrompt: "string", recommendationText: "string", recommendationType: "string", recommendationStatus: "string", view: "string", riskScore: "number", risk: "string", hasPlan: "boolean", isOverdue: "boolean", isDueSoon: "boolean", actionText: "string", responsibleName: "string", responsibleSector: "string", startDate: "nullable-string", lastActivityLabel: "string", progress: "number", totalActionsForRecommendation: "number", slaLabel: "string", pendingDeadlineChangeRequest: "boolean", actionCreatedAt: "nullable-string", sectionActionNumber: "optional-number",
 });
 const adminPlanSummaryContract = objectContract<AdminActionPlanMonitoringResult["summary"]>("resumo do monitoramento de planos", {
   total: "number", inProgress: "number", completed: "number", overdue: "number", withoutResponsible: "number", dueSoon: "number", highRisk: "number", lowProgress: "number",
@@ -248,16 +248,27 @@ const adminRecommendationItemContract = objectContract<AdminRecommendationMonito
 const adminRecommendationSummaryContract = objectContract<AdminRecommendationMonitoringResult["summary"]>("resumo do monitoramento de recomendações", {
   total: "number", withoutPlan: "number", withPlan: "number", inExecution: "number", completed: "number", overdue: "number",
 });
-function monitoringResponseSchema<TItem extends object, TSummary extends object>(item: ZodType<TItem>, summary: ZodType<TSummary>) {
-  return apiResponseSchema({
-    items: z.array(item), summary,
-    total: z.number().int().nonnegative(), paginationTotal: z.number().int().nonnegative(),
-    page: z.number().int().positive(), pageSize: z.number().int().positive(), totalPages: z.number().int().nonnegative(),
-    layout: z.enum(["list", "organization"]), selectedCycleLabel: z.string().nullable(),
-  });
-}
-export const adminActionPlanMonitoringSchema = monitoringResponseSchema(adminPlanItemContract, adminPlanSummaryContract);
-export const adminRecommendationMonitoringSchema = monitoringResponseSchema(adminRecommendationItemContract, adminRecommendationSummaryContract);
+const monitoringPageFields = {
+  total: z.number().int().nonnegative(),
+  paginationTotal: z.number().int().nonnegative(),
+  page: z.number().int().positive(),
+  pageSize: z.number().int().positive(),
+  totalPages: z.number().int().nonnegative(),
+  selectedCycleLabel: z.string().nullable(),
+};
+export const adminActionPlanMonitoringSchema = apiResponseSchema({
+  items: z.array(adminPlanItemContract),
+  summary: adminPlanSummaryContract,
+  ...monitoringPageFields,
+  scopeTotal: z.number().int().nonnegative(),
+  layout: z.enum(["list", "section", "organization"]),
+});
+export const adminRecommendationMonitoringSchema = apiResponseSchema({
+  items: z.array(adminRecommendationItemContract),
+  summary: adminRecommendationSummaryContract,
+  ...monitoringPageFields,
+  layout: z.enum(["list", "organization"]),
+});
 
 export const recommendationFilterResponseSchema: ZodType<RecommendationFilterOptions> =
   apiResponseSchema({

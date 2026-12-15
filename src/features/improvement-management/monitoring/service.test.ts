@@ -83,6 +83,7 @@ function commonPayload(items: unknown[], summary: Record<string, number>) {
     summary,
     total: items.length,
     paginationTotal: items.length,
+    scopeTotal: items.length,
     page: 1,
     pageSize: 10,
     totalPages: 1,

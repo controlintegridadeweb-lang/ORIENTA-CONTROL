@@ -9,7 +9,10 @@ import type { ActionPlanListItem } from "./types";
 import type { ActionPlanAction } from "./domain-model";
 import type { PlanStatus } from "./schemas";
 import type { RecommendationStatus } from "@/shared/domain/recommendation-status";
+import { structuralAxisOrderIndex } from "@/shared/domain/axis";
 import { formSurface } from "@/shared/layout/form-surface";
+
+export type AdminPlanPageLayout = "list" | "section" | "organization";
 import { ACTION_PLAN_REGISTRY } from "@/shared/ui/status-registry";
 
 export type StatusMeta = {
@@ -171,6 +174,10 @@ export type AdminPlanItem = {
   totalActionsForRecommendation: number;
   slaLabel: ActionPlanListItem["slaLabel"];
   pendingDeadlineChangeRequest: boolean;
+  /** Criação da ação; ordena A1, A2 junto com o id. */
+  actionCreatedAt?: string | null;
+  /** Posição da ação na seção inteira, independente da página. */
+  sectionActionNumber?: number | null;
 };
 
 export function toAdminPlanItem(row: ActionPlanListItem, now: Date = new Date()): AdminPlanItem {
@@ -219,6 +226,7 @@ export function toAdminPlanItem(row: ActionPlanListItem, now: Date = new Date())
     totalActionsForRecommendation: row.recommendationActionCount ?? row.plans.length,
     slaLabel: row.slaLabel,
     pendingDeadlineChangeRequest: plan?.pendingDeadlineChangeRequest === true,
+    actionCreatedAt: plan?.createdAt ?? null,
   };
 }
 
@@ -279,7 +287,11 @@ export function groupByOrganization(items: AdminPlanItem[]): OrganizationSummary
     groups.push(counters);
   }
   return groups.sort(
-    (a, b) => b.highRisk - a.highRisk || b.overdue - a.overdue || a.organizationName.localeCompare(b.organizationName, "pt-BR"),
+    (a, b) =>
+      b.highRisk - a.highRisk
+      || b.overdue - a.overdue
+      || a.organizationName.localeCompare(b.organizationName, "pt-BR")
+      || a.organizationId.localeCompare(b.organizationId),
   );
 }
 
@@ -334,16 +346,39 @@ function matchesAdminPlanCard(item: AdminPlanItem, cardFilter: AdminPlanCardFilt
   return item.isOverdue;
 }
 
+function sectionKey(item: AdminPlanItem): string {
+  return `${item.cycleId}\u0000${item.sectionId}`;
+}
+
+/** Ordem do diagnóstico: ciclo, eixo institucional, seção e ação. */
+function compareDiagnosticOrder(left: AdminPlanItem, right: AdminPlanItem): number {
+  return left.cycleId.localeCompare(right.cycleId)
+    || structuralAxisOrderIndex(left.axisName) - structuralAxisOrderIndex(right.axisName)
+    || left.axisName.localeCompare(right.axisName, "pt-BR")
+    || left.sectionOrder - right.sectionOrder
+    || left.sectionName.localeCompare(right.sectionName, "pt-BR")
+    || left.sectionId.localeCompare(right.sectionId)
+    || left.questionOrder - right.questionOrder
+    || left.recommendationId.localeCompare(right.recommendationId)
+    || (left.actionCreatedAt ?? "").localeCompare(right.actionCreatedAt ?? "")
+    || (left.planId ?? "").localeCompare(right.planId ?? "");
+}
+
+function distinctCount(items: readonly AdminPlanItem[], key: (item: AdminPlanItem) => string): number {
+  return new Set(items.map(key)).size;
+}
+
 /**
  * Pagina um conjunto já recortado pela situação.
  * Os indicadores saem do conjunto inteiro; o card restringe só a lista.
+ * A página usa a mesma unidade da visão: ação, seção inteira ou organização.
  */
 export function pageAdminPlanItems(
   items: readonly AdminPlanItem[],
   options: {
     page: number;
     pageSize: number;
-    layout: "list" | "organization";
+    layout: AdminPlanPageLayout;
     cardFilter?: AdminPlanCardFilter | null;
   },
 ): {
@@ -351,10 +386,11 @@ export function pageAdminPlanItems(
   summary: AdminPlanSummary;
   total: number;
   paginationTotal: number;
+  scopeTotal: number;
   page: number;
   pageSize: number;
   totalPages: number;
-  layout: "list" | "organization";
+  layout: AdminPlanPageLayout;
 } {
   const pageSize = Math.max(1, options.pageSize);
   const summary = summarize(items);
@@ -362,20 +398,10 @@ export function pageAdminPlanItems(
   const visible = cardFilter
     ? items.filter((item) => matchesAdminPlanCard(item, cardFilter))
     : [...items];
+  const layout = options.layout;
 
-  if (options.layout === "organization") {
-    const orgName = new Map<string, string>();
-    const orgOrder: string[] = [];
-    for (const item of visible) {
-      if (orgName.has(item.organizationId)) continue;
-      orgName.set(item.organizationId, item.organizationName);
-      orgOrder.push(item.organizationId);
-    }
-    orgOrder.sort(
-      (left, right) =>
-        (orgName.get(left) ?? "").localeCompare(orgName.get(right) ?? "", "pt-BR")
-        || left.localeCompare(right),
-    );
+  if (layout === "organization") {
+    const orgOrder = groupByOrganization(visible).map((group) => group.organizationId);
     const totalPages = Math.max(1, Math.ceil(orgOrder.length / pageSize));
     const page = Math.min(Math.max(1, options.page), totalPages);
     const pageOrgIds = orgOrder.slice((page - 1) * pageSize, page * pageSize);
@@ -383,28 +409,57 @@ export function pageAdminPlanItems(
     return {
       items: visible
         .filter((item) => rank.has(item.organizationId))
-        .sort(
-          (left, right) =>
-            (rank.get(left.organizationId) ?? 0) - (rank.get(right.organizationId) ?? 0),
+        .sort((left, right) =>
+          (rank.get(left.organizationId) ?? 0) - (rank.get(right.organizationId) ?? 0)
+          || compareDiagnosticOrder(left, right),
         ),
       summary,
       total: visible.length,
       paginationTotal: orgOrder.length,
+      scopeTotal: distinctCount(items, (item) => item.organizationId),
       page,
       pageSize,
       totalPages,
-      layout: "organization",
+      layout,
     };
   }
 
-  const totalPages = Math.max(1, Math.ceil(visible.length / pageSize));
+  if (layout === "section") {
+    const ordered = [...visible].sort(compareDiagnosticOrder);
+    const sectionOrder: string[] = [];
+    const seen = new Set<string>();
+    for (const item of ordered) {
+      const key = sectionKey(item);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      sectionOrder.push(key);
+    }
+    const totalPages = Math.max(1, Math.ceil(sectionOrder.length / pageSize));
+    const page = Math.min(Math.max(1, options.page), totalPages);
+    const pageKeys = new Set(sectionOrder.slice((page - 1) * pageSize, page * pageSize));
+    return {
+      items: ordered.filter((item) => pageKeys.has(sectionKey(item))),
+      summary,
+      total: visible.length,
+      paginationTotal: sectionOrder.length,
+      scopeTotal: distinctCount(items, sectionKey),
+      page,
+      pageSize,
+      totalPages,
+      layout,
+    };
+  }
+
+  const ordered = [...visible].sort(compareDiagnosticOrder);
+  const totalPages = Math.max(1, Math.ceil(ordered.length / pageSize));
   const page = Math.min(Math.max(1, options.page), totalPages);
   const start = (page - 1) * pageSize;
   return {
-    items: visible.slice(start, start + pageSize),
+    items: ordered.slice(start, start + pageSize),
     summary,
     total: visible.length,
-    paginationTotal: visible.length,
+    paginationTotal: ordered.length,
+    scopeTotal: items.length,
     page,
     pageSize,
     totalPages,
@@ -431,5 +486,9 @@ export function actionFromAdminPlanItem(item: AdminPlanItem): ActionPlanAction |
     documents: [],
     slaLabel: item.slaLabel,
     pendingDeadlineChangeRequest: item.pendingDeadlineChangeRequest,
+    createdAt: item.actionCreatedAt ?? undefined,
+    ...(item.sectionActionNumber != null
+      ? { sectionActionNumber: item.sectionActionNumber }
+      : {}),
   };
 }

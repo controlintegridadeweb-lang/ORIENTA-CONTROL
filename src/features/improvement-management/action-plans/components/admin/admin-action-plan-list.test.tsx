@@ -110,7 +110,8 @@ describe("AdminActionPlanList", () => {
     expect(screen.getByText("Perguntas de origem")).toBeTruthy();
     expect(screen.getByText("As informações relativas à UCI estão devidamente divulgadas?")).toBeTruthy();
     expect(screen.getByText("As informações relativas ao CIC estão devidamente divulgadas?")).toBeTruthy();
-    expect(screen.getByText("2 recomendações · 2 em execução")).toBeTruthy();
+    expect(screen.getByText("2 recomendações")).toBeTruthy();
+    expect(screen.getByText("2 em execução")).toBeTruthy();
 
     const open = screen.getByRole("link", { name: /Abrir plano da seção/i });
     expect(open.getAttribute("href")).toContain(`/admin/plano-acao/secao/${SECTION_ID}/acoes`);
@@ -161,5 +162,16 @@ describe("AdminActionPlanList", () => {
 
     expect(screen.getByText("Ação A1")).toBeTruthy();
     expect(screen.getByText("Solicitação de alteração de prazo")).toBeTruthy();
+  });
+
+  it("usa a numeração da seção inteira quando a página não começa na primeira ação", () => {
+    render(
+      <AdminActionPlanList
+        items={[item({ sectionActionNumber: 4 })]}
+        contentView="actions"
+      />,
+    );
+
+    expect(screen.getByText("Ação A4")).toBeTruthy();
   });
 });

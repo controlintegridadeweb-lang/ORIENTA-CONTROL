@@ -1,5 +1,6 @@
 import type {
   AdminPlanItem,
+  AdminPlanPageLayout,
   AdminPlanSummary,
 } from "@/features/improvement-management/action-plans/admin-monitoring";
 import type {
@@ -9,7 +10,8 @@ import type {
 import type { RecommendationStatus } from "@/shared/domain/recommendation-status";
 import type { AdminPlanView } from "@/features/improvement-management/action-plans/admin-monitoring";
 
-type AdminMonitoringLayout = "list" | "organization";
+export type AdminActionPlanLayout = AdminPlanPageLayout;
+type AdminRecommendationLayout = "list" | "organization";
 
 export type AdminPlanCardFilter = null | "in_progress" | "completed" | "overdue";
 
@@ -29,7 +31,7 @@ export type AdminActionPlanMonitoringQuery = {
   from?: string;
   to?: string;
   cardFilter?: AdminPlanCardFilter;
-  layout?: AdminMonitoringLayout;
+  layout?: AdminActionPlanLayout;
   page?: number;
   pageSize?: number;
 };
@@ -44,31 +46,36 @@ export type AdminRecommendationMonitoringQuery = {
   from?: string;
   to?: string;
   cardFilter?: AdminRecommendationCardFilter;
-  layout?: AdminMonitoringLayout;
+  layout?: AdminRecommendationLayout;
   page?: number;
   pageSize?: number;
 };
 
-type AdminMonitoringResult<TItem, TSummary> = {
+type AdminMonitoringResult<TItem, TSummary, TLayout extends string> = {
   items: TItem[];
   summary: TSummary;
-  /** Total de registros após filtros e filtro de card. */
+  /** Total de ações após filtros e filtro de card. */
   total: number;
-  /** Total paginável: registros na lista ou organizações na visão agrupada. */
+  /** Total da unidade paginada: ações, seções ou organizações. */
   paginationTotal: number;
   page: number;
   pageSize: number;
   totalPages: number;
-  layout: AdminMonitoringLayout;
+  layout: TLayout;
   selectedCycleLabel: string | null;
 };
 
 export type AdminActionPlanMonitoringResult = AdminMonitoringResult<
   AdminPlanItem,
-  AdminPlanSummary
->;
+  AdminPlanSummary,
+  AdminActionPlanLayout
+> & {
+  /** Mesma unidade de paginationTotal, antes do filtro do indicador. */
+  scopeTotal: number;
+};
 
 export type AdminRecommendationMonitoringResult = AdminMonitoringResult<
   AdminRecommendationItem,
-  AdminRecommendationSummary
+  AdminRecommendationSummary,
+  AdminRecommendationLayout
 >;

@@ -20,7 +20,7 @@ function appendCommonQuery(
     search?: string;
     from?: string;
     to?: string;
-    layout?: "list" | "organization";
+    layout?: "list" | "section" | "organization";
     page?: number;
     pageSize?: number;
   },

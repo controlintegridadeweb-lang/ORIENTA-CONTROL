@@ -32,6 +32,8 @@ type Props = {
   progressHref?: (section: SectionActionPlanGroup, recommendationId: string, actionId: string) => string;
   showOrganization?: boolean;
   showDeadlineChangeTag?: boolean;
+  /** A página já veio do servidor; o resumo e a paginação ficam no bloco pai. */
+  serverPaginated?: boolean;
 };
 
 type ActionRow = {
@@ -54,7 +56,7 @@ function flattenActions(hierarchy: readonly SectionActionPlanAxisGroup[]): Actio
     for (const section of axis.sections) {
       section.recommendations.forEach((recommendation, recommendationIndex) => {
         recommendation.actions.forEach((action, actionIndex) => {
-          const number = actionNumberInSection(section, recommendationIndex, actionIndex);
+          const number = action.sectionActionNumber ?? actionNumberInSection(section, recommendationIndex, actionIndex);
           rows.push({
             axisKey: axis.key,
             axisId: axis.axisId,
@@ -125,13 +127,14 @@ export function SectionActionPlanAllActions({
   progressHref,
   showOrganization = false,
   showDeadlineChangeTag = false,
+  serverPaginated = false,
 }: Props) {
   const rows = useMemo(() => flattenActions(hierarchy), [hierarchy]);
   const pagination = usePagination({
     totalItems: rows.length,
     resetKey: rows.map((row) => row.action.id).join("|"),
   });
-  const pageAxes = groupPageRows(pagination.pageItems(rows));
+  const pageAxes = groupPageRows(serverPaginated ? rows : pagination.pageItems(rows));
 
   if (rows.length === 0) {
     return (
@@ -143,9 +146,11 @@ export function SectionActionPlanAllActions({
 
   return (
     <div className="space-y-6" aria-label="Todas as ações do plano">
-      <p className={typography.sectionDescription}>
-        {countLabel(rows.length, "ação", "ações")} de todos os eixos e seções.
-      </p>
+      {serverPaginated ? null : (
+        <p className={typography.sectionDescription}>
+          {countLabel(rows.length, "ação", "ações")} de todos os eixos e seções.
+        </p>
+      )}
       <div className={recommendationHierarchySurface.stack}>
       {pageAxes.map((axis) => {
         const surface = recommendationAxisSurface(axis.axisName);
@@ -290,12 +295,14 @@ export function SectionActionPlanAllActions({
         );
       })}
       </div>
-      <Pagination
-        pagination={pagination}
-        variant="panel"
-        resultLabel={{ singular: "ação", plural: "ações" }}
-        aria-label="Paginação de ações"
-      />
+      {serverPaginated ? null : (
+        <Pagination
+          pagination={pagination}
+          variant="panel"
+          resultLabel={{ singular: "ação", plural: "ações" }}
+          aria-label="Paginação de ações"
+        />
+      )}
     </div>
   );
 }

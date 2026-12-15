@@ -26,7 +26,6 @@ const baseSchema = z
     search: optionalTrimmedString(500),
     from: optionalLocalDate,
     to: optionalLocalDate,
-    layout: z.enum(["list", "organization"]).default("list"),
     page: z.coerce.number().int().min(1).default(1),
     pageSize: z.coerce.number().int().min(1).max(100).default(10),
     export: z.preprocess(
@@ -46,6 +45,7 @@ const baseSchema = z
 
 export const adminActionPlanMonitoringQuerySchema = baseSchema.and(
   z.object({
+    layout: z.enum(["list", "section", "organization"]).default("list"),
     view: z
       .preprocess(
         (value) => (value === "" ? undefined : value),
@@ -61,6 +61,7 @@ export const adminActionPlanMonitoringQuerySchema = baseSchema.and(
 
 export const adminRecommendationMonitoringQuerySchema = baseSchema.and(
   z.object({
+    layout: z.enum(["list", "organization"]).default("list"),
     axisId: optionalUuid,
     status: z.preprocess(
       (value) => (value === "" ? undefined : value),

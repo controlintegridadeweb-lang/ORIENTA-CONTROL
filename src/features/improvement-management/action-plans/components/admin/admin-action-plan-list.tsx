@@ -67,6 +67,7 @@ export function AdminActionPlanList({
       hierarchy={hierarchy}
       showOrganization={!hideOrganization}
       contentView={contentView}
+      serverPaginated
       planHref={(section) =>
         withAdminReturnPath(
           adminSectionPlanEntryHref(section.sectionId, section.cycleId, "/admin/plano-acao"),

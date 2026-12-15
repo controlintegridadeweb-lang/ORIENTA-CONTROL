@@ -33,19 +33,19 @@ type MonitoringPageResult<Item> = {
   page: number;
   pageSize: number;
   totalPages: number;
-  layout: "list" | "organization";
+  layout: "list" | "section" | "organization";
 };
 
 type MonitoringQuery = {
   page: number;
   pageSize: number;
-  layout: "list" | "organization";
+  layout: "list" | "section" | "organization";
 };
 
 type MonitoringPageLoader<Result> = (
   page?: number,
   pageSize?: number,
-  layout?: "list" | "organization",
+  layout?: "list" | "section" | "organization",
 ) => Promise<Result>;
 
 async function loadValidMonitoringPage<
@@ -91,6 +91,7 @@ const actionPlanDbSchema = z.object({
   status: z.enum(["todo", "doing", "done", "cancelled"]),
   execution_notes: z.string().nullable(),
   updated_at: z.string().nullable(),
+  created_at: z.string().nullable().optional(),
   revision: z.number().int().positive(),
 });
 
@@ -135,6 +136,8 @@ const actionPlanMonitoringRowSchema = recommendationMonitoringRowSchema
     updated_at: z.string().nullable(),
     revision: z.number().int().positive().nullable(),
     action_count: z.number().int().nonnegative(),
+    plan_created_at: z.string().nullable().optional(),
+    section_action_number: z.number().int().positive().optional(),
   });
 
 type ActionPlanMonitoringRow = z.infer<typeof actionPlanMonitoringRowSchema>;
@@ -145,12 +148,12 @@ const commonPayloadShape = {
   page: z.number().int().positive(),
   pageSize: z.number().int().positive(),
   totalPages: z.number().int().positive(),
-  layout: z.enum(["list", "organization"]),
   selectedCycleLabel: z.string().nullable(),
 };
 
 const recommendationPayloadSchema = z.object({
   ...commonPayloadShape,
+  layout: z.enum(["list", "organization"]),
   items: z.array(recommendationMonitoringRowSchema),
   summary: z.object({
     total: z.number().int().nonnegative(),
@@ -164,6 +167,8 @@ const recommendationPayloadSchema = z.object({
 
 const actionPlanPayloadSchema = z.object({
   ...commonPayloadShape,
+  scopeTotal: z.number().int().nonnegative(),
+  layout: z.enum(["list", "section", "organization"]),
   items: z.array(actionPlanMonitoringRowSchema),
   summary: z.object({
     total: z.number().int().nonnegative(),
@@ -237,12 +242,20 @@ function mapActionPlanRows(rows: ActionPlanMonitoringRow[]) {
           status: row.plan_status,
           execution_notes: row.execution_notes,
           updated_at: row.updated_at,
+          created_at: row.plan_created_at,
           revision: row.revision ?? 1,
         }]
       : [];
     const listItem = toListItem(toRawRecommendation({ ...row, action_plans: plans }, plans));
     listItem.recommendationActionCount = row.action_count;
-    return toAdminPlanItem(listItem);
+    const item = toAdminPlanItem(listItem);
+    return {
+      ...item,
+      ...(row.section_action_number != null
+        ? { sectionActionNumber: row.section_action_number }
+        : {}),
+      ...(row.plan_created_at ? { actionCreatedAt: row.plan_created_at } : {}),
+    };
   });
 }
 
@@ -412,7 +425,12 @@ export class AdminMonitoringService {
       page,
       pageSize,
       layout,
-    ) => this.loadRecommendationPage(query, page, pageSize, layout);
+    ) => this.loadRecommendationPage(
+      query,
+      page,
+      pageSize,
+      layout === "organization" || layout === "list" ? layout : query.layout,
+    );
     return query.export
       ? collectMonitoringExport(query, loadPage)
       : loadValidMonitoringPage(loadPage);
