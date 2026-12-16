@@ -146,7 +146,7 @@ export function ActionPlanRowOptionsMenu({ actionLabel, items, disabled, trigger
               {item.label}
             </>
           );
-          if (item.href) {
+          if (item.href !== undefined) {
             return (
               <Link
                 key={item.key}
@@ -159,6 +159,7 @@ export function ActionPlanRowOptionsMenu({ actionLabel, items, disabled, trigger
               </Link>
             );
           }
+          const onSelect = item.onSelect;
           return (
             <button
               key={item.key}
@@ -167,7 +168,7 @@ export function ActionPlanRowOptionsMenu({ actionLabel, items, disabled, trigger
               disabled={item.disabled}
               onClick={() => {
                 setOpen(false);
-                item.onSelect();
+                onSelect();
               }}
               className={className}
             >

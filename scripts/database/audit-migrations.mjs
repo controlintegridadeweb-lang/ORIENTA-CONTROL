@@ -120,7 +120,7 @@ assert(duplicates(policyOwners).length === 0, `Policies recriadas entre migratio
 assert(duplicates(triggerOwners).length === 0, `Triggers recriados entre migrations: ${duplicates(triggerOwners).join("; ")}`);
 
 assert(tableOwners.size === 61, `Esperadas 61 tabelas públicas finais; encontradas ${tableOwners.size}.`);
-assert(functionOwners.size === 210, `Esperadas 210 funções de aplicação conhecidas após as evoluções atuais; encontradas ${functionOwners.size}.`);
+assert(functionOwners.size === 211, `Esperadas 211 funções de aplicação conhecidas após as evoluções atuais; encontradas ${functionOwners.size}.`);
 assert(viewOwners.size === 6, `Esperadas 6 views públicas finais; encontradas ${viewOwners.size}.`);
 assert(triggerOwners.size === 99, `Esperados 99 triggers finais; encontrados ${triggerOwners.size}.`);
 

@@ -9,7 +9,7 @@ A sequência evolutiva antiga `0001`–`0054` não participa mais da instalaçã
 ## Contratos estruturais
 
 - 61 tabelas públicas no estado final esperado;
-- 210 funções conhecidas no schema final, incluindo as RPCs públicas não-trigger representadas em `database.types.ts`;
+- 211 funções conhecidas no schema final, incluindo as RPCs públicas não-trigger representadas em `database.types.ts`;
 - 6 views/read models públicos;
 - 99 triggers finais;
 - FAMI oficial `v7`; a carga inicial de 2026 não transporta séries técnicas de políticas anteriores;
