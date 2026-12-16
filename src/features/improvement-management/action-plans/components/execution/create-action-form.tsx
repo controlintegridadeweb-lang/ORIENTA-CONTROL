@@ -62,6 +62,16 @@ export function CreateActionForm({
     event.preventDefault();
     setError(null);
     const form = new FormData(event.currentTarget);
+    const actionText = String(form.get("actionText") ?? "").trim();
+    if (actionText.length < 5) {
+      setError("Descreva a ação com mais detalhe.");
+      return;
+    }
+    const responsibleSector = String(form.get("responsibleSector") ?? "").trim();
+    if (responsibleSector.length < 2) {
+      setError("Informe a área responsável.");
+      return;
+    }
     const selectedResponsibleUserId = String(form.get("responsibleUserId") ?? "").trim();
     if (!selectedResponsibleUserId) {
       setError("Selecione o respondente responsável pela ação.");
@@ -73,10 +83,10 @@ export function CreateActionForm({
       const result = await createRespondentActionPlan({
         intent: "create",
         recommendationId,
-        actionText: String(form.get("actionText") ?? ""),
+        actionText,
         startDate: String(form.get("startDate") ?? ""),
         dueDate: String(form.get("dueDate") ?? ""),
-        responsibleSector: String(form.get("responsibleSector") ?? ""),
+        responsibleSector,
         responsibleUserId: selectedResponsibleUserId,
       });
 

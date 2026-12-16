@@ -54,8 +54,9 @@ export function formatError(payload: unknown, fallback = "Erro desconhecido."): 
   const errorPayload = parsed.data;
   if (errorPayload.issues && errorPayload.issues.length > 0) {
     return errorPayload.issues
-      .map((issue) => `${issue.path === "_" ? "" : `${issue.path}: `}${issue.message}`)
-      .join(" | ");
+      .map((issue) => issue.message.trim())
+      .filter(Boolean)
+      .join(" ");
   }
   return errorPayload.error ?? fallback;
 }

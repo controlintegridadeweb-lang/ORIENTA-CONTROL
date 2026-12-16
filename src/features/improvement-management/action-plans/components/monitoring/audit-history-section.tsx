@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { FileText, Link2 } from "lucide-react";
+import { ChevronDown, ChevronUp, FileText, Link2 } from "lucide-react";
 import {
   ActionPlanAuditFeed,
   type AuditFeedItem,
@@ -164,18 +164,20 @@ export function AuditHistorySection({
       {!expanded ? (
         <button
           type="button"
-          className={formSurface.ghostButton}
+          className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
           onClick={() => setExpanded(true)}
         >
+          <ChevronDown className="h-4 w-4 text-slate-500" aria-hidden />
           {openLabel}
         </button>
       ) : (
         <div className="space-y-4">
           <button
             type="button"
-            className={formSurface.ghostButton}
+            className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-slate-300 hover:bg-slate-50"
             onClick={() => setExpanded(false)}
           >
+            <ChevronUp className="h-4 w-4 text-slate-500" aria-hidden />
             {closeLabel}
           </button>
           {showsDocuments ? (

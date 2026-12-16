@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { parseJson } from "./fetch-client";
+import { formatError, parseJson } from "./fetch-client";
 
 const payloadSchema = z.object({ id: z.string().uuid(), name: z.string() });
 
@@ -10,6 +10,17 @@ function response(body: string): Response {
     headers: { "Content-Type": "application/json" },
   });
 }
+
+describe("formatError", () => {
+  it("mostra a frase da validação sem o nome interno do campo", () => {
+    expect(
+      formatError({
+        error: "Dados inválidos.",
+        issues: [{ path: "actionText", message: "Descreva a ação com mais detalhe." }],
+      }),
+    ).toBe("Descreva a ação com mais detalhe.");
+  });
+});
 
 describe("parseJson", () => {
   it("retorna somente payload compatível com o contrato", async () => {

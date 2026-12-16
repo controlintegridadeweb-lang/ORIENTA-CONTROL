@@ -24,11 +24,14 @@ export function ActionPlanEvidenceManager({
   plan,
   onChanged,
   embedded = false,
+  intro,
 }: {
   plan: ActionPlanAction;
   onChanged: () => Promise<void>;
   /** Quando true, remove o separador superior (uso dentro do card do formulário). */
   embedded?: boolean;
+  /** Texto curto sob o título, no lugar da orientação padrão de comprovação. */
+  intro?: string;
 }) {
   const [kind, setKind] = useState<"file" | "link">("file");
   const [pending, setPending] = useState(false);
@@ -115,7 +118,9 @@ export function ActionPlanEvidenceManager({
     >
       <div>
         <h4 className={recommendationCardType.title}>Documentos e comprovantes</h4>
-        {!embedded ? (
+        {intro ? (
+          <p className="mt-1 text-xs leading-relaxed text-slate-600">{intro}</p>
+        ) : !embedded ? (
           <p className="mt-1 text-xs leading-relaxed text-slate-600">
             Anexe arquivos (PDF, PNG, JPEG, WebP) ou links HTTPS. O aceite administrativo exige ao
             menos uma comprovação válida na revisão atual da ação.

@@ -9,7 +9,10 @@ import type {
   SectionActionPlanAxisGroup,
   SectionActionPlanGroup,
 } from "@/features/improvement-management/action-plans/section-action-plan-model";
-import { PlanStatusBadge } from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
+import {
+  ActionSituationBadge,
+  CompletionPendingAdjustmentTag,
+} from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
 import { DeadlineChangeRequestTag } from "@/features/improvement-management/action-plans/components/shared/deadline-change-request-tag";
 import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
 import {
@@ -19,6 +22,10 @@ import {
 } from "@/features/improvement-management/recommendations/components/recommendation-list-surface";
 import { RespondentRecommendationProgress } from "@/features/improvement-management/recommendations/components/respondent/respondent-recommendation-progress";
 import { countLabel } from "@/shared/format/count-label";
+import {
+  displayedActionProgress,
+  RETURNED_ACTION_PROGRESS_GUIDANCE,
+} from "@/features/improvement-management/action-plans/plan-progress";
 import { usePagination } from "@/shared/hooks/use-pagination";
 import { formSurface } from "@/shared/layout/form-surface";
 import { typography } from "@/shared/layout/design-system";
@@ -29,7 +36,6 @@ type Props = {
   planHref: (section: SectionActionPlanGroup) => string;
   actionHref?: (section: SectionActionPlanGroup, recommendationId: string, actionId: string) => string;
   actionLinkLabel?: string;
-  progressHref?: (section: SectionActionPlanGroup, recommendationId: string, actionId: string) => string;
   showOrganization?: boolean;
   showDeadlineChangeTag?: boolean;
   /** A página já veio do servidor; o resumo e a paginação ficam no bloco pai. */
@@ -48,6 +54,7 @@ type ActionRow = {
   recommendationId: string;
   action: ActionPlanAction;
   actionLabel: string;
+  returnedForAdjustment: boolean;
 };
 
 function flattenActions(hierarchy: readonly SectionActionPlanAxisGroup[]): ActionRow[] {
@@ -69,6 +76,9 @@ function flattenActions(hierarchy: readonly SectionActionPlanAxisGroup[]): Actio
             recommendationId: recommendation.recommendationId,
             action,
             actionLabel: `Ação A${number}`,
+            returnedForAdjustment:
+              recommendation.recommendationStatus === "adjustment_requested" &&
+              action.status !== "cancelled",
           });
         });
       });
@@ -124,7 +134,6 @@ export function SectionActionPlanAllActions({
   planHref,
   actionHref,
   actionLinkLabel = "Abrir ação",
-  progressHref,
   showOrganization = false,
   showDeadlineChangeTag = false,
   serverPaginated = false,
@@ -230,7 +239,13 @@ export function SectionActionPlanAllActions({
                                       {showDeadlineChangeTag && row.action.pendingDeadlineChangeRequest ? (
                                         <DeadlineChangeRequestTag />
                                       ) : null}
-                                      <PlanStatusBadge status={row.action.status} />
+                                      {row.returnedForAdjustment && row.action.status !== "completed" ? (
+                                        <CompletionPendingAdjustmentTag />
+                                      ) : null}
+                                      <ActionSituationBadge
+                                        status={row.action.status}
+                                        adjustmentRequested={row.returnedForAdjustment}
+                                      />
                                     </div>
                                   </header>
                                   <p className={`${recommendationCardType.content} whitespace-pre-wrap`}>
@@ -245,39 +260,43 @@ export function SectionActionPlanAllActions({
                                     </div>
                                     <div>
                                       <dt className={recommendationCardType.caption}>Progresso</dt>
-                                      <dd className="mt-1 flex max-w-[9rem] items-center gap-2">
-                                        <div className="min-w-0 flex-1">
-                                          <RespondentRecommendationProgress
-                                            value={row.action.progressPercentage}
-                                            size="sm"
-                                            ariaLabel="Progresso"
-                                          />
+                                      <dd className="mt-1 space-y-1">
+                                        <div className="flex max-w-[9rem] items-center gap-2">
+                                          <div className="min-w-0 flex-1">
+                                            <RespondentRecommendationProgress
+                                              value={displayedActionProgress(
+                                                row.action.progressPercentage,
+                                                row.returnedForAdjustment,
+                                              )}
+                                              size="sm"
+                                              ariaLabel="Progresso"
+                                            />
+                                          </div>
+                                          <span className="shrink-0 text-sm font-normal tabular-nums text-slate-800">
+                                            {displayedActionProgress(
+                                              row.action.progressPercentage,
+                                              row.returnedForAdjustment,
+                                            )}
+                                            %
+                                          </span>
                                         </div>
-                                        <span className="shrink-0 text-sm font-normal tabular-nums text-slate-800">
-                                          {row.action.progressPercentage}%
-                                        </span>
+                                        {row.returnedForAdjustment ? (
+                                          <p className={recommendationCardType.meta}>
+                                            {RETURNED_ACTION_PROGRESS_GUIDANCE}
+                                          </p>
+                                        ) : null}
                                       </dd>
                                     </div>
                                   </dl>
-                                  {actionHref || progressHref ? (
+                                  {actionHref ? (
                                     <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:flex-row">
-                                      {progressHref && row.action.status !== "cancelled" ? (
-                                        <Link
-                                          href={progressHref(row.section, row.recommendationId, row.action.id)}
-                                          className={`${formSurface.secondaryButtonSm} w-full justify-center sm:w-auto`}
-                                        >
-                                          Andamento
-                                        </Link>
-                                      ) : null}
-                                      {actionHref ? (
-                                        <Link
-                                          href={actionHref(row.section, row.recommendationId, row.action.id)}
-                                          className={`${formSurface.primaryButtonSm} w-full justify-center sm:w-auto`}
-                                        >
-                                          {actionLinkLabel}
-                                          <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
-                                        </Link>
-                                      ) : null}
+                                      <Link
+                                        href={actionHref(row.section, row.recommendationId, row.action.id)}
+                                        className={`${formSurface.primaryButtonSm} w-full justify-center sm:w-auto`}
+                                      >
+                                        {actionLinkLabel}
+                                        <ArrowRight className="h-4 w-4 shrink-0" aria-hidden />
+                                      </Link>
                                     </div>
                                   ) : null}
                                 </div>

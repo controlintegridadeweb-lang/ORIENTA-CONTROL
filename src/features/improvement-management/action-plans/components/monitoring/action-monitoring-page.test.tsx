@@ -194,7 +194,8 @@ describe("PendingDecisionsSection", () => {
     );
     expect(screen.getByRole("heading", { name: "Conversa com a supervisão" })).toBeTruthy();
     expect(screen.getByText(/Você responde neste mesmo espaço/)).toBeTruthy();
-    expect(screen.getByText("Exemplo de como a conversa aparece")).toBeTruthy();
+    expect(screen.getByText("Não há ajuste para fazer nesta ação.")).toBeTruthy();
+    expect(screen.queryByText("Exemplo de como a conversa aparece")).toBeNull();
     expect(screen.queryByText("Nenhuma pendência para esta ação.")).toBeNull();
   });
 });

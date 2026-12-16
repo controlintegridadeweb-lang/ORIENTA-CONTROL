@@ -101,7 +101,7 @@ describe("buildSectionActionPlanHierarchy", () => {
     ]);
     expect(sectionExecutionSituationSummary(section!)).toBe("2 recomendações · 2 ações · 1 concluída");
     expect(sectionRecommendationSituationSummary(section!.recommendations)).toBe(
-      "2 recomendações · 1 em execução · 1 concluída",
+      "1 em execução · 1 concluída",
     );
     expect(sectionPlanStatusFromSection(section!)).toBe("attention");
     expect(findSectionActionPlan(result, "cycle-1", "integridade")?.sectionId).toBe("integridade");
@@ -215,7 +215,7 @@ describe("buildSectionActionPlanHierarchy", () => {
     const section = result[0]?.sections[0];
     expect(section?.metrics.progressPercentage).toBe(100);
     expect(sectionRecommendationSituationSummary(section!.recommendations)).toBe(
-      "2 recomendações · 1 sem ação · 1 concluída",
+      "1 sem ação · 1 concluída",
     );
     expect(sectionPlanStatusFromSection(section!)).toBe("in_progress");
     expect(isSectionRecommendationCompleted(section!.recommendations[0]!)).toBe(true);
@@ -247,7 +247,7 @@ describe("buildSectionActionPlanHierarchy", () => {
     expect(section?.metrics.progressPercentage).toBe(100);
     expect(isSectionRecommendationCompleted(section!.recommendations[0]!)).toBe(false);
     expect(sectionRecommendationSituationSummary(section!.recommendations)).toBe(
-      "1 recomendação · 1 aguardando aceite",
+      "1 aguardando aceite",
     );
     expect(sectionPlanStatusFromSection(section!)).toBe("awaiting_acceptance");
   });
@@ -297,8 +297,9 @@ describe("buildSectionActionPlanHierarchy", () => {
       "adjustment_requested",
     ]);
     expect(sectionRecommendationSituationSummary(section!.recommendations)).toBe(
-      "2 recomendações · 1 ajuste solicitado · 1 exceção em análise",
+      "1 ajuste solicitado · 1 exceção em análise",
     );
+    expect(section?.metrics.progressPercentage).toBe(0);
     expect(sectionPlanStatusFromSection(section!)).toBe("in_progress");
   });
 

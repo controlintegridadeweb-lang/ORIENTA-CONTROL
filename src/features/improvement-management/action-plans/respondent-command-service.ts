@@ -2,7 +2,7 @@ import { hasDatabaseErrorCode, isForeignKeyViolation } from "@/infrastructure/su
 /**
  * Comandos operacionais do plano de integridade e compliance.
  *
- * Casos de uso distintos (create / update_progress / edit_details / cancel)
+ * Casos de uso distintos (create / update_progress / edit_details / correct_action / cancel)
  * convergem na RPC transacional, preservando autorização e revisão no banco.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -28,7 +28,6 @@ import {
 import { RESPONDENT_AXIS_UNRESOLVED_MESSAGE } from "./mappers";
 import { parseResponsibleLabel } from "./plan-status-map";
 import {
-  PROGRESS_PERCENTAGE_CANNOT_DECREASE,
   assertProgressDoesNotDecrease,
   progressCannotDecreaseMessage,
 } from "./plan-progress";
@@ -69,6 +68,8 @@ type RpcSavePayload = {
   cancelled: boolean;
   observations: string | null;
   progressUpdateDescription: string | null;
+  /** Notas abertas que recebem o mesmo texto da correção. */
+  supervisionNoteIds?: string[];
 };
 
 export class RespondentActionPlanCommandService {
@@ -168,21 +169,20 @@ export class RespondentActionPlanCommandService {
           { path: "responsibleUserId", message: "A ação não possui respondente responsável." },
         ]);
       }
-      try {
-        assertProgressDoesNotDecrease(
-          existing.progress_percentage,
-          command.progressPercentage,
+      if (command.progressPercentage < existing.progress_percentage) {
+        const openAdjustment = await this.recommendationHasOpenAdjustment(
+          command.recommendationId,
         );
-      } catch (caught) {
-        if (
-          caught instanceof Error &&
-          caught.message === PROGRESS_PERCENTAGE_CANNOT_DECREASE
-        ) {
+        if (!openAdjustment) {
           throw new DomainConflictError(
             progressCannotDecreaseMessage(existing.progress_percentage),
           );
         }
-        throw caught;
+      } else {
+        assertProgressDoesNotDecrease(
+          existing.progress_percentage,
+          command.progressPercentage,
+        );
       }
       return {
         recommendationId: command.recommendationId,
@@ -219,6 +219,31 @@ export class RespondentActionPlanCommandService {
       };
     }
 
+    if (command.intent === "correct_action") {
+      const openAdjustment = await this.recommendationHasOpenAdjustment(command.recommendationId);
+      if (!openAdjustment) {
+        throw new DomainConflictError(
+          "A correção só pode ser enviada enquanto a supervisão mantém o ajuste aberto.",
+        );
+      }
+      return {
+        recommendationId: command.recommendationId,
+        planId: command.planId,
+        expectedRevision: command.expectedRevision,
+        actionText: command.actionText,
+        // Início e final vigentes só mudam pelo fluxo formal de solicitação.
+        startDate: String(existing.start_date).slice(0, 10),
+        dueDate: String(existing.due_date).slice(0, 10),
+        responsibleSector: command.responsibleSector,
+        responsibleUserId: command.responsibleUserId,
+        progressPercentage: command.progressPercentage,
+        cancelled: false,
+        observations: existing.execution_notes,
+        progressUpdateDescription: command.correctionDescription,
+        supervisionNoteIds: command.supervisionNoteIds,
+      };
+    }
+
     // cancel
     const { sector } = parseResponsibleLabel(String(existing.responsible_label ?? ""));
     if (!existing.responsible_user_id) {
@@ -240,6 +265,20 @@ export class RespondentActionPlanCommandService {
       observations: command.observations,
       progressUpdateDescription: null,
     };
+  }
+
+  /** O percentual anterior deixa de ser piso enquanto a recomendação tem ajuste aberto. */
+  private async recommendationHasOpenAdjustment(recommendationId: string): Promise<boolean> {
+    const { data, error } = await this.supabase
+      .from("action_plan_supervision_notes")
+      .select("id")
+      .eq("recommendation_id", recommendationId)
+      .in("note_type", ["adjustment_request", "pending"])
+      .in("lifecycle_status", ["open", "acknowledged"])
+      .limit(1);
+
+    if (error) throw error;
+    return (data?.length ?? 0) > 0;
   }
 
   private async loadPersistedAction(
@@ -288,10 +327,9 @@ export class RespondentActionPlanCommandService {
       ]);
     }
 
-    const { data, error } = await this.supabase.rpc("save_respondent_action_plan", {
+    const saveArgs = {
       p_actor_user_id: caller.userId,
       p_organization_id: caller.organizationId,
-      p_plan_id: payload.planId,
       p_recommendation_id: payload.recommendationId,
       p_action_text: payload.actionText,
       p_due_date: payload.dueDate,
@@ -303,7 +341,14 @@ export class RespondentActionPlanCommandService {
       p_expected_revision: payload.expectedRevision ?? undefined,
       p_execution_notes: payload.observations,
       p_progress_update_description: payload.progressUpdateDescription,
-    });
+    };
+    const correctionNoteIds = payload.supervisionNoteIds;
+    const { data, error } = correctionNoteIds
+      ? await this.acknowledgeCorrection(saveArgs, payload.planId, correctionNoteIds)
+      : await this.supabase.rpc("save_respondent_action_plan", {
+          ...saveArgs,
+          p_plan_id: payload.planId,
+        });
 
     if (error) {
       this.throwMappedRpcError(error);
@@ -324,11 +369,52 @@ export class RespondentActionPlanCommandService {
     return { planId: row.plan_id, mode: row.mode, revision: row.revision };
   }
 
+  private acknowledgeCorrection(
+    saveArgs: {
+      p_actor_user_id: string;
+      p_organization_id: string;
+      p_recommendation_id: string;
+      p_action_text: string;
+      p_due_date: string;
+      p_start_date: string;
+      p_responsible_sector: string;
+      p_responsible_user_id: string;
+      p_progress_percentage: number;
+      p_cancelled: boolean;
+      p_expected_revision: number | undefined;
+      p_execution_notes: string | null;
+      p_progress_update_description: string | null;
+    },
+    planId: string | null,
+    supervisionNoteIds: string[],
+  ) {
+    if (!planId) {
+      throw new ActionPlansValidationError([
+        { path: "planId", message: "A correção precisa identificar a ação." },
+      ]);
+    }
+    return this.supabase.rpc("correct_respondent_action_plan", {
+      ...saveArgs,
+      p_plan_id: planId,
+      p_execution_notes: saveArgs.p_execution_notes ?? undefined,
+      p_progress_update_description: saveArgs.p_progress_update_description ?? undefined,
+      p_supervision_note_ids: supervisionNoteIds,
+    });
+  }
+
   private throwMappedRpcError(error: { message?: string; details?: string }): never {
     const message = `${error.message ?? ""} ${error.details ?? ""}`;
     if (hasDatabaseErrorCode(message, "action_plan_progress_cannot_decrease")) {
       throw new DomainConflictError(
         "O progresso da ação não pode ser reduzido. Informe um percentual igual ou superior ao já registrado.",
+      );
+    }
+    if (
+      hasDatabaseErrorCode(message, "supervision_request_not_open") ||
+      hasDatabaseErrorCode(message, "supervision_response_required")
+    ) {
+      throw new DomainConflictError(
+        "A correção não foi enviada. A orientação da supervisão não está mais aberta para resposta.",
       );
     }
     if (hasDatabaseErrorCode(message, "action_plan_revision_conflict")) {

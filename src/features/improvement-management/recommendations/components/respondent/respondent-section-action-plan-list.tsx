@@ -31,17 +31,12 @@ export function RespondentSectionActionPlanList({
     );
   }, [items, matchingItems]);
 
-  function sectionActionHref(
-    section: SectionActionPlanGroup,
-    actionId: string,
-    panel?: "progress",
-  ) {
+  function sectionActionHref(section: SectionActionPlanGroup, actionId: string) {
     const href = respondentSectionPlanEntryPath(section.sectionId, section.cycleId, returnPath);
     const queryIndex = href.indexOf("?");
     const path = queryIndex >= 0 ? href.slice(0, queryIndex) : href;
     const params = new URLSearchParams(queryIndex >= 0 ? href.slice(queryIndex + 1) : "");
     params.set("action", actionId);
-    if (panel) params.set("panel", panel);
     return `${path}?${params.toString()}`;
   }
 
@@ -53,9 +48,6 @@ export function RespondentSectionActionPlanList({
       }
       actionLinkLabel="Gerenciar ação"
       actionHref={(section, _recommendationId, actionId) => sectionActionHref(section, actionId)}
-      progressHref={(section, _recommendationId, actionId) =>
-        sectionActionHref(section, actionId, "progress")
-      }
     />
   );
 }

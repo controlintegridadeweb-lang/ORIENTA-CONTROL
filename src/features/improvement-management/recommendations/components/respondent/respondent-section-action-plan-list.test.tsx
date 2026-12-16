@@ -122,9 +122,8 @@ describe("RespondentSectionActionPlanList", () => {
     expect(screen.getByText("Perguntas de origem")).toBeTruthy();
     expect(screen.getByText("As informações relativas à UCI estão devidamente divulgadas?")).toBeTruthy();
     expect(screen.getByText("As informações relativas ao CIC estão devidamente divulgadas?")).toBeTruthy();
-    expect(screen.getByText("2 recomendações")).toBeTruthy();
-    expect(screen.getByText("1 sem ação")).toBeTruthy();
-    expect(screen.getByText("1 em execução")).toBeTruthy();
+    const situation = screen.getByText("Situação").parentElement?.querySelector("ul");
+    expect(situation?.textContent).toBe("1Sem ação1Em execução");
   });
 
   it("usa o singular quando a seção tem uma pergunta de origem", () => {
@@ -193,11 +192,56 @@ describe("RespondentSectionActionPlanList", () => {
 
     expect(screen.getByText("50%")).toBeTruthy();
     expect(screen.queryByText("100%")).toBeNull();
-    expect(screen.getByText("2 recomendações")).toBeTruthy();
-    expect(screen.getByText("1 em execução")).toBeTruthy();
-    expect(screen.getByText("1 concluída")).toBeTruthy();
+    const situation = screen.getByText("Situação").parentElement?.querySelector("ul");
+    expect(situation?.textContent).toBe("1Em execução1Concluída");
     expect(screen.getByText("As informações relativas à UCI estão devidamente divulgadas?")).toBeTruthy();
     expect(screen.getByText("As informações relativas ao CIC estão devidamente divulgadas?")).toBeTruthy();
+  });
+
+  it("marca conclusão pendente de ajuste na seção e em cada ação devolvida", () => {
+    render(
+      <RespondentSectionActionPlanList
+        returnPath={RETURN_PATH}
+        items={[
+          item({
+            status: "adjustment_requested",
+            hasPlan: true,
+            actionCount: 2,
+            plans: [
+              action({ id: "plan-returned", actionText: "Ação devolvida", status: "in_progress", progressPercentage: 40 }),
+              action({ id: "plan-done", actionText: "Ação já concluída", status: "completed", progressPercentage: 100 }),
+            ],
+          }),
+          item({
+            recommendationId: REC_2,
+            questionId: "66666666-6666-4666-8666-666666666666",
+            sectionId: OTHER_SECTION_ID,
+            sectionName: "Comitê Interno",
+            sectionOrder: 2,
+            questionPrompt: "Pergunta de outra seção",
+            status: "in_action_plan",
+            hasPlan: true,
+            actionCount: 1,
+            plans: [action({ id: "plan-open", actionText: "Ação sem devolução" })],
+          }),
+        ]}
+      />,
+    );
+
+    expect(screen.getAllByText("Conclusão pendente de ajuste")).toHaveLength(1);
+    expect(screen.getAllByText("Em execução").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getByRole("button", { name: "Todas as ações" }));
+
+    expect(screen.getAllByText("Reveja o progresso com base na orientação atual.")).toHaveLength(2);
+    expect(screen.getAllByText("0%").length).toBeGreaterThanOrEqual(2);
+
+    const tags = screen.getAllByText("Conclusão pendente de ajuste");
+    expect(tags).toHaveLength(2);
+    expect(screen.getByText("Ação devolvida")).toBeTruthy();
+    expect(screen.getByText("Em andamento")).toBeTruthy();
+    expect(screen.queryByText("Concluída")).toBeNull();
+    expect(screen.getByText("Não iniciado")).toBeTruthy();
   });
 
   it("lista todas as ações dos eixos e seções com o setor responsável", () => {
@@ -246,12 +290,7 @@ describe("RespondentSectionActionPlanList", () => {
     expect(links).toHaveLength(2);
     expect(links[0]?.getAttribute("href")).toContain(`/secao/${SECTION_ID}/acoes`);
     expect(links[1]?.getAttribute("href")).toContain(`/secao/${OTHER_SECTION_ID}/acoes`);
-    const progressLinks = screen.getAllByRole("link", { name: "Andamento" });
-    expect(progressLinks[0]?.getAttribute("href")).toContain(`/secao/${SECTION_ID}/acoes`);
-    expect(progressLinks[0]?.getAttribute("href")).toContain("action=plan-1");
-    expect(progressLinks[0]?.getAttribute("href")).toContain("panel=progress");
-    expect(progressLinks[1]?.getAttribute("href")).toContain(`/secao/${OTHER_SECTION_ID}/acoes`);
-    expect(progressLinks[1]?.getAttribute("href")).toContain("action=plan-2");
+    expect(screen.queryByRole("link", { name: "Andamento" })).toBeNull();
     const manageLinks = screen.getAllByRole("link", { name: "Gerenciar ação" });
     expect(manageLinks).toHaveLength(2);
     expect(manageLinks[0]?.getAttribute("href")).toContain(`/secao/${SECTION_ID}/acoes`);

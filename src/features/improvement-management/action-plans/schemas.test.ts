@@ -4,6 +4,7 @@ import {
   createActionPlanSchema,
   createSupervisionNoteSchema,
   decideSupervisionRequestSchema,
+  correctActionSchema,
   editActionDetailsSchema,
   requestActionPlanDeadlineChangeSchema,
   decideActionPlanDeadlineChangeSchema,
@@ -25,6 +26,14 @@ const createPayload = {
 };
 
 describe("createActionPlanSchema", () => {
+  it("pede mais detalhe quando a ação é curta demais", () => {
+    const parsed = createActionPlanSchema.safeParse({ ...createPayload, actionText: "Ação" });
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(parsed.error.issues[0]?.message).toBe("Descreva a ação com mais detalhe.");
+    }
+  });
+
   it("aceita cadastro sem progresso nem cancelamento", () => {
     expect(createActionPlanSchema.safeParse(createPayload).success).toBe(true);
   });
@@ -150,6 +159,38 @@ describe("editActionDetailsSchema", () => {
         dueDate: "2027-01-31",
         responsibleSector: createPayload.responsibleSector,
         responsibleUserId: createPayload.responsibleUserId,
+      }).success,
+    ).toBe(false);
+  });
+});
+
+describe("correctActionSchema", () => {
+  it("reúne dados e andamento da correção e rejeita o prazo", () => {
+    const payload = {
+      intent: "correct_action" as const,
+      planId: "22222222-2222-4222-8222-222222222222",
+      recommendationId: createPayload.recommendationId,
+      expectedRevision: 1,
+      actionText: createPayload.actionText,
+      responsibleSector: createPayload.responsibleSector,
+      responsibleUserId: createPayload.responsibleUserId,
+      progressPercentage: 0,
+      correctionDescription: "  Norma interna publicada e plano institucionalizado.  ",
+      supervisionNoteIds: ["66666666-6666-4666-8666-666666666666"],
+    };
+    const parsed = correctActionSchema.parse(payload);
+    expect(parsed.correctionDescription).toBe("Norma interna publicada e plano institucionalizado.");
+    expect(parsed.progressPercentage).toBe(0);
+    expect(
+      correctActionSchema.safeParse({
+        ...payload,
+        dueDate: "2027-01-31",
+      }).success,
+    ).toBe(false);
+    expect(
+      correctActionSchema.safeParse({
+        ...payload,
+        correctionDescription: "ok",
       }).success,
     ).toBe(false);
   });

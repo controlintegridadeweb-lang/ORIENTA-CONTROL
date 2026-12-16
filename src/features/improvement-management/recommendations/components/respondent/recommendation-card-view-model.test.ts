@@ -172,6 +172,20 @@ describe("resolveRecommendationPrimaryAction", () => {
     expect(cta?.href).not.toContain("11111111-1111-4111-8111-111111111111");
   });
 
+  it("oferece Ajustar ações quando a supervisão devolve o plano", () => {
+    const cta = resolveRecommendationPrimaryAction(
+      item({
+        status: "adjustment_requested",
+        hasPlan: true,
+        actionCount: 1,
+      }),
+      RETURN,
+    );
+    expect(cta?.label).toBe(RECOMMENDATION_PRIMARY_ACTION_LABELS.adjustActions);
+    expect(cta?.variant).toBe("primary");
+    expect(cta?.href).toContain("/secao/44444444-4444-4444-8444-444444444444/acoes");
+  });
+
   it("abre o plano da seção ao visualizar ações", () => {
     const cta = resolveRecommendationPrimaryAction(
       item({

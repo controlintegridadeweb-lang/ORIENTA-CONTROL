@@ -31,6 +31,14 @@ export function SectionActionMonitoring({ role, section }: Props) {
     [section.recommendations],
   );
   const plans = useMemo(() => entries.map((entry) => entry.action), [entries]);
+  const adjustmentRequestedActionIds = useMemo(() => {
+    const ids = new Set<string>();
+    for (const recommendation of section.recommendations) {
+      if (recommendation.recommendationStatus !== "adjustment_requested") continue;
+      for (const action of recommendation.actions) ids.add(action.id);
+    }
+    return ids;
+  }, [section.recommendations]);
   const { selectedActionId, selectedPlan, selectAction } = useMonitoredAction(plans);
   const recommendationId = entries.find((entry) => entry.action.id === selectedActionId)?.recommendationId;
   const data = useActionMonitoringWorkspace({
@@ -48,6 +56,7 @@ export function SectionActionMonitoring({ role, section }: Props) {
         selectedPlan={selectedPlan}
         onSelectAction={selectAction}
         detailsHref={null}
+        adjustmentRequestedActionIds={adjustmentRequestedActionIds}
       />
 
       {data.operationalError ? (

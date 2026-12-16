@@ -81,9 +81,68 @@ begin
   if v_progress is distinct from 55 then
     raise exception 'FALHOU(increase): progresso esperado 55, obtido %', v_progress;
   end if;
+
+  insert into public.action_plan_supervision_notes (
+    recommendation_id,
+    action_plan_id,
+    action_revision,
+    author_id,
+    author_role,
+    note_type,
+    lifecycle_status,
+    body
+  ) values (
+    '00000000-0000-0000-0000-000000000b9a',
+    v_plan_id,
+    1,
+    '00000000-0000-0000-0000-0000000000aa',
+    'admin',
+    'adjustment_request',
+    'open',
+    'Rever o percentual informado nesta ação.'
+  );
+
+  update public.action_plans
+    set progress_percentage = 0
+  where id = v_plan_id;
+
+  select progress_percentage into v_progress
+  from public.action_plans
+  where id = v_plan_id;
+
+  if v_progress is distinct from 0 then
+    raise exception 'FALHOU(reset): progresso esperado 0 com ajuste aberto, obtido %', v_progress;
+  end if;
+
+  update public.action_plan_supervision_notes
+    set lifecycle_status = 'resolved',
+        resolution_body = 'Ajuste encerrado para o teste.',
+        resolved_by = '00000000-0000-0000-0000-0000000000aa',
+        resolved_at = now()
+  where action_plan_id = v_plan_id
+    and lifecycle_status = 'open';
+
+  begin
+    update public.action_plans
+      set progress_percentage = 0
+    where id = v_plan_id
+      and progress_percentage = 0;
+    update public.action_plans
+      set progress_percentage = 15
+    where id = v_plan_id;
+    update public.action_plans
+      set progress_percentage = 10
+    where id = v_plan_id;
+    raise exception 'FALHOU(decrease-after-resolve): progress_percentage foi reduzido sem ajuste aberto';
+  exception when raise_exception then
+    if sqlerrm not like '%action_plan_progress_cannot_decrease%' then
+      raise;
+    end if;
+  end;
 end $$;
 
 set local session_replication_role = replica;
+delete from public.action_plan_supervision_notes where action_plan_id = '00000000-0000-0000-0000-000000000a9a';
 delete from public.action_plans where id = '00000000-0000-0000-0000-000000000a9a';
 delete from public.recommendations where id = '00000000-0000-0000-0000-000000000b9a';
 delete from public.cycle_processings where id = '00000000-0000-0000-0000-000000000eea';

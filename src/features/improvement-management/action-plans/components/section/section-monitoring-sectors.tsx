@@ -9,6 +9,7 @@ import { recommendationCardType } from "@/features/improvement-management/recomm
 import { recommendationAxisSurface } from "@/features/improvement-management/recommendations/components/recommendation-list-surface";
 import { RespondentRecommendationProgress } from "@/features/improvement-management/recommendations/components/respondent/respondent-recommendation-progress";
 import { countLabel } from "@/shared/format/count-label";
+import { displayedActionProgress } from "@/features/improvement-management/action-plans/plan-progress";
 
 type SectorAction = {
   id: string;
@@ -33,7 +34,11 @@ export function sectionActionsBySector(section: SectionActionPlanGroup): Section
         id: action.id,
         label: `A${actionNumberInSection(section, recommendationIndex, actionIndex)}`,
         text: action.actionText,
-        progress: action.progressPercentage,
+        progress: displayedActionProgress(
+          action.progressPercentage,
+          recommendation.recommendationStatus === "adjustment_requested" &&
+            action.status !== "cancelled",
+        ),
       });
       groups.set(sector, rows);
     });

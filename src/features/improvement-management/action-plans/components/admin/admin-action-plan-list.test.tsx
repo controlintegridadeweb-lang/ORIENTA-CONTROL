@@ -110,8 +110,8 @@ describe("AdminActionPlanList", () => {
     expect(screen.getByText("Perguntas de origem")).toBeTruthy();
     expect(screen.getByText("As informações relativas à UCI estão devidamente divulgadas?")).toBeTruthy();
     expect(screen.getByText("As informações relativas ao CIC estão devidamente divulgadas?")).toBeTruthy();
-    expect(screen.getByText("2 recomendações")).toBeTruthy();
-    expect(screen.getByText("2 em execução")).toBeTruthy();
+    const situation = screen.getByText("Situação").parentElement?.querySelector("ul");
+    expect(situation?.textContent).toBe("2Em execução");
 
     const open = screen.getByRole("link", { name: /Abrir plano da seção/i });
     expect(open.getAttribute("href")).toContain(`/admin/plano-acao/secao/${SECTION_ID}/acoes`);

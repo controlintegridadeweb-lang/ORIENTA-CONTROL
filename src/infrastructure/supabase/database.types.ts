@@ -4248,6 +4248,30 @@ export type Database = {
           retry_after_seconds: number
         }[]
       }
+      correct_respondent_action_plan: {
+        Args: {
+          p_action_text: string
+          p_actor_user_id: string
+          p_cancelled?: boolean
+          p_due_date: string
+          p_execution_notes?: string
+          p_expected_revision?: number
+          p_organization_id: string
+          p_plan_id: string
+          p_progress_percentage: number
+          p_progress_update_description?: string | null
+          p_recommendation_id: string
+          p_responsible_sector: string
+          p_responsible_user_id: string
+          p_start_date: string
+          p_supervision_note_ids: string[]
+        }
+        Returns: {
+          mode: string
+          plan_id: string
+          revision: number
+        }[]
+      }
       create_action_plan_supervision_note: {
         Args: {
           p_action_plan_id: string

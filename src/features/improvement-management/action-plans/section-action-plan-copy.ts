@@ -18,22 +18,33 @@ const SITUATION_PARTS: Array<{
   singular: string;
   plural: string;
 }> = [
-  { status: "generated", singular: "sem ação", plural: "sem ação" },
-  { status: "in_action_plan", singular: "em execução", plural: "em execução" },
   { status: "adjustment_requested", singular: "ajuste solicitado", plural: "ajustes solicitados" },
   { status: "exception_requested", singular: "exceção em análise", plural: "exceções em análise" },
   { status: "awaiting_approval", singular: "aguardando aceite", plural: "aguardando aceite" },
+  { status: "generated", singular: "sem ação", plural: "sem ação" },
+  { status: "in_action_plan", singular: "em execução", plural: "em execução" },
   { status: "completed", singular: "concluída", plural: "concluídas" },
   { status: "dismissed", singular: "dispensada", plural: "dispensadas" },
 ];
 
+export type SectionSituationPart = {
+  status: RecommendationStatus;
+  label: string;
+  count: number;
+};
+
+function situationLabel(count: number, singular: string, plural: string): string {
+  const text = count === 1 ? singular : plural;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 export function sectionRecommendationSituationParts(
   recommendations: readonly SectionActionPlanRecommendation[],
-): string[] {
-  const parts = [countLabel(recommendations.length, "recomendação", "recomendações")];
+): SectionSituationPart[] {
+  const parts: SectionSituationPart[] = [];
   for (const { status, singular, plural } of SITUATION_PARTS) {
     const count = recommendations.filter((item) => item.recommendationStatus === status).length;
-    if (count > 0) parts.push(countLabel(count, singular, plural));
+    if (count > 0) parts.push({ status, count, label: situationLabel(count, singular, plural) });
   }
   return parts;
 }
@@ -41,7 +52,9 @@ export function sectionRecommendationSituationParts(
 export function sectionRecommendationSituationSummary(
   recommendations: readonly SectionActionPlanRecommendation[],
 ): string {
-  return sectionRecommendationSituationParts(recommendations).join(" · ");
+  return sectionRecommendationSituationParts(recommendations)
+    .map((part) => `${part.count} ${part.label.toLowerCase()}`)
+    .join(" · ");
 }
 
 export function sectionExecutionSituationSummary(section: SectionActionPlanGroup): string {

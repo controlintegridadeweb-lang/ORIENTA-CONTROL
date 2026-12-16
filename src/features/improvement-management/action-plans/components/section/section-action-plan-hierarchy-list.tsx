@@ -15,6 +15,7 @@ import {
   sectionPlanStatusFromSection,
 } from "@/features/improvement-management/action-plans/components/section/section-plan-status-badge";
 import { DeadlineChangeRequestTag } from "@/features/improvement-management/action-plans/components/shared/deadline-change-request-tag";
+import { CompletionPendingAdjustmentTag } from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
 import { formSurface } from "@/shared/layout/form-surface";
 import { typography } from "@/shared/layout/design-system";
 import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
@@ -38,7 +39,6 @@ type Props = {
   planHref: (section: SectionActionPlanGroup) => string;
   actionHref?: (section: SectionActionPlanGroup, recommendationId: string, actionId: string) => string;
   actionLinkLabel?: string;
-  progressHref?: (section: SectionActionPlanGroup, recommendationId: string, actionId: string) => string;
   showOrganization?: boolean;
   listLabel?: string;
   /** Quando definido, a lista obedece a essa vista e não desenha o seletor interno. */
@@ -53,12 +53,19 @@ function sectionHasPendingDeadlineChange(section: SectionActionPlanGroup): boole
   );
 }
 
+function sectionHasReturnedAction(section: SectionActionPlanGroup): boolean {
+  return section.recommendations.some(
+    (recommendation) =>
+      recommendation.recommendationStatus === "adjustment_requested" &&
+      recommendation.actions.some((action) => action.status !== "cancelled"),
+  );
+}
+
 export function SectionActionPlanHierarchyList({
   hierarchy,
   planHref,
   actionHref,
   actionLinkLabel,
-  progressHref,
   showOrganization = false,
   listLabel = "Planos de integridade e compliance por eixo e seção",
   contentView,
@@ -89,7 +96,6 @@ export function SectionActionPlanHierarchyList({
           planHref={planHref}
           actionHref={actionHref}
           actionLinkLabel={actionLinkLabel}
-          progressHref={progressHref}
           showOrganization={showOrganization}
           showDeadlineChangeTag={showDeadlineChangeTag}
           serverPaginated={serverPaginated}
@@ -165,6 +171,9 @@ export function SectionActionPlanHierarchyList({
                                   {showDeadlineChangeTag && sectionHasPendingDeadlineChange(section) ? (
                                     <DeadlineChangeRequestTag />
                                   ) : null}
+                                  {sectionHasReturnedAction(section) ? (
+                                    <CompletionPendingAdjustmentTag />
+                                  ) : null}
                                   <SectionPlanStatusBadge status={status} />
                                 </div>
                               </header>
@@ -188,15 +197,14 @@ export function SectionActionPlanHierarchyList({
                                   {RECOMMENDATION_CARD_LABELS.situation}
                                 </dt>
                                 <dd className="mt-1">
-                                  <ul className="space-y-0.5">
-                                    {sectionRecommendationSituationParts(section.recommendations).map((part, index) => (
+                                  <ul className="inline-grid max-w-full grid-cols-[auto_auto] gap-x-2 gap-y-1">
+                                    {sectionRecommendationSituationParts(section.recommendations).map((part) => (
                                       <li
-                                        key={part}
-                                        className={`text-sm font-normal leading-snug whitespace-nowrap ${
-                                          index === 0 ? "text-slate-800" : "text-slate-600"
-                                        }`}
+                                        key={part.status}
+                                        className="col-span-2 grid grid-cols-subgrid items-baseline text-sm font-normal leading-snug"
                                       >
-                                        {part}
+                                        <span className="text-right tabular-nums text-slate-800">{part.count}</span>
+                                        <span className="text-slate-600">{part.label}</span>
                                       </li>
                                     ))}
                                   </ul>

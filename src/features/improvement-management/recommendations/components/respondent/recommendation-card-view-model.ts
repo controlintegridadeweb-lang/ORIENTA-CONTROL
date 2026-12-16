@@ -44,6 +44,7 @@ export function originQuestionsHeading(count: number): string {
 export const RECOMMENDATION_PRIMARY_ACTION_LABELS = {
   registerActions: "Cadastrar ações",
   continuePlan: "Continuar elaboração",
+  adjustActions: "Ajustar ações",
   viewActions: "Visualizar ações",
   followActions: "Acompanhar ações",
   followDiagnosis: "Acompanhar diagnóstico",
@@ -248,7 +249,15 @@ export function resolveRecommendationPrimaryAction(
     }
   }
 
-  if (item.status === "in_action_plan" || item.status === "adjustment_requested") {
+  if (item.status === "adjustment_requested") {
+    return {
+      label: RECOMMENDATION_PRIMARY_ACTION_LABELS.adjustActions,
+      href: sectionPlanHref(item, returnPath),
+      variant: "primary",
+    };
+  }
+
+  if (item.status === "in_action_plan") {
     return {
       label: RECOMMENDATION_PRIMARY_ACTION_LABELS.continuePlan,
       href: sectionPlanHref(item, returnPath),

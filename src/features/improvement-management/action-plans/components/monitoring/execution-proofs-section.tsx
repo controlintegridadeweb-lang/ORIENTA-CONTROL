@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowRight, ExternalLink } from "lucide-react";
+import { ArrowRight, ExternalLink, FileText, Link2 } from "lucide-react";
 import type { ActionPlanAction, ActionPlanDocument } from "@/features/improvement-management/action-plans/domain-model";
 import {
   listActionPlanDocuments,
@@ -23,11 +23,11 @@ type Props = {
   role?: "admin" | "respondent";
 };
 
-function statusTextClass(status: ActionPlanDocument["fileValidationStatus"]): string {
-  if (status === "valid") return "font-medium text-brand-700";
-  if (status === "rejected") return "font-medium text-rose-700";
-  if (status === "removed") return "font-medium text-slate-600";
-  return "font-medium text-sky-800";
+function statusBadgeClass(status: ActionPlanDocument["fileValidationStatus"]): string {
+  if (status === "valid") return formSurface.badge.success;
+  if (status === "rejected") return formSurface.badge.danger;
+  if (status === "removed") return formSurface.badge.neutral;
+  return formSurface.badge.info;
 }
 
 function documentTitle(document: ActionPlanDocument): string {
@@ -47,19 +47,18 @@ function consultableDocuments(documents: ActionPlanDocument[]): ActionPlanDocume
     .sort((left, right) => right.createdAt.localeCompare(left.createdAt));
 }
 
-function documentMeta(document: ActionPlanDocument): string {
-  const date = formatLocalDate(document.createdAt);
+function documentDetail(document: ActionPlanDocument): string | null {
   if (document.kind === "link" && document.externalLink) {
     try {
-      return `${date} · ${new URL(document.externalLink).hostname}`;
+      return new URL(document.externalLink).hostname;
     } catch {
-      return date;
+      return null;
     }
   }
   if (document.kind === "file" && document.originalFilename) {
-    return `${date} · ${document.originalFilename}`;
+    return document.originalFilename;
   }
-  return date;
+  return null;
 }
 
 export function ExecutionProofsSection({ plan, consultHref, role }: Props) {
@@ -98,46 +97,66 @@ export function ExecutionProofsSection({ plan, consultHref, role }: Props) {
   ) : null;
 
   return (
-    <PanelSection title="Comprovações da execução" size="compact">
+    <PanelSection
+      title="Comprovações da execução"
+      description={documents.length > 0 ? summary.line ?? undefined : undefined}
+      size="compact"
+    >
       {loadingDocuments && documents.length === 0 ? (
         <p className={typography.auxiliary}>Carregando comprovações…</p>
       ) : documents.length === 0 ? (
-        <p className={typography.auxiliary}>Nenhuma comprovação anexada nesta ação.</p>
+        <p className="rounded-xl border border-dashed border-slate-200 bg-slate-50 px-4 py-5 text-center text-sm text-slate-600">
+          Nenhuma comprovação anexada nesta ação.
+        </p>
       ) : (
-        <div className="space-y-3">
-          {summary.line ? <p className={typography.meta}>{summary.line}</p> : null}
-          <ul>
-            {documents.map((document) => {
-              const href = documentHref(document);
-              const title = documentTitle(document);
-              return (
-                <li
-                  key={document.id}
-                  className="flex items-start justify-between gap-3 border-b border-slate-100 py-3 first:pt-0 last:border-b-0 last:pb-0"
-                >
-                  <div className="min-w-0 space-y-1">
-                    <p className="truncate text-sm font-medium text-slate-900">{title}</p>
-                    <p className="truncate text-xs text-slate-500">{documentMeta(document)}</p>
-                    <p className={`text-sm ${statusTextClass(document.fileValidationStatus)}`}>
-                      {ACTION_DOCUMENT_STATUS_LABEL[document.fileValidationStatus]}
+        <ul className="space-y-2">
+          {documents.map((document) => {
+            const href = documentHref(document);
+            const title = documentTitle(document);
+            const detail = documentDetail(document);
+            const KindIcon = document.kind === "file" ? FileText : Link2;
+            return (
+              <li
+                key={document.id}
+                className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm sm:flex-row sm:items-center"
+              >
+                <div className="flex min-w-0 flex-1 items-start gap-3">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                    <KindIcon className="h-4 w-4" aria-hidden />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-slate-900">{title}</p>
+                    <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-1.5 text-xs text-slate-500">
+                      <time dateTime={document.createdAt}>{formatLocalDate(document.createdAt)}</time>
+                      {detail ? (
+                        <>
+                          <span aria-hidden>·</span>
+                          <span className="min-w-0 truncate">{detail}</span>
+                        </>
+                      ) : null}
+                    </p>
+                    <p className="mt-2">
+                      <span className={`${formSurface.badge.base} ${statusBadgeClass(document.fileValidationStatus)}`}>
+                        {ACTION_DOCUMENT_STATUS_LABEL[document.fileValidationStatus]}
+                      </span>
                     </p>
                   </div>
-                  {href ? (
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-sky-700 hover:underline"
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                      Abrir
-                    </a>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                </div>
+                {href ? (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`${formSurface.secondaryButtonSm} w-full sm:w-auto`}
+                  >
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                    Abrir
+                  </a>
+                ) : null}
+              </li>
+            );
+          })}
+        </ul>
       )}
       {consultLink ? <div className="mt-3">{consultLink}</div> : null}
     </PanelSection>

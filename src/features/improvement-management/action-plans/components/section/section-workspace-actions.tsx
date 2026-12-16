@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useId, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useId, useState } from "react";
 import { ListChecks, Plus } from "lucide-react";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import type { SectionActionPlanGroup, SectionActionPlanRecommendation } from "@/features/improvement-management/action-plans/section-action-plan-model";
@@ -10,11 +11,15 @@ import {
   SECTION_PLAN_EMPTY,
 } from "@/features/improvement-management/action-plans/section-action-plan-copy";
 import { AdminActionPlanProgress } from "@/features/improvement-management/action-plans/components/admin/admin-action-plan-progress";
-import { PlanStatusBadge } from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
+import { ActionSituationBadge } from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
 import { DeadlineChangeRequestTag } from "@/features/improvement-management/action-plans/components/shared/deadline-change-request-tag";
 import { SectionActionControls } from "@/features/improvement-management/action-plans/components/section/section-action-controls";
 import { CreateActionForm } from "@/features/improvement-management/action-plans/components/execution/create-action-form";
 import { useActionPlanResponsibleMembers } from "@/features/improvement-management/action-plans/components/execution/use-action-plan-responsible-members";
+import { listRespondentSupervisionNotes } from "@/features/improvement-management/action-plans/client";
+import { isPendingSupervisionNote } from "@/features/improvement-management/action-plans/monitoring/build-monitoring-history";
+import { formatMonitoringDateTime } from "@/features/improvement-management/action-plans/monitoring/format-monitoring-datetime";
+import type { SupervisionNoteEntry } from "@/features/improvement-management/action-plans/types";
 import { invalidateRespondentOverviewCache } from "@/features/improvement-management/action-plans/respondent-overview/cache";
 import {
   currentSectionWorkspacePath,
@@ -30,6 +35,10 @@ import { RECOMMENDATION_CARD_LABELS } from "@/features/improvement-management/re
 import { EmptyState } from "@/shared/ui/components/empty-state";
 import { formSurface } from "@/shared/layout/form-surface";
 import { formatLocalDate } from "@/shared/datetime/business-date";
+import {
+  displayedActionProgress,
+  RETURNED_ACTION_PROGRESS_GUIDANCE,
+} from "@/features/improvement-management/action-plans/plan-progress";
 
 type Props = {
   role: SectionActionPlanWorkspaceRole;
@@ -75,15 +84,30 @@ function ActionExecution({
   recommendationId,
   action,
   actionLabel,
+  adjustmentRequested,
+  returnedForAdjustment,
+  adjustmentReturn,
 }: {
   role: SectionActionPlanWorkspaceRole;
   recommendationId: string;
   action: ActionPlanAction;
   actionLabel: string;
+  adjustmentRequested: boolean;
+  /** A recomendação está devolvida para ajuste, para respondente e supervisão. */
+  returnedForAdjustment: boolean;
+  adjustmentReturn: AdjustmentReturn | null;
 }) {
-  const progress = action.progressPercentage;
+  const [correctionOpen, setCorrectionOpen] = useState(false);
+  const provisionInformed =
+    adjustmentReturn?.state === "ready" &&
+    adjustmentReturn.notes.length > 0 &&
+    adjustmentReturn.notes.every((note) => note.lifecycleStatus === "acknowledged");
+  const progressSuspended =
+    returnedForAdjustment && action.status !== "cancelled" && !provisionInformed;
+  const progress = displayedActionProgress(action.progressPercentage, progressSuspended);
   const sector = actionSector(action);
   const dueLabel = actionDueLabel(action);
+  const awaitingAdjustment = adjustmentRequested && action.status !== "cancelled" && !provisionInformed;
 
   return (
     <section className="space-y-3 py-4" aria-label={actionLabel}>
@@ -93,24 +117,39 @@ function ActionExecution({
           {role === "admin" && action.pendingDeadlineChangeRequest ? (
             <DeadlineChangeRequestTag />
           ) : null}
-          <PlanStatusBadge status={action.status} />
+          <ActionSituationBadge status={action.status} adjustmentRequested={returnedForAdjustment} />
         </div>
       </header>
       <p className={`${recommendationCardType.content} whitespace-pre-wrap`}>{action.actionText}</p>
+      {adjustmentReturn && !correctionOpen ? (
+        <AdjustmentReturnNotice actionId={action.id} notice={adjustmentReturn} />
+      ) : null}
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
-        <div className="min-w-64 flex-1 space-y-3">
-          <p className={recommendationCardType.content}>{actionGuidance(action)}</p>
-          {sector || dueLabel || showActionProgress(action) ? (
-            <dl className="grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
-              <ActionFact label="Responsável">{sector}</ActionFact>
-              <ActionFact label="Prazo">{dueLabel}</ActionFact>
-              {showActionProgress(action) ? (
-                <div>
-                  <dt className={recommendationCardType.caption}>
-                    {RECOMMENDATION_CARD_LABELS.progressState}
-                  </dt>
-                  <dd className="mt-1 flex max-w-[9rem] items-center gap-2">
+      <div className="space-y-4 border-t border-slate-100 pt-4">
+        {provisionInformed ? (
+          <p className={recommendationCardType.meta}>
+            Providência informada. Aguardando a decisão da supervisão.
+          </p>
+        ) : null}
+        {awaitingAdjustment || provisionInformed ? null : (
+          <>
+            {role === "respondent" && !returnedForAdjustment && action.status !== "cancelled" ? (
+              <p className={recommendationCardType.meta}>Não há ajuste para fazer nesta ação.</p>
+            ) : null}
+            <p className={recommendationCardType.content}>{actionGuidance(action)}</p>
+          </>
+        )}
+        {sector || dueLabel || progressSuspended || showActionProgress(action) ? (
+          <dl className="grid grid-cols-1 gap-y-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(16rem,1.5fr)] sm:items-start sm:gap-x-8">
+            <ActionFact label="Responsável">{sector}</ActionFact>
+            <ActionFact label="Prazo">{dueLabel}</ActionFact>
+            {progressSuspended || showActionProgress(action) ? (
+              <div className="min-w-0 sm:col-start-3">
+                <dt className={recommendationCardType.caption}>
+                  {RECOMMENDATION_CARD_LABELS.progressState}
+                </dt>
+                <dd className="mt-1 space-y-2">
+                  <div className="flex max-w-[9rem] items-center gap-2">
                     <div className="min-w-0 flex-1">
                       <AdminActionPlanProgress
                         value={progress}
@@ -122,14 +161,141 @@ function ActionExecution({
                     <span className="shrink-0 text-sm font-normal tabular-nums text-slate-800">
                       {progress}%
                     </span>
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
-          ) : null}
+                  </div>
+                  {progressSuspended ? (
+                    <p className={recommendationCardType.meta}>{RETURNED_ACTION_PROGRESS_GUIDANCE}</p>
+                  ) : null}
+                </dd>
+              </div>
+            ) : null}
+          </dl>
+        ) : null}
+        <div className="flex w-full flex-wrap justify-end gap-2">
+          <SectionActionControls
+            role={role}
+            action={action}
+            recommendationId={recommendationId}
+            actionLabel={actionLabel}
+            adjustmentRequested={awaitingAdjustment}
+            waitingSupervision={provisionInformed}
+            correctionGuidance={
+              adjustmentReturn
+                ? { state: adjustmentReturn.state, notes: adjustmentReturn.notes }
+                : null
+            }
+            onCorrectionOpenChange={setCorrectionOpen}
+          />
         </div>
-        <SectionActionControls role={role} action={action} recommendationId={recommendationId} />
       </div>
+    </section>
+  );
+}
+
+type AdjustmentNotesLoad = {
+  state: "loading" | "ready" | "error";
+  notes: SupervisionNoteEntry[];
+};
+
+type AdjustmentReturn = AdjustmentNotesLoad & {
+  /** Estado do carregamento fica na primeira ação, para não repetir em cada uma. */
+  showStatus: boolean;
+};
+
+function useAdjustmentReturnNotes(recommendationId: string, enabled: boolean): AdjustmentNotesLoad {
+  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
+  const [notes, setNotes] = useState<SupervisionNoteEntry[]>([]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    setState("loading");
+    listRespondentSupervisionNotes(recommendationId, {
+      lifecycleStatuses: ["open", "acknowledged"],
+      limit: 25,
+    })
+      .then((page) => {
+        if (cancelled) return;
+        setNotes(page.items.filter(isPendingSupervisionNote));
+        setState("ready");
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setState("error");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [recommendationId, enabled]);
+
+  return { state, notes };
+}
+
+function notesForAction(
+  notes: SupervisionNoteEntry[],
+  actionId: string,
+  actionIds: readonly string[],
+): SupervisionNoteEntry[] {
+  const knownIds = new Set(actionIds);
+  const carriesUnassigned = actionId === actionIds[0];
+  return notes.filter((note) => {
+    if (note.actionPlanId === actionId) return true;
+    if (!carriesUnassigned) return false;
+    return !note.actionPlanId || !knownIds.has(note.actionPlanId);
+  });
+}
+
+function supervisionCommentAttribution(note: SupervisionNoteEntry, actionId: string): string {
+  const foreignLabel =
+    note.actionPlanId && note.actionPlanId !== actionId && note.actionLabel
+      ? ` · ${note.actionLabel}`
+      : "";
+  const when = note.createdAt ? ` · ${formatMonitoringDateTime(note.createdAt)}` : "";
+  return `Comentário de ${note.authorName}${foreignLabel}${when}`;
+}
+
+function AdjustmentReturnNotice({
+  actionId,
+  notice,
+}: {
+  actionId: string;
+  notice: AdjustmentReturn;
+}) {
+  const titleId = useId();
+  const visibleNotes = notice.notes;
+  const attributionBesideTitle = visibleNotes.length === 1 ? visibleNotes[0] : null;
+  return (
+    <section aria-labelledby={titleId} className="space-y-2">
+      <h4 id={titleId} className={recommendationCardType.caption}>
+        A supervisão devolveu esta recomendação para ajuste
+        {attributionBesideTitle ? (
+          <span className={recommendationCardType.quietLabel}>
+            {" "}({supervisionCommentAttribution(attributionBesideTitle, actionId)})
+          </span>
+        ) : null}
+      </h4>
+      {notice.showStatus && notice.state === "loading" ? (
+        <p className={recommendationCardType.metaSecondary}>Carregando o comentário da supervisão…</p>
+      ) : null}
+      {notice.showStatus && notice.state === "error" ? (
+        <p className={recommendationCardType.metaSecondary}>
+          Não foi possível carregar o comentário da supervisão.
+        </p>
+      ) : null}
+      {notice.showStatus && notice.state === "ready" && visibleNotes.length === 0 ? (
+        <p className={recommendationCardType.metaSecondary}>
+          O comentário da supervisão não foi encontrado.
+        </p>
+      ) : null}
+      {visibleNotes.map((note) => (
+        <p key={note.id} className={`whitespace-pre-wrap ${recommendationCardType.content}`}>
+          {attributionBesideTitle ? null : (
+            <span className={`mr-1.5 ${recommendationCardType.quietLabel}`}>
+              ({supervisionCommentAttribution(note, actionId)})
+            </span>
+          )}
+          {note.body}
+        </p>
+      ))}
     </section>
   );
 }
@@ -140,12 +306,14 @@ function RecommendationExecutionCard({
   recommendation,
   recommendationIndex,
   returnPath,
+  focusedActionId = null,
 }: {
   role: SectionActionPlanWorkspaceRole;
   section: SectionActionPlanGroup;
   recommendation: SectionActionPlanRecommendation;
   recommendationIndex: number;
   returnPath: string;
+  focusedActionId?: string | null;
 }) {
   const baseId = useId();
   const questionId = `${baseId}-question`;
@@ -153,8 +321,16 @@ function RecommendationExecutionCard({
   const code = `Recomendação ${section.sectionDisplayNumber}.${recommendationIndex + 1}`;
   const surface = recommendationAxisSurface(section.axisName);
   const [creating, setCreating] = useState(false);
-  const canCreateAnother = role === "respondent" && recommendation.actions.length > 0;
+  const canCreateAnother =
+    role === "respondent" && !focusedActionId && recommendation.actions.length > 0;
   const responsible = useActionPlanResponsibleMembers(canCreateAnother && creating);
+  const adjustmentRequested =
+    role === "respondent" && recommendation.recommendationStatus === "adjustment_requested";
+  const adjustmentNotes = useAdjustmentReturnNotes(
+    recommendation.recommendationId,
+    adjustmentRequested,
+  );
+  const actionIds = recommendation.actions.map((action) => action.id);
 
   return (
     <article className={recommendationCardShell.article} aria-labelledby={titleId}>
@@ -174,13 +350,44 @@ function RecommendationExecutionCard({
                 {recommendation.questionPrompt || "—"}
               </p>
             </section>
-            <section aria-labelledby={titleId} className="space-y-2">
-              <h3 id={titleId} className={recommendationCardType.title}>
-                {code}
-              </h3>
-              <p className={`${recommendationCardType.content} whitespace-pre-wrap`}>
-                {recommendation.recommendationText}
-              </p>
+            <section aria-labelledby={titleId} className="space-y-3">
+              <div className="space-y-2">
+                <h3 id={titleId} className={recommendationCardType.title}>
+                  {code}
+                </h3>
+                <p className={`${recommendationCardType.content} whitespace-pre-wrap`}>
+                  {recommendation.recommendationText}
+                </p>
+              </div>
+              {canCreateAnother ? (
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    className={`${formSurface.primaryButtonSm} inline-flex w-full items-center justify-center gap-2 sm:w-auto`}
+                    aria-expanded={creating}
+                    onClick={() => setCreating((current) => !current)}
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden />
+                    Nova ação
+                  </button>
+                </div>
+              ) : null}
+              {creating ? (
+                <CreateActionForm
+                  recommendationId={recommendation.recommendationId}
+                  recommendationText={recommendation.recommendationText}
+                  axisName={section.axisName}
+                  responsibleMembers={responsible.members}
+                  responsibleMembersLoading={responsible.loading}
+                  responsibleMembersError={responsible.error}
+                  onRetryResponsibleMembers={() => void responsible.reload()}
+                  onCancel={() => setCreating(false)}
+                  onCreated={async () => {
+                    setCreating(false);
+                    invalidateRespondentOverviewCache();
+                  }}
+                />
+              ) : null}
             </section>
           </div>
 
@@ -204,59 +411,65 @@ function RecommendationExecutionCard({
               ) : null}
             </div>
           ) : (
-            recommendation.actions.map((action, actionIndex) => (
-              <ActionExecution
-                key={action.id}
-                role={role}
-                recommendationId={recommendation.recommendationId}
-                action={action}
-                actionLabel={`Ação A${actionNumberInSection(section, recommendationIndex, actionIndex)}`}
-              />
-            ))
-          )}
-
-          {canCreateAnother ? (
-            <div className="space-y-4 pt-4">
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  className={`${formSurface.primaryButtonSm} inline-flex w-full items-center justify-center gap-2 sm:w-auto`}
-                  aria-expanded={creating}
-                  onClick={() => setCreating((current) => !current)}
-                >
-                  <Plus className="h-3.5 w-3.5" aria-hidden />
-                  Nova ação
-                </button>
-              </div>
-              {creating ? (
-                <CreateActionForm
+            recommendation.actions.map((action, actionIndex) => {
+              if (focusedActionId && action.id !== focusedActionId) return null;
+              const notes = notesForAction(adjustmentNotes.notes, action.id, actionIds);
+              const showStatus =
+                adjustmentRequested &&
+                actionIndex === 0 &&
+                (adjustmentNotes.state !== "ready" || adjustmentNotes.notes.length === 0);
+              return (
+                <ActionExecution
+                  key={action.id}
+                  role={role}
                   recommendationId={recommendation.recommendationId}
-                  recommendationText={recommendation.recommendationText}
-                  axisName={section.axisName}
-                  responsibleMembers={responsible.members}
-                  responsibleMembersLoading={responsible.loading}
-                  responsibleMembersError={responsible.error}
-                  onRetryResponsibleMembers={() => void responsible.reload()}
-                  onCancel={() => setCreating(false)}
-                  onCreated={async () => {
-                    setCreating(false);
-                    invalidateRespondentOverviewCache();
-                  }}
+                  action={action}
+                  actionLabel={`Ação A${actionNumberInSection(section, recommendationIndex, actionIndex)}`}
+                  adjustmentRequested={adjustmentRequested}
+                  returnedForAdjustment={recommendation.recommendationStatus === "adjustment_requested"}
+                  adjustmentReturn={
+                    adjustmentRequested
+                      ? { state: adjustmentNotes.state, notes, showStatus }
+                      : null
+                  }
                 />
-              ) : null}
-            </div>
-          ) : null}
+              );
+            })
+          )}
         </div>
       </div>
     </article>
   );
 }
 
+function focusedActionInSection(
+  section: SectionActionPlanGroup,
+  actionId: string | null,
+): string | null {
+  if (!actionId) return null;
+  const known = section.recommendations.some((recommendation) =>
+    recommendation.actions.some((action) => action.id === actionId),
+  );
+  return known ? actionId : null;
+}
+
 export function SectionWorkspaceActions({ role, section, parentReturnTo }: Props) {
+  const searchParams = useSearchParams();
+  const focusedActionId = focusedActionInSection(section, searchParams.get("action"));
   const returnPath = currentSectionWorkspacePath(role, section, "acoes", parentReturnTo);
 
   return (
     <div className="space-y-4">
+      {focusedActionId ? (
+        <div className="flex justify-end">
+          <Link
+            href={returnPath}
+            className={`${formSurface.secondaryButtonSm} w-full justify-center sm:w-auto`}
+          >
+            Abrir plano da seção
+          </Link>
+        </div>
+      ) : null}
       {section.actions.length === 0 ? (
         <EmptyState
           icon={ListChecks}
@@ -265,16 +478,20 @@ export function SectionWorkspaceActions({ role, section, parentReturnTo }: Props
         />
       ) : null}
 
-      {section.recommendations.map((recommendation, recommendationIndex) => (
-        <RecommendationExecutionCard
-          key={recommendation.recommendationId}
-          role={role}
-          section={section}
-          recommendation={recommendation}
-          recommendationIndex={recommendationIndex}
-          returnPath={returnPath}
-        />
-      ))}
+      {section.recommendations.map((recommendation, recommendationIndex) =>
+        focusedActionId &&
+        !recommendation.actions.some((action) => action.id === focusedActionId) ? null : (
+          <RecommendationExecutionCard
+            key={recommendation.recommendationId}
+            role={role}
+            section={section}
+            recommendation={recommendation}
+            recommendationIndex={recommendationIndex}
+            returnPath={returnPath}
+            focusedActionId={focusedActionId}
+          />
+        ),
+      )}
     </div>
   );
 }

@@ -9,17 +9,23 @@ import {
   type CSSProperties,
 } from "react";
 import { createPortal } from "react-dom";
+import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { formSurface } from "@/shared/layout/form-surface";
 
-export type ActionPlanRowMenuItem = {
+type ActionPlanRowMenuItemBase = {
   key: string;
   label: string;
   icon: ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
   tone?: "default" | "danger";
   disabled?: boolean;
-  onSelect: () => void;
 };
+
+export type ActionPlanRowMenuItem = ActionPlanRowMenuItemBase &
+  (
+    | { href: string; onSelect?: undefined }
+    | { href?: undefined; onSelect: () => void }
+  );
 
 type Props = {
   actionLabel: string;
@@ -129,6 +135,30 @@ export function ActionPlanRowOptionsMenu({ actionLabel, items, disabled, trigger
         {items.map((item) => {
           const Icon = item.icon;
           const isDanger = item.tone === "danger";
+          const className = `flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${
+            isDanger
+              ? "text-rose-700 hover:bg-rose-50"
+              : "text-slate-700 hover:bg-slate-50"
+          }`;
+          const content = (
+            <>
+              <Icon className="h-4 w-4 shrink-0" aria-hidden />
+              {item.label}
+            </>
+          );
+          if (item.href) {
+            return (
+              <Link
+                key={item.key}
+                href={item.href}
+                role="menuitem"
+                className={className}
+                onClick={() => setOpen(false)}
+              >
+                {content}
+              </Link>
+            );
+          }
           return (
             <button
               key={item.key}
@@ -139,14 +169,9 @@ export function ActionPlanRowOptionsMenu({ actionLabel, items, disabled, trigger
                 setOpen(false);
                 item.onSelect();
               }}
-              className={`flex w-full items-center gap-2 whitespace-nowrap px-3 py-2 text-sm transition disabled:cursor-not-allowed disabled:opacity-50 ${
-                isDanger
-                  ? "text-rose-700 hover:bg-rose-50"
-                  : "text-slate-700 hover:bg-slate-50"
-              }`}
+              className={className}
             >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden />
-              {item.label}
+              {content}
             </button>
           );
         })}

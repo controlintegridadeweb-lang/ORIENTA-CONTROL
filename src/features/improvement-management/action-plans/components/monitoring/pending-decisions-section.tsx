@@ -254,14 +254,22 @@ function SupervisionPendingCard({
         )}
         {canRespond ? (
           <label className={`${formSurface.fieldGroup} block`}>
-            <span className={formSurface.label}>Sua mensagem para a supervisão</span>
+            <span className={formSurface.label}>
+              {note.noteType === "adjustment_request"
+                ? "O que foi ajustado?"
+                : "Sua mensagem para a supervisão"}
+            </span>
             <textarea
               value={responseBody}
               onChange={(event) => setResponseBody(event.target.value)}
               rows={3}
               maxLength={4000}
               className={formSurface.inputTextarea}
-              placeholder="Conte o que foi feito ou o que precisa esclarecer."
+              placeholder={
+                note.noteType === "adjustment_request"
+                  ? "Descreva o ajuste feito nesta ação."
+                  : "Conte o que foi feito ou o que precisa esclarecer."
+              }
             />
             <span className="mt-2 flex justify-end">
               <LoadingButton
@@ -272,7 +280,7 @@ function SupervisionPendingCard({
                 className={formSurface.primaryButtonSm}
                 onClick={() => void respond()}
               >
-                Enviar mensagem
+                {note.noteType === "adjustment_request" ? "Informar ajuste realizado" : "Enviar mensagem"}
               </LoadingButton>
             </span>
           </label>
@@ -382,29 +390,11 @@ type Props = {
 
 function RespondentConversationEmpty() {
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-slate-50">
-      <p className="px-4 pt-4 text-xs font-semibold uppercase tracking-wide text-slate-500">
-        Exemplo de como a conversa aparece
+    <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3.5">
+      <p className="text-sm leading-relaxed text-slate-800">Não há ajuste para fazer nesta ação.</p>
+      <p className="mt-1 text-sm leading-relaxed text-slate-500">
+        A conversa aparece aqui quando a supervisão pedir uma providência.
       </p>
-      <div className="space-y-3 px-4 py-4">
-        <article className="max-w-[92%] rounded-2xl rounded-tl-md border border-slate-200 bg-white px-3.5 py-3">
-          <p className="text-xs font-semibold text-slate-500">Supervisão</p>
-          <p className="mt-1.5 text-sm leading-relaxed text-slate-700">
-            A equipe pode deixar orientações, pedidos e informações sobre esta ação. As mensagens aparecem neste espaço.
-          </p>
-        </article>
-        <article className="ml-auto max-w-[92%] rounded-2xl rounded-tr-md bg-slate-900 px-3.5 py-3 text-white">
-          <p className="text-xs font-semibold text-slate-300">Você</p>
-          <p className="mt-1.5 text-sm leading-relaxed">
-            Quando chegar um pedido, responda aqui. É neste bate-papo que você fala com a supervisão.
-          </p>
-        </article>
-      </div>
-      <div className="border-t border-slate-200 bg-white px-4 py-3">
-        <p className="text-sm text-slate-500">
-          A caixa de resposta abre quando a supervisão enviar uma mensagem que peça a sua providência.
-        </p>
-      </div>
     </div>
   );
 }

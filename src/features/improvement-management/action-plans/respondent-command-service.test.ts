@@ -40,6 +40,37 @@ function scope(overrides: Record<string, unknown> = {}) {
   };
 }
 
+function persistedClient(
+  row: ReturnType<typeof existingRow>,
+  openAdjustment = false,
+) {
+  return {
+    from: vi.fn((table: string) => {
+      if (table === "action_plan_supervision_notes") {
+        const chain = {
+          select: () => chain,
+          eq: () => chain,
+          in: () => chain,
+          limit: async () => ({
+            data: openAdjustment ? [{ id: "note-open" }] : [],
+            error: null,
+          }),
+        };
+        return chain;
+      }
+      return {
+        select: () => ({
+          eq: () => ({
+            eq: () => ({
+              maybeSingle: async () => ({ data: row, error: null }),
+            }),
+          }),
+        }),
+      };
+    }),
+  };
+}
+
 function existingRow(overrides: Record<string, unknown> = {}) {
   return {
     id: planId,
@@ -143,16 +174,10 @@ describe("RespondentActionPlanCommandService — criação e andamento", () => {
   it("recusa redução do percentual já registrado sem chamar a RPC", async () => {
     loadRecommendationScopeMock.mockResolvedValue(scope());
     const rpc = vi.fn();
-    const from = vi.fn().mockReturnValue({
-      select: vi.fn().mockReturnValue({
-        eq: vi.fn().mockReturnValue({
-          eq: vi.fn().mockReturnValue({
-            maybeSingle: vi.fn().mockResolvedValue({ data: existingRow(), error: null }),
-          }),
-        }),
-      }),
-    });
-    const service = new RespondentActionPlanCommandService({ rpc, from } as never);
+    const service = new RespondentActionPlanCommandService({
+      rpc,
+      ...persistedClient(existingRow()),
+    } as never);
 
     await expect(
       service.save(
@@ -171,6 +196,37 @@ describe("RespondentActionPlanCommandService — criação e andamento", () => {
       message: "O progresso da ação não pode ser reduzido. O percentual atual é 20%.",
     });
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("aceita novo percentual abaixo do anterior enquanto o ajuste está aberto", async () => {
+    loadRecommendationScopeMock.mockResolvedValue(scope());
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ plan_id: planId, mode: "updated", revision: 2 }],
+      error: null,
+    });
+    const service = new RespondentActionPlanCommandService({
+      rpc,
+      ...persistedClient(existingRow(), true),
+    } as never);
+
+    await service.save(
+      {
+        intent: "update_progress",
+        planId,
+        recommendationId,
+        expectedRevision: 1,
+        progressPercentage: 0,
+        progressUpdateDescription: "Progresso revisto depois da devolução da supervisão.",
+      },
+      { userId: actorUserId, role: "respondent", organizationId },
+    );
+
+    expect(rpc).toHaveBeenCalledWith(
+      "save_respondent_action_plan",
+      expect.objectContaining({
+        p_progress_percentage: 0,
+      }),
+    );
   });
 
   it("aceita manter o percentual já registrado ao descrever a atualização", async () => {
@@ -291,6 +347,81 @@ describe("RespondentActionPlanCommandService — criação e andamento", () => {
 });
 
 describe("RespondentActionPlanCommandService — edição, exclusão e acesso", () => {
+  it("envia a correção inteira enquanto o ajuste está aberto e preserva as datas vigentes", async () => {
+    loadRecommendationScopeMock.mockResolvedValue(scope());
+    const rpc = vi.fn().mockResolvedValue({
+      data: [{ plan_id: planId, mode: "updated", revision: 2 }],
+      error: null,
+    });
+    const service = new RespondentActionPlanCommandService({
+      rpc,
+      ...persistedClient(existingRow({ due_date: "2026-10-15", progress_percentage: 40 }), true),
+    } as never);
+
+    await service.save(
+      {
+        intent: "correct_action",
+        planId,
+        recommendationId,
+        expectedRevision: 1,
+        actionText: "Publicar a norma interna do plano estratégico.",
+        responsibleSector: "NUPLAN",
+        responsibleUserId,
+        progressPercentage: 0,
+        correctionDescription: "Norma interna publicada em atendimento à supervisão.",
+        supervisionNoteIds: ["66666666-6666-4666-8666-666666666666"],
+      },
+      { userId: actorUserId, role: "respondent", organizationId },
+    );
+
+    expect(rpc).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith(
+      "correct_respondent_action_plan",
+      expect.objectContaining({
+        p_action_text: "Publicar a norma interna do plano estratégico.",
+        p_responsible_sector: "NUPLAN",
+        p_responsible_user_id: responsibleUserId,
+        p_progress_percentage: 0,
+        p_progress_update_description: "Norma interna publicada em atendimento à supervisão.",
+        p_supervision_note_ids: ["66666666-6666-4666-8666-666666666666"],
+        p_start_date: "2026-08-01",
+        p_due_date: "2026-10-15",
+        p_expected_revision: 1,
+      }),
+    );
+  });
+
+  it("recusa a correção quando a supervisão não mantém ajuste aberto", async () => {
+    loadRecommendationScopeMock.mockResolvedValue(scope());
+    const rpc = vi.fn();
+    const service = new RespondentActionPlanCommandService({
+      rpc,
+      ...persistedClient(existingRow(), false),
+    } as never);
+
+    await expect(
+      service.save(
+        {
+          intent: "correct_action",
+          planId,
+          recommendationId,
+          expectedRevision: 1,
+          actionText: "Publicar a norma interna do plano estratégico.",
+          responsibleSector: "NUPLAN",
+          responsibleUserId,
+          progressPercentage: 40,
+          correctionDescription: "Tentativa fora do ajuste aberto.",
+          supervisionNoteIds: ["66666666-6666-4666-8666-666666666666"],
+        },
+        { userId: actorUserId, role: "respondent", organizationId },
+      ),
+    ).rejects.toMatchObject({
+      name: "DomainConflictError",
+      message: "A correção só pode ser enviada enquanto a supervisão mantém o ajuste aberto.",
+    });
+    expect(rpc).not.toHaveBeenCalled();
+  });
+
   it("edita dados cadastrais preservando início e final vigentes no banco", async () => {
     loadRecommendationScopeMock.mockResolvedValue(scope());
     const from = vi.fn().mockReturnValue({

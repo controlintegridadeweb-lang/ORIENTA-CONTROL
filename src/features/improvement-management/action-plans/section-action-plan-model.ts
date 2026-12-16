@@ -4,6 +4,7 @@ import {
   type RecommendationStatus,
 } from "@/shared/domain/recommendation-status";
 import { compareActionPlanActions, type ActionPlanAction } from "./domain-model";
+import { displayedActionProgress } from "./plan-progress";
 
 export type SectionActionPlanSource = {
   cycleId: string;
@@ -102,7 +103,9 @@ type MutableAxis = Omit<SectionActionPlanAxisGroup, "sections"> & {
   sections: Map<string, MutableSection>;
 };
 
-function computeMetrics(actions: readonly ActionPlanAction[]): SectionActionPlanMetrics {
+function computeMetrics(
+  recommendations: readonly SectionActionPlanRecommendation[],
+): SectionActionPlanMetrics {
   let activeActions = 0;
   let notStartedActions = 0;
   let inProgressActions = 0;
@@ -110,28 +113,34 @@ function computeMetrics(actions: readonly ActionPlanAction[]): SectionActionPlan
   let cancelledActions = 0;
   let overdueActions = 0;
   let progressSum = 0;
+  let totalActions = 0;
 
-  for (const action of actions) {
-    if (action.status === "cancelled") {
-      cancelledActions += 1;
-      continue;
-    }
-    activeActions += 1;
-    progressSum += action.progressPercentage;
-    if (action.progressPercentage >= 100 || action.status === "completed") {
-      completedActions += 1;
-    } else if (action.progressPercentage > 0) {
-      inProgressActions += 1;
-    } else {
-      notStartedActions += 1;
-    }
-    if (action.slaLabel === "overdue" && action.progressPercentage < 100) {
-      overdueActions += 1;
+  for (const recommendation of recommendations) {
+    for (const action of recommendation.actions) {
+      totalActions += 1;
+      if (action.status === "cancelled") {
+        cancelledActions += 1;
+        continue;
+      }
+      const returnedForAdjustment = recommendation.recommendationStatus === "adjustment_requested";
+      const progress = displayedActionProgress(action.progressPercentage, returnedForAdjustment);
+      activeActions += 1;
+      progressSum += progress;
+      if (action.progressPercentage >= 100 || action.status === "completed") {
+        completedActions += 1;
+      } else if (action.progressPercentage > 0) {
+        inProgressActions += 1;
+      } else {
+        notStartedActions += 1;
+      }
+      if (action.slaLabel === "overdue" && action.progressPercentage < 100) {
+        overdueActions += 1;
+      }
     }
   }
 
   return {
-    totalActions: actions.length,
+    totalActions,
     activeActions,
     notStartedActions,
     inProgressActions,
@@ -270,7 +279,7 @@ export function buildSectionActionPlanHierarchy(
                 : sectionIndex + 1,
             recommendations,
             actions,
-            metrics: computeMetrics(actions),
+            metrics: computeMetrics(recommendations),
           };
         });
       return { ...axis, sections };

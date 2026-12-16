@@ -1,12 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Ban, CalendarClock, CalendarPlus, FileText, Pencil, Trash2 } from "lucide-react";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import type { ActionPanelMode } from "@/features/improvement-management/action-plans/components/execution/action-plan-action-list";
 import { UpdateActionProgressForm } from "@/features/improvement-management/action-plans/components/execution/update-action-progress-form";
 import { EditActionDetailsForm } from "@/features/improvement-management/action-plans/components/execution/edit-action-details-form";
+import {
+  CorrectActionForm,
+  type CorrectionGuidance,
+} from "@/features/improvement-management/action-plans/components/execution/correct-action-form";
 import { RequestDeadlineChangeForm } from "@/features/improvement-management/action-plans/components/execution/request-deadline-change-form";
 import { CancelActionDialog } from "@/features/improvement-management/action-plans/components/execution/cancel-action-dialog";
 import { useActionPlanResponsibleMembers } from "@/features/improvement-management/action-plans/components/execution/use-action-plan-responsible-members";
@@ -29,22 +33,53 @@ type Props = {
   role: SectionActionPlanWorkspaceRole;
   action: ActionPlanAction;
   recommendationId: string;
+  /** A supervisão devolveu a recomendação e o respondente precisa alterar a ação. */
+  adjustmentRequested?: boolean;
+  /** A providência já foi enviada e a decisão da supervisão ainda não chegou. */
+  waitingSupervision?: boolean;
+  /** Rótulo da ação no plano, por exemplo "Ação A1". */
+  actionLabel: string;
+  /** Comentário aberto da supervisão, exibido dentro do formulário de correção. */
+  correctionGuidance?: CorrectionGuidance | null;
+  /** O cartão esconde o aviso externo enquanto o formulário de correção está aberto. */
+  onCorrectionOpenChange?: (open: boolean) => void;
 };
 
-function initialTool(actionId: string, searchParams: { get: (key: string) => string | null }): Tool | null {
+function initialTool(
+  actionId: string,
+  searchParams: { get: (key: string) => string | null },
+  adjustmentRequested: boolean,
+): Tool | null {
   if (searchParams.get("action") !== actionId) return null;
-  return searchParams.get("panel") === "progress" ? "progress" : null;
+  if (searchParams.get("panel") !== "progress") return null;
+  return adjustmentRequested ? "edit" : "progress";
 }
 
-export function SectionActionControls({ role, action, recommendationId }: Props) {
+export function SectionActionControls({
+  role,
+  action,
+  recommendationId,
+  adjustmentRequested = false,
+  waitingSupervision = false,
+  actionLabel,
+  correctionGuidance = null,
+  onCorrectionOpenChange,
+}: Props) {
   const searchParams = useSearchParams();
   const confirm = useConfirm();
-  const [tool, setTool] = useState<Tool | null>(() => initialTool(action.id, searchParams));
+  const [tool, setTool] = useState<Tool | null>(() =>
+    initialTool(action.id, searchParams, adjustmentRequested),
+  );
   const [cancelOpen, setCancelOpen] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const needsMembers = role === "respondent" && tool === "edit";
   const responsible = useActionPlanResponsibleMembers(needsMembers);
   const cancelled = action.status === "cancelled";
+  const showAdjustmentActions = role === "respondent" && !cancelled && adjustmentRequested;
+
+  useEffect(() => {
+    onCorrectionOpenChange?.(showAdjustmentActions && tool === "edit");
+  }, [onCorrectionOpenChange, showAdjustmentActions, tool]);
 
   function toggle(next: Tool) {
     setTool((current) => (current === next ? null : next));
@@ -83,12 +118,16 @@ export function SectionActionControls({ role, action, recommendationId }: Props)
   const menuItems: ActionPlanRowMenuItem[] = [
     ...(role === "respondent" && !cancelled
       ? [
-          {
-            key: "edit",
-            label: "Dados",
-            icon: Pencil,
-            onSelect: () => toggle("edit"),
-          },
+          ...(showAdjustmentActions || waitingSupervision
+            ? []
+            : [
+                {
+                  key: "edit",
+                  label: "Dados",
+                  icon: Pencil,
+                  onSelect: () => toggle("edit"),
+                },
+              ]),
           {
             key: "start",
             label: "Solicitar início",
@@ -132,7 +171,16 @@ export function SectionActionControls({ role, action, recommendationId }: Props)
   return (
     <>
       <div className="flex w-full flex-wrap justify-end gap-2 sm:w-auto sm:shrink-0">
-        {role === "respondent" && !cancelled ? (
+        {showAdjustmentActions ? (
+          <button
+            type="button"
+            className={`${formSurface.primaryButtonSm} w-full sm:w-auto`}
+            aria-expanded={tool === "edit"}
+            onClick={() => toggle("edit")}
+          >
+            {tool === "edit" ? "Fechar correção" : "Corrigir ação"}
+          </button>
+        ) : waitingSupervision ? null : role === "respondent" && !cancelled ? (
           <button
             type="button"
             className={`${formSurface.primaryButtonSm} w-full sm:w-auto`}
@@ -158,13 +206,32 @@ export function SectionActionControls({ role, action, recommendationId }: Props)
               plan={action}
               recommendationId={recommendationId}
               onCancel={() => setTool(null)}
+              onEvidenceChanged={refresh}
               onSaved={async () => {
                 setTool(null);
                 await refresh();
               }}
             />
           ) : null}
-          {tool === "edit" && role === "respondent" ? (
+          {tool === "edit" && role === "respondent" && showAdjustmentActions ? (
+            <CorrectActionForm
+              plan={action}
+              recommendationId={recommendationId}
+              actionLabel={actionLabel}
+              guidance={correctionGuidance ?? { state: "ready", notes: [] }}
+              responsibleMembers={responsible.members}
+              responsibleMembersLoading={responsible.loading}
+              responsibleMembersError={responsible.error}
+              onRetryResponsibleMembers={() => void responsible.reload()}
+              onCancel={() => setTool(null)}
+              onEvidenceChanged={refresh}
+              onSaved={async () => {
+                setTool(null);
+                await refresh();
+              }}
+            />
+          ) : null}
+          {tool === "edit" && role === "respondent" && !showAdjustmentActions ? (
             <EditActionDetailsForm
               plan={action}
               recommendationId={recommendationId}

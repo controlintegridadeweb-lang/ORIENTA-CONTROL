@@ -132,6 +132,12 @@ export async function editRespondentActionDetails(
   return saveRespondentActionPlan(payload);
 }
 
+export async function correctRespondentAction(
+  payload: Extract<RespondentActionCommand, { intent: "correct_action" }>,
+) {
+  return saveRespondentActionPlan(payload);
+}
+
 export async function listRespondentDeadlineChangeRequests(params: {
   recommendationId?: string;
   planId?: string;

@@ -3,12 +3,17 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
-import { PLAN_STATUS_LABELS } from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
+import {
+  COMPLETION_PENDING_ADJUSTMENT_LABEL,
+  PLAN_STATUS_LABELS,
+  completionPendingAdjustment,
+} from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
 import { DeadlineChangeRequestTag } from "@/features/improvement-management/action-plans/components/shared/deadline-change-request-tag";
 import { formatLocalDate } from "@/shared/datetime/business-date";
 import { PanelSection } from "@/shared/ui/components/panel-section";
 import { OverviewSoftPanel } from "@/features/improvement-management/recommendations/components/hub/overview-section-primitives";
 import { formSurface } from "@/shared/layout/form-surface";
+import { RETURNED_ACTION_PROGRESS_GUIDANCE } from "@/features/improvement-management/action-plans/plan-progress";
 import { typography } from "@/shared/layout/design-system";
 
 function responsibleAreaLabel(plan: ActionPlanAction): string {
@@ -36,6 +41,8 @@ type Props = {
   onSelectAction: (planId: string) => void;
   detailsHref: string | null;
   showDeadlineChangeTag?: boolean;
+  /** Ações concluídas cuja recomendação foi devolvida para ajuste. */
+  adjustmentRequestedActionIds?: ReadonlySet<string>;
 };
 
 export function ActionMonitoringSummary({
@@ -44,6 +51,7 @@ export function ActionMonitoringSummary({
   onSelectAction,
   detailsHref,
   showDeadlineChangeTag = false,
+  adjustmentRequestedActionIds,
 }: Props) {
   return (
     <PanelSection title="Ação monitorada" size="compact">
@@ -76,14 +84,36 @@ export function ActionMonitoringSummary({
                     label="Situação"
                     value={
                       <span className="inline-flex flex-wrap items-center gap-2">
-                        <span>{PLAN_STATUS_LABELS[selectedPlan.status]}</span>
+                        <span>
+                          {completionPendingAdjustment(
+                            selectedPlan.status,
+                            adjustmentRequestedActionIds?.has(selectedPlan.id) === true,
+                          )
+                            ? COMPLETION_PENDING_ADJUSTMENT_LABEL
+                            : PLAN_STATUS_LABELS[selectedPlan.status]}
+                        </span>
                         {showDeadlineChangeTag && selectedPlan.pendingDeadlineChangeRequest ? (
                           <DeadlineChangeRequestTag />
                         ) : null}
                       </span>
                     }
                   />
-                  <Field label="Progresso" value={`${selectedPlan.progressPercentage}%`} />
+                  <Field
+                    label="Progresso"
+                    value={
+                      adjustmentRequestedActionIds?.has(selectedPlan.id) &&
+                      selectedPlan.status !== "cancelled" ? (
+                        <span>
+                          0%
+                          <span className="mt-1 block text-slate-600">
+                            {RETURNED_ACTION_PROGRESS_GUIDANCE}
+                          </span>
+                        </span>
+                      ) : (
+                        `${selectedPlan.progressPercentage}%`
+                      )
+                    }
+                  />
                   <Field label="Início" value={formatLocalDate(selectedPlan.startDate)} />
                   <Field label="Prazo final" value={formatLocalDate(selectedPlan.dueDate)} />
                   <Field

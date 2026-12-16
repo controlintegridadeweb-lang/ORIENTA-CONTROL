@@ -40,7 +40,23 @@ export const listActionPlansQuerySchema = z.object({
 const localDateSchema = z
   .string()
   .trim()
-  .refine(isLocalDate, "Informe uma data válida no formato AAAA-MM-DD.");
+  .refine(isLocalDate, "Informe uma data válida.");
+
+const actionTextSchema = z
+  .string()
+  .trim()
+  .min(5, "Descreva a ação com mais detalhe.")
+  .max(4000, "A descrição da ação está longa demais.");
+
+const responsibleSectorSchema = z
+  .string()
+  .trim()
+  .min(2, "Informe a área responsável.")
+  .max(200, "O nome da área responsável está longo demais.");
+
+const responsibleUserIdSchema = z
+  .string()
+  .uuid("Selecione o respondente responsável pela ação.");
 
 const progressPercentageSchema = z
   .number({ error: "Informe o progresso como número inteiro entre 0 e 100." })
@@ -66,11 +82,11 @@ export const createActionPlanSchema = z
   .object({
     intent: z.literal("create"),
     recommendationId: z.string().uuid(),
-    actionText: z.string().trim().min(5).max(4000),
+    actionText: actionTextSchema,
     startDate: localDateSchema,
     dueDate: localDateSchema,
-    responsibleSector: z.string().trim().min(2).max(200),
-    responsibleUserId: z.string().uuid(),
+    responsibleSector: responsibleSectorSchema,
+    responsibleUserId: responsibleUserIdSchema,
   })
   .strict()
   .superRefine(refineActionDates);
@@ -98,10 +114,37 @@ export const editActionDetailsSchema = z
     planId: z.string().uuid(),
     recommendationId: z.string().uuid(),
     expectedRevision: z.number().int().positive(),
-    actionText: z.string().trim().min(5).max(4000),
+    actionText: actionTextSchema,
     startDate: localDateSchema,
-    responsibleSector: z.string().trim().min(2).max(200),
-    responsibleUserId: z.string().uuid(),
+    responsibleSector: responsibleSectorSchema,
+    responsibleUserId: responsibleUserIdSchema,
+  })
+  .strict();
+
+/**
+ * Correção de uma ação devolvida pela supervisão.
+ * Dados cadastrais, percentual e descrição seguem juntos.
+ * Início e final vigentes continuam fora deste comando.
+ */
+export const correctActionSchema = z
+  .object({
+    intent: z.literal("correct_action"),
+    planId: z.string().uuid(),
+    recommendationId: z.string().uuid(),
+    expectedRevision: z.number().int().positive(),
+    actionText: actionTextSchema,
+    responsibleSector: responsibleSectorSchema,
+    responsibleUserId: responsibleUserIdSchema,
+    progressPercentage: progressPercentageSchema,
+    correctionDescription: z
+      .string()
+      .trim()
+      .min(5, "Descreva o que foi corrigido.")
+      .max(4000),
+    supervisionNoteIds: z
+      .array(z.string().uuid())
+      .min(1, "A orientação da supervisão não está disponível para envio.")
+      .max(25),
   })
   .strict();
 
@@ -124,6 +167,7 @@ export const respondentActionCommandSchema = z.discriminatedUnion("intent", [
   createActionPlanSchema,
   updateActionProgressSchema,
   editActionDetailsSchema,
+  correctActionSchema,
   cancelActionCommandSchema,
 ]);
 

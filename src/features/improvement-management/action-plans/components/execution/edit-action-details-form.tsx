@@ -21,6 +21,8 @@ type Props = {
   onRetryResponsibleMembers?: () => void;
   onSaved: () => Promise<void>;
   onCancel: () => void;
+  /** Ajuste da ação: só os campos editáveis. Início e final seguem por solicitação à supervisão. */
+  editableFieldsOnly?: boolean;
 };
 
 function responsibleOptionLabel(member: ActionPlanResponsibleMember): string {
@@ -37,14 +39,16 @@ export function EditActionDetailsForm({
   onRetryResponsibleMembers,
   onSaved,
   onCancel,
+  editableFieldsOnly = false,
 }: Props) {
-  const initialResponsible =
+  const matchedResponsible =
     plan.responsibleUserId &&
     responsibleMembers.some((member) => member.userId === plan.responsibleUserId)
       ? plan.responsibleUserId
       : "";
+  const [responsibleChoice, setResponsibleChoice] = useState<string | null>(null);
+  const responsibleUserId = responsibleChoice ?? matchedResponsible;
   const [pending, setPending] = useState(false);
-  const [responsibleUserId, setResponsibleUserId] = useState(initialResponsible);
   const [error, setError] = useState<string | null>(null);
 
   const responsibleUnavailable =
@@ -54,6 +58,16 @@ export function EditActionDetailsForm({
     event.preventDefault();
     setError(null);
     const form = new FormData(event.currentTarget);
+    const actionText = String(form.get("actionText") ?? "").trim();
+    if (actionText.length < 5) {
+      setError("Descreva a ação com mais detalhe.");
+      return;
+    }
+    const responsibleSector = String(form.get("responsibleSector") ?? "").trim();
+    if (responsibleSector.length < 2) {
+      setError("Informe a área responsável.");
+      return;
+    }
     const selectedResponsibleUserId = String(form.get("responsibleUserId") ?? "").trim();
     if (!selectedResponsibleUserId) {
       setError("Selecione o respondente responsável pela ação.");
@@ -67,9 +81,9 @@ export function EditActionDetailsForm({
         planId: plan.id,
         recommendationId,
         expectedRevision: plan.revision,
-        actionText: String(form.get("actionText") ?? ""),
+        actionText,
         startDate: String(form.get("startDate") ?? ""),
-        responsibleSector: String(form.get("responsibleSector") ?? ""),
+        responsibleSector,
         responsibleUserId: selectedResponsibleUserId,
       });
       notify.success("Dados da ação atualizados.");
@@ -119,27 +133,31 @@ export function EditActionDetailsForm({
           />
         </label>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className={formSurface.fieldGroup}>
-            <span className={recommendationCardType.title}>Início vigente</span>
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800">
-              {formatLocalDate(plan.startDate)}
+        {editableFieldsOnly ? (
+          <input type="hidden" name="startDate" value={plan.startDate} />
+        ) : (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className={formSurface.fieldGroup}>
+              <span className={recommendationCardType.title}>Início vigente</span>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800">
+                {formatLocalDate(plan.startDate)}
+              </div>
+              <input type="hidden" name="startDate" value={plan.startDate} />
+              <p className="text-xs leading-relaxed text-slate-500">
+                Para modificar este início, use a opção <strong>Solicitar início</strong>. A mudança só entra em vigor após decisão da supervisão.
+              </p>
             </div>
-            <input type="hidden" name="startDate" value={plan.startDate} />
-            <p className="text-xs leading-relaxed text-slate-500">
-              Para modificar este início, use a opção <strong>Solicitar início</strong>. A mudança só entra em vigor após decisão da supervisão.
-            </p>
-          </div>
-          <div className={formSurface.fieldGroup}>
-            <span className={recommendationCardType.title}>Final vigente</span>
-            <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800">
-              {formatLocalDate(plan.dueDate)}
+            <div className={formSurface.fieldGroup}>
+              <span className={recommendationCardType.title}>Final vigente</span>
+              <div className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm font-medium text-slate-800">
+                {formatLocalDate(plan.dueDate)}
+              </div>
+              <p className="text-xs leading-relaxed text-slate-500">
+                Para modificar este final, use a opção <strong>Solicitar final</strong>. A mudança só entra em vigor após decisão da supervisão.
+              </p>
             </div>
-            <p className="text-xs leading-relaxed text-slate-500">
-              Para modificar este final, use a opção <strong>Solicitar final</strong>. A mudança só entra em vigor após decisão da supervisão.
-            </p>
           </div>
-        </div>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <label className={formSurface.fieldGroup}>
@@ -157,7 +175,7 @@ export function EditActionDetailsForm({
               name="responsibleUserId"
               className={formSurface.inputSelect}
               value={responsibleUserId}
-              onChange={(event) => setResponsibleUserId(event.target.value)}
+              onChange={(event) => setResponsibleChoice(event.target.value)}
               disabled={responsibleUnavailable}
               required
             >
