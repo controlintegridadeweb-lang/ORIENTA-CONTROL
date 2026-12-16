@@ -46,8 +46,11 @@ type Props = {
   parentReturnTo?: string | null;
 };
 
-function actionGuidance(action: ActionPlanAction): string {
+function actionGuidance(action: ActionPlanAction, awaitingAcceptance: boolean): string {
   if (action.status === "cancelled") return "Nada mais deve ser executado nesta ação.";
+  if (action.status === "completed" && awaitingAcceptance) {
+    return "A execução foi enviada e aguarda o aceite. A ação fica travada até a supervisão responder.";
+  }
   if (action.status === "completed") return "O registro fica disponível para consulta.";
   if (action.slaLabel === "overdue") return "O prazo venceu. Registre em que ponto a execução está.";
   if (action.status === "not_started" || action.progressPercentage <= 0) {
@@ -86,6 +89,7 @@ function ActionExecution({
   actionLabel,
   adjustmentRequested,
   returnedForAdjustment,
+  awaitingAcceptance,
   adjustmentReturn,
 }: {
   role: SectionActionPlanWorkspaceRole;
@@ -95,6 +99,8 @@ function ActionExecution({
   adjustmentRequested: boolean;
   /** A recomendação está devolvida para ajuste, para respondente e supervisão. */
   returnedForAdjustment: boolean;
+  /** A execução foi concluída e a supervisão ainda não respondeu o aceite. */
+  awaitingAcceptance: boolean;
   adjustmentReturn: AdjustmentReturn | null;
 }) {
   const [correctionOpen, setCorrectionOpen] = useState(false);
@@ -117,7 +123,11 @@ function ActionExecution({
           {role === "admin" && action.pendingDeadlineChangeRequest ? (
             <DeadlineChangeRequestTag />
           ) : null}
-          <ActionSituationBadge status={action.status} adjustmentRequested={returnedForAdjustment} />
+          <ActionSituationBadge
+            status={action.status}
+            adjustmentRequested={returnedForAdjustment}
+            awaitingAcceptance={awaitingAcceptance}
+          />
         </div>
       </header>
       <p className={`${recommendationCardType.content} whitespace-pre-wrap`}>{action.actionText}</p>
@@ -133,10 +143,10 @@ function ActionExecution({
         ) : null}
         {awaitingAdjustment || provisionInformed ? null : (
           <>
-            {role === "respondent" && !returnedForAdjustment && action.status !== "cancelled" ? (
+            {role === "respondent" && !returnedForAdjustment && !awaitingAcceptance && action.status !== "cancelled" ? (
               <p className={recommendationCardType.meta}>Não há ajuste para fazer nesta ação.</p>
             ) : null}
-            <p className={recommendationCardType.content}>{actionGuidance(action)}</p>
+            <p className={recommendationCardType.content}>{actionGuidance(action, awaitingAcceptance)}</p>
           </>
         )}
         {sector || dueLabel || progressSuspended || showActionProgress(action) ? (
@@ -177,6 +187,7 @@ function ActionExecution({
             recommendationId={recommendationId}
             actionLabel={actionLabel}
             adjustmentRequested={awaitingAdjustment}
+            awaitingAcceptance={awaitingAcceptance}
             waitingSupervision={provisionInformed}
             correctionGuidance={
               adjustmentReturn
@@ -427,6 +438,7 @@ function RecommendationExecutionCard({
                   actionLabel={`Ação A${actionNumberInSection(section, recommendationIndex, actionIndex)}`}
                   adjustmentRequested={adjustmentRequested}
                   returnedForAdjustment={recommendation.recommendationStatus === "adjustment_requested"}
+                  awaitingAcceptance={recommendation.recommendationStatus === "awaiting_approval"}
                   adjustmentReturn={
                     adjustmentRequested
                       ? { state: adjustmentNotes.state, notes, showStatus }

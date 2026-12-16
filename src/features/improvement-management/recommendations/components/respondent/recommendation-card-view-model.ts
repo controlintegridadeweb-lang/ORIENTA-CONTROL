@@ -145,24 +145,9 @@ export function resolveRecommendationGuidance(item: RespondentRecommendationItem
   return "Defina o que será feito para atender esta recomendação.";
 }
 
-/** Selo curto da recomendação, sem a frase longa do registro oficial. */
+/** Mesmo nome do filtro de situação, para o selo não contradizer a lista. */
 export function shortRecommendationStatusLabel(status: RecommendationStatus): string {
-  switch (status) {
-    case "dismissed":
-      return "Dispensada";
-    case "completed":
-      return "Concluída";
-    case "awaiting_approval":
-      return "Aguardando aceite";
-    case "adjustment_requested":
-      return "Ajuste solicitado";
-    case "exception_requested":
-      return "Exceção em análise";
-    case "in_action_plan":
-      return "Em elaboração";
-    case "generated":
-      return "Aguardando ações";
-  }
+  return RECOMMENDATION_REGISTRY[status].label;
 }
 
 /** Selo curto do card — a contagem de ações fica em outra linha. */
@@ -182,15 +167,15 @@ export function resolveOperationalSituation(item: RespondentRecommendationItem):
     case "dismissed":
       return "Recomendação dispensada";
     case "completed":
-      return "Recomendação concluída";
+      return RECOMMENDATION_REGISTRY.completed.label;
     case "awaiting_approval":
-      return `${actionCountSummary(item)} · aguardando aceite`;
+      return `${actionCountSummary(item)} · ${RECOMMENDATION_REGISTRY.awaiting_approval.label}`;
     case "adjustment_requested":
       return `${actionCountSummary(item)} · ${RECOMMENDATION_REGISTRY.adjustment_requested.label}`;
     case "exception_requested":
-      return "Exceção em análise";
+      return RECOMMENDATION_REGISTRY.exception_requested.label;
     case "in_action_plan":
-      return `${actionCountSummary(item)} · em elaboração`;
+      return `${actionCountSummary(item)} · ${RECOMMENDATION_REGISTRY.in_action_plan.label}`;
     case "generated":
       break;
   }

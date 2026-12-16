@@ -111,7 +111,7 @@ describe("AdminActionPlanList", () => {
     expect(screen.getByText("As informações relativas à UCI estão devidamente divulgadas?")).toBeTruthy();
     expect(screen.getByText("As informações relativas ao CIC estão devidamente divulgadas?")).toBeTruthy();
     const situation = screen.getByText("Situação").parentElement?.querySelector("ul");
-    expect(situation?.textContent).toBe("2Em execução");
+    expect(situation?.textContent).toBe("2Em plano de integridade e compliance");
 
     const open = screen.getByRole("link", { name: /Abrir plano da seção/i });
     expect(open.getAttribute("href")).toContain(`/admin/plano-acao/secao/${SECTION_ID}/acoes`);

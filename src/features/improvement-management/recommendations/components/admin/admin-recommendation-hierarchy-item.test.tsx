@@ -96,7 +96,7 @@ describe("AdminRecommendationHierarchyItem", () => {
     expect(screen.queryByRole("link", { name: "Detalhe" })).toBeNull();
     expect(screen.queryByRole("link", { name: /Plano de integridade e compliance/i })).toBeNull();
     expect(html).toContain("Diagnóstico de Integridade 2026.1 - Versão 1");
-    expect(html).toContain("Aguardando ações");
+    expect(html).toContain("Gerada");
     expect(screen.queryByText("Pergunta de origem")).toBeNull();
     expect(screen.queryByText("Situação")).toBeNull();
     expect(screen.queryByText("Progresso")).toBeNull();
@@ -138,7 +138,7 @@ describe("AdminRecommendationHierarchyItem", () => {
 
     expect(screen.getByRole("link", { name: /Acompanhar ações/i })).toBeTruthy();
     expect(screen.getAllByRole("link")).toHaveLength(1);
-    expect(screen.getByText("Em elaboração")).toBeTruthy();
+    expect(screen.getByText("Em plano de integridade e compliance")).toBeTruthy();
     expect(screen.getByText("Ações")).toBeTruthy();
     expect(screen.getByText("1")).toBeTruthy();
     expect(screen.getByText("Andamento")).toBeTruthy();

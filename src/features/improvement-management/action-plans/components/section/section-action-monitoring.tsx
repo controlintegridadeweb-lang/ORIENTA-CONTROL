@@ -108,9 +108,6 @@ export function SectionActionMonitoring({ role, section }: Props) {
         onRetry={data.retryAudit}
         onPrevious={data.previousAuditPage}
         onNext={data.nextAuditPage}
-        documents={data.documents}
-        documentsLoading={data.documentsLoading}
-        updates={data.progressUpdates}
       />
     </div>
   );

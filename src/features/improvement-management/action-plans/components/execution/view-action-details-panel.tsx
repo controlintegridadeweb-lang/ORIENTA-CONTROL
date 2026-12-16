@@ -11,6 +11,7 @@ import {
 } from "@/features/improvement-management/action-plans/client";
 import type { ActionPlanProgressUpdate } from "@/features/improvement-management/action-plans/types";
 import { progressUpdateHistoryText } from "@/features/improvement-management/action-plans/progress-update-presentation";
+import { ActionPlanDocumentFileActions } from "@/features/improvement-management/action-plans/components/action-plan-document-file-actions";
 import { formSurface } from "@/shared/layout/form-surface";
 import { formatLocalDate } from "@/shared/datetime/business-date";
 import { formatPlatformDate } from "@/shared/datetime/platform-date-time";
@@ -56,12 +57,6 @@ function displayFilename(value: string): string {
   } catch {
     return value;
   }
-}
-
-function documentHref(document: ActionPlanDocument): string | null {
-  if (document.kind === "link") return document.externalLink;
-  if (document.fileValidationStatus !== "valid") return null;
-  return `/api/action-plan-documents/${encodeURIComponent(document.id)}/file?download=1`;
 }
 
 export function evidenceCountLabel(plan: ActionPlanAction): string {
@@ -113,7 +108,6 @@ function ExecutionEvidence({ plan }: { plan: ActionPlanAction }) {
       ) : (
         <ul className="space-y-2">
           {documents.map((document) => {
-            const href = documentHref(document);
             const filename = document.originalFilename
               ? displayFilename(document.originalFilename)
               : null;
@@ -126,16 +120,7 @@ function ExecutionEvidence({ plan }: { plan: ActionPlanAction }) {
                   <p className="truncate text-sm font-medium text-slate-900">{document.title}</p>
                   {filename ? <p className="mt-1 text-xs text-slate-500">{filename}</p> : null}
                 </div>
-                {href ? (
-                  <a
-                    href={href}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={formSurface.secondaryButtonSm}
-                  >
-                    Abrir
-                  </a>
-                ) : null}
+                <ActionPlanDocumentFileActions document={document} />
               </li>
             );
           })}

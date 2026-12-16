@@ -34,8 +34,8 @@ const DEFS: CardDef[] = [
   },
   {
     key: "resolved",
-    label: "Aprovadas",
-    hint: "Execução aceita pela administração.",
+    label: "Execuções aceitas",
+    hint: "Aceitas pela administração.",
     variant: "success",
     value: (s) => s.resolved,
   },

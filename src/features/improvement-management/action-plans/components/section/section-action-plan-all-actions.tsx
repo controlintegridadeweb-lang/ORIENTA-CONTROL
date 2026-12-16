@@ -55,6 +55,7 @@ type ActionRow = {
   action: ActionPlanAction;
   actionLabel: string;
   returnedForAdjustment: boolean;
+  awaitingAcceptance: boolean;
 };
 
 function flattenActions(hierarchy: readonly SectionActionPlanAxisGroup[]): ActionRow[] {
@@ -79,6 +80,7 @@ function flattenActions(hierarchy: readonly SectionActionPlanAxisGroup[]): Actio
             returnedForAdjustment:
               recommendation.recommendationStatus === "adjustment_requested" &&
               action.status !== "cancelled",
+            awaitingAcceptance: recommendation.recommendationStatus === "awaiting_approval",
           });
         });
       });
@@ -245,6 +247,7 @@ export function SectionActionPlanAllActions({
                                       <ActionSituationBadge
                                         status={row.action.status}
                                         adjustmentRequested={row.returnedForAdjustment}
+                                        awaitingAcceptance={row.awaitingAcceptance}
                                       />
                                     </div>
                                   </header>

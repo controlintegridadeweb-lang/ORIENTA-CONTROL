@@ -296,6 +296,34 @@ describe("SectionWorkspaceActions", () => {
     ).toBeTruthy();
   });
 
+  it("trava a ação concluída enquanto o aceite não foi respondido", () => {
+    render(
+      <SectionWorkspaceActions
+        role="respondent"
+        section={sectionFrom([
+          listItem({
+            recommendationStatus: "awaiting_approval",
+            plans: [action({ status: "completed", progressPercentage: 100 })],
+          }),
+        ])}
+        parentReturnTo={RETURN_TO}
+      />,
+    );
+
+    expect(
+      screen.getByText(
+        "A execução foi enviada e aguarda o aceite. A ação fica travada até a supervisão responder.",
+      ),
+    ).toBeTruthy();
+    expect(screen.getByText("Aguardando aceite")).toBeTruthy();
+    expect(screen.queryByText("Concluída")).toBeNull();
+    expect(screen.queryByRole("button", { name: "Atualizar andamento" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Corrigir ação" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Gerenciar ação" }));
+    expect(screen.queryByRole("menuitem", { name: "Dados" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Andamento" })).toBeNull();
+  });
+
   it("mostra o estado vazio quando a seção não tem ações", () => {
     render(
       <SectionWorkspaceActions

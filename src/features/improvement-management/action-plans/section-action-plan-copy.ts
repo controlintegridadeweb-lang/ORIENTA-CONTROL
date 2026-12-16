@@ -18,12 +18,12 @@ const SITUATION_PARTS: Array<{
   singular: string;
   plural: string;
 }> = [
-  { status: "adjustment_requested", singular: "ajuste solicitado", plural: "ajustes solicitados" },
+  { status: "adjustment_requested", singular: "solicitação de ajuste", plural: "solicitações de ajuste" },
   { status: "exception_requested", singular: "exceção em análise", plural: "exceções em análise" },
   { status: "awaiting_approval", singular: "aguardando aceite", plural: "aguardando aceite" },
-  { status: "generated", singular: "sem ação", plural: "sem ação" },
-  { status: "in_action_plan", singular: "em execução", plural: "em execução" },
-  { status: "completed", singular: "concluída", plural: "concluídas" },
+  { status: "generated", singular: "gerada", plural: "geradas" },
+  { status: "in_action_plan", singular: "em plano de integridade e compliance", plural: "em plano de integridade e compliance" },
+  { status: "completed", singular: "execução aceita", plural: "execuções aceitas" },
   { status: "dismissed", singular: "dispensada", plural: "dispensadas" },
 ];
 

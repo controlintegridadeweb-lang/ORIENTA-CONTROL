@@ -36,12 +36,18 @@ export function CompletionPendingAdjustmentTag() {
 export function ActionSituationBadge({
   status,
   adjustmentRequested = false,
+  awaitingAcceptance = false,
 }: {
   status: PlanStatus;
   adjustmentRequested?: boolean;
+  /** A execução foi concluída e a supervisão ainda não respondeu o aceite. */
+  awaitingAcceptance?: boolean;
 }) {
-  if (!completionPendingAdjustment(status, adjustmentRequested)) {
-    return <PlanStatusBadge status={status} />;
+  if (completionPendingAdjustment(status, adjustmentRequested)) {
+    return <CompletionPendingAdjustmentTag />;
   }
-  return <CompletionPendingAdjustmentTag />;
+  if (awaitingAcceptance && status === "completed") {
+    return <WorkflowStatusBadge domain="recommendation" status="awaiting_approval" />;
+  }
+  return <PlanStatusBadge status={status} />;
 }

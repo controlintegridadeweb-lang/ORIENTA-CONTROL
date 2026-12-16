@@ -86,10 +86,10 @@ export const EVIDENCE_VALIDATION_REGISTRY: Record<ValidationStatus, StatusRegist
 export const RECOMMENDATION_REGISTRY: Record<RecommendationStatus, StatusRegistryEntry> = {
   generated: entry({ key: "generated", label: "Gerada", colorClass: STATUS_BADGE_SURFACE.neutral, icon: Clock, priority: 50 }),
   in_action_plan: entry({ key: "in_action_plan", label: "Em plano de integridade e compliance", colorClass: STATUS_BADGE_SURFACE.info, icon: PlayCircle, priority: 35 }),
-  awaiting_approval: entry({ key: "awaiting_approval", label: "Execução concluída · aguardando aceite", colorClass: STATUS_BADGE_SURFACE.warning, icon: Hourglass, priority: 25 }),
+  awaiting_approval: entry({ key: "awaiting_approval", label: "Aguardando aceite", colorClass: STATUS_BADGE_SURFACE.warning, icon: Hourglass, priority: 25 }),
   adjustment_requested: entry({ key: "adjustment_requested", label: "Solicitação de ajuste", colorClass: STATUS_BADGE_SURFACE.danger, icon: ShieldAlert, priority: 15 }),
   exception_requested: entry({ key: "exception_requested", label: "Exceção em análise", colorClass: STATUS_BADGE_SURFACE.warning, icon: FileQuestion, priority: 20 }),
-  completed: entry({ key: "completed", label: "Aprovada", colorClass: STATUS_BADGE_SURFACE.success, icon: CheckCircle2, priority: 100 }),
+  completed: entry({ key: "completed", label: "Execução aceita", colorClass: STATUS_BADGE_SURFACE.success, icon: CheckCircle2, priority: 100 }),
   dismissed: entry({ key: "dismissed", label: "Dispensada", colorClass: STATUS_BADGE_SURFACE.muted, icon: CircleSlash, priority: 95 }),
 };
 

@@ -2,7 +2,7 @@
 
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
+import type { ActionPlanAction, ActionPlanDocument } from "@/features/improvement-management/action-plans/domain-model";
 import { ActionPlanEvidenceManager } from "./action-plan-evidence-manager";
 
 const addLink = vi.fn();
@@ -43,6 +43,23 @@ function plan(): ActionPlanAction {
   };
 }
 
+function storedDocument(over: Partial<ActionPlanDocument> = {}): ActionPlanDocument {
+  return {
+    id: over.id ?? "doc-1",
+    actionRevision: over.actionRevision ?? 1,
+    kind: over.kind ?? "file",
+    title: over.title ?? "Relatório",
+    externalLink: over.externalLink ?? null,
+    originalFilename: over.originalFilename ?? "relatorio.pdf",
+    mimeType: over.mimeType ?? "application/pdf",
+    sizeBytes: over.sizeBytes ?? 1024,
+    fileValidationStatus: over.fileValidationStatus ?? "valid",
+    validatedAt: over.validatedAt ?? "2026-08-11T00:00:00Z",
+    createdAt: over.createdAt ?? "2026-08-11T00:00:00Z",
+    isCurrentRevision: over.isCurrentRevision ?? true,
+  };
+}
+
 describe("ActionPlanEvidenceManager", () => {
   it("reseta o formulario depois do POST sem abortar o refetch", async () => {
     let resolveLink!: () => void;
@@ -74,5 +91,48 @@ describe("ActionPlanEvidenceManager", () => {
     await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1));
     expect(screen.queryByRole("alert")).toBeNull();
     expect((screen.getByLabelText("Título da comprovação") as HTMLInputElement).value).toBe("");
+  });
+
+  it("lista o comprovante atual só para remover", () => {
+    const action = plan();
+    action.documents = [storedDocument()];
+    render(
+      <ActionPlanEvidenceManager
+        embedded
+        plan={action}
+        onChanged={async () => undefined}
+      />,
+    );
+
+    expect(screen.getByText("Relatório")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Remover" })).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Visualizar Relatório" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Baixar Relatório" })).toBeNull();
+  });
+
+  it("não repete comprovante de revisão anterior", () => {
+    const action = plan();
+    action.revision = 3;
+    action.documents = [
+      storedDocument({
+        id: "doc-antigo",
+        actionRevision: 1,
+        isCurrentRevision: false,
+        title: "Fluxos de processo",
+        originalFilename: "fluxos.pdf",
+      }),
+    ];
+    render(
+      <ActionPlanEvidenceManager
+        embedded
+        plan={action}
+        onChanged={async () => undefined}
+      />,
+    );
+
+    expect(screen.queryByText("Fluxos de processo")).toBeNull();
+    expect(screen.queryByRole("link", { name: /Visualizar|Baixar/ })).toBeNull();
+    expect(screen.getByText(/Comprovações da execução/)).toBeTruthy();
+    expect(screen.getByRole("button", { name: "+ Adicionar comprovante" })).toBeTruthy();
   });
 });

@@ -115,7 +115,12 @@ describe("ViewActionDetailsPanel", () => {
     ).toBeTruthy();
     expect(screen.getByText("Comprovante")).toBeTruthy();
     expect(screen.getByText("arquivo.pdf")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Abrir" })).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Visualizar Comprovante" }).getAttribute("href")).toBe(
+      "/api/action-plan-documents/doc-1/file",
+    );
+    expect(screen.getByRole("link", { name: "Baixar Comprovante" }).getAttribute("href")).toBe(
+      "/api/action-plan-documents/doc-1/file?download=1",
+    );
     expect(screen.getByRole("heading", { name: "Histórico da ação" })).toBeTruthy();
     await waitFor(() => {
       expect(screen.getByText("Nenhuma movimentação registrada.")).toBeTruthy();

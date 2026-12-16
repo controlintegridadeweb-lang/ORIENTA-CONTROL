@@ -369,10 +369,12 @@ describe("ExecutionProofsSection", () => {
       />,
     );
     expect(screen.getByRole("heading", { name: "Comprovações da execução" })).toBeTruthy();
-    expect(screen.getByText("1 comprovação · 1 formato rejeitado")).toBeTruthy();
+    expect(screen.getByText("1 documento")).toBeTruthy();
     expect(screen.getByText("Ofício de publicação")).toBeTruthy();
     expect(screen.getByText("Formato rejeitado")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Abrir" })).toBeNull();
+    expect(screen.getByText(/PDF ·/)).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Visualizar Ofício de publicação" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Baixar Ofício de publicação" })).toBeNull();
     expect(screen.getByRole("link", { name: "Consultar comprovações" })).toBeTruthy();
   });
 
@@ -402,8 +404,13 @@ describe("ExecutionProofsSection", () => {
     );
 
     expect(screen.getByText("Relatório de publicação")).toBeTruthy();
-    expect(screen.getByText(/relatorio\.pdf/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Abrir" }).getAttribute("href")).toBe(
+    expect(screen.getByText("PDF · 13/08/2026")).toBeTruthy();
+    expect(screen.getByText("Formato validado")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Opções de Relatório de publicação" }));
+    expect(screen.getByRole("menuitem", { name: "Visualizar Relatório de publicação" }).getAttribute("href")).toBe(
+      "/api/action-plan-documents/doc-arquivo/file",
+    );
+    expect(screen.getByRole("menuitem", { name: "Baixar Relatório de publicação" }).getAttribute("href")).toBe(
       "/api/action-plan-documents/doc-arquivo/file?download=1",
     );
     expect(screen.queryByText("Nenhuma comprovação anexada nesta ação.")).toBeNull();
@@ -436,8 +443,12 @@ describe("ExecutionProofsSection", () => {
     );
 
     expect(await screen.findByText("Anexo da execução")).toBeTruthy();
-    expect(screen.getByText(/anexo\.pdf/)).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Abrir" }).getAttribute("href")).toBe(
+    expect(screen.getByText("PDF · 13/08/2026")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Opções de Anexo da execução" }));
+    expect(screen.getByRole("menuitem", { name: "Visualizar Anexo da execução" }).getAttribute("href")).toBe(
+      "/api/action-plan-documents/doc-salvo/file",
+    );
+    expect(screen.getByRole("menuitem", { name: "Baixar Anexo da execução" }).getAttribute("href")).toBe(
       "/api/action-plan-documents/doc-salvo/file?download=1",
     );
   });
@@ -463,56 +474,5 @@ describe("AuditHistorySection", () => {
     expect(screen.queryByText("Nenhuma alteração registrada nesta ação ainda.")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: "Ver auditoria da ação" }));
     expect(screen.getByText("Nenhuma alteração registrada nesta ação ainda.")).toBeTruthy();
-  });
-
-  it("mostra o nome do documento e o texto da atualização", () => {
-    render(
-      <AuditHistorySection
-        items={[]}
-        loading={false}
-        error={null}
-        total={0}
-        offset={0}
-        pageSize={20}
-        hasMore={false}
-        onRetry={vi.fn()}
-        onPrevious={vi.fn()}
-        onNext={vi.fn()}
-        documents={[
-          {
-            id: "doc-1",
-            actionRevision: 1,
-            kind: "file",
-            title: "Ofício de publicação",
-            externalLink: null,
-            originalFilename: "oficio.pdf",
-            mimeType: "application/pdf",
-            sizeBytes: 1200,
-            fileValidationStatus: "valid",
-            validatedAt: "2026-10-13T12:00:00Z",
-            createdAt: "2026-10-13T12:00:00Z",
-            isCurrentRevision: true,
-          },
-        ]}
-        updates={[
-          {
-            id: "upd-1",
-            previousPercentage: 0,
-            newPercentage: 20,
-            previousStatus: "not_started",
-            newStatus: "in_progress",
-            description: "Informações publicadas no sítio institucional.",
-            createdAt: "2026-10-13T12:05:00Z",
-            createdByName: "Unidade",
-          },
-        ]}
-      />,
-    );
-
-    fireEvent.click(screen.getByRole("button", { name: "Ver documentos e atualizações" }));
-    expect(screen.getByText("Ofício de publicação")).toBeTruthy();
-    expect(screen.getByText("oficio.pdf")).toBeTruthy();
-    expect(screen.getByText("Informações publicadas no sítio institucional.")).toBeTruthy();
-    expect(screen.queryByText("Atualização registrada")).toBeNull();
   });
 });

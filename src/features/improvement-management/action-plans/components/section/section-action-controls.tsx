@@ -35,6 +35,8 @@ type Props = {
   recommendationId: string;
   /** A supervisão devolveu a recomendação e o respondente precisa alterar a ação. */
   adjustmentRequested?: boolean;
+  /** A execução foi concluída e a ação fica travada até a supervisão responder o aceite. */
+  awaitingAcceptance?: boolean;
   /** A providência já foi enviada e a decisão da supervisão ainda não chegou. */
   waitingSupervision?: boolean;
   /** Rótulo da ação no plano, por exemplo "Ação A1". */
@@ -60,6 +62,7 @@ export function SectionActionControls({
   action,
   recommendationId,
   adjustmentRequested = false,
+  awaitingAcceptance = false,
   waitingSupervision = false,
   actionLabel,
   correctionGuidance = null,
@@ -76,6 +79,7 @@ export function SectionActionControls({
   const responsible = useActionPlanResponsibleMembers(needsMembers);
   const cancelled = action.status === "cancelled";
   const showAdjustmentActions = role === "respondent" && !cancelled && adjustmentRequested;
+  const heldForSupervision = waitingSupervision || awaitingAcceptance;
 
   useEffect(() => {
     onCorrectionOpenChange?.(showAdjustmentActions && tool === "edit");
@@ -118,7 +122,7 @@ export function SectionActionControls({
   const menuItems: ActionPlanRowMenuItem[] = [
     ...(role === "respondent" && !cancelled
       ? [
-          ...(showAdjustmentActions || waitingSupervision
+          ...(showAdjustmentActions || heldForSupervision
             ? []
             : [
                 {
@@ -180,7 +184,7 @@ export function SectionActionControls({
           >
             {tool === "edit" ? "Fechar correção" : "Corrigir ação"}
           </button>
-        ) : waitingSupervision ? null : role === "respondent" && !cancelled ? (
+        ) : heldForSupervision ? null : role === "respondent" && !cancelled ? (
           <button
             type="button"
             className={`${formSurface.primaryButtonSm} w-full sm:w-auto`}

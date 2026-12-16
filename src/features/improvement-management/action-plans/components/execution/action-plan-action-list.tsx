@@ -61,6 +61,8 @@ type Props = {
   onRetryResponsibleMembers: () => void;
   onSaved: () => Promise<void>;
   onEvidenceChanged: () => Promise<void>;
+  /** A recomendação está concluída e ainda aguarda o aceite da supervisão. */
+  awaitingAcceptance?: boolean;
 };
 
 function togglePanel(
@@ -78,11 +80,12 @@ function rowMenuItems(args: {
   role: "respondent" | "admin";
   panel: ActionPanelMode;
   isDeleting: boolean;
+  awaitingAcceptance: boolean;
   onPanelChange: (panel: ActionPanelMode) => void;
   onCancelAction?: (planId: string) => void;
   onDelete?: (plan: ActionPlanAction) => void;
 }): ActionPlanRowMenuItem[] {
-  const { plan, role, panel, isDeleting, onPanelChange, onCancelAction, onDelete } = args;
+  const { plan, role, panel, isDeleting, awaitingAcceptance, onPanelChange, onCancelAction, onDelete } = args;
   const viewOpen = panel.kind === "view" && panel.planId === plan.id;
   const evidenceOpen = panel.kind === "evidence" && panel.planId === plan.id;
 
@@ -106,22 +109,27 @@ function rowMenuItems(args: {
     return [viewItem, evidenceItem];
   }
 
+  const heldForAcceptance = awaitingAcceptance && plan.status === "completed";
   const items: ActionPlanRowMenuItem[] = [
     viewItem,
-    {
-      key: "progress",
-      label: "Andamento",
-      icon: TrendingUp,
-      onSelect: () =>
-        onPanelChange(togglePanel(panel, { kind: "progress", planId: plan.id })),
-    },
-    {
-      key: "edit",
-      label: "Dados",
-      icon: Pencil,
-      onSelect: () =>
-        onPanelChange(togglePanel(panel, { kind: "edit", planId: plan.id })),
-    },
+    ...(heldForAcceptance
+      ? []
+      : [
+          {
+            key: "progress",
+            label: "Andamento",
+            icon: TrendingUp,
+            onSelect: () =>
+              onPanelChange(togglePanel(panel, { kind: "progress", planId: plan.id })),
+          },
+          {
+            key: "edit",
+            label: "Dados",
+            icon: Pencil,
+            onSelect: () =>
+              onPanelChange(togglePanel(panel, { kind: "edit", planId: plan.id })),
+          },
+        ]),
     {
       key: "start",
       label: "Solicitar início",
@@ -177,6 +185,7 @@ export function ActionPlanActionList({
   onRetryResponsibleMembers,
   onSaved,
   onEvidenceChanged,
+  awaitingAcceptance = false,
 }: Props) {
   return (
     <OverviewSoftPanel padded={false} className="overflow-hidden shadow-sm">
@@ -223,7 +232,9 @@ export function ActionPlanActionList({
                       ) : null}
                     </td>
                     <td className={overviewActionsTable.bodyCell}>
-                      {PLAN_STATUS_LABELS[plan.status]}
+                      {awaitingAcceptance && plan.status === "completed"
+                        ? "Aguardando aceite"
+                        : PLAN_STATUS_LABELS[plan.status]}
                     </td>
                     <td className={overviewActionsTable.bodyCell}>
                       <p className="text-slate-800">{formatLocalDate(plan.startDate)}</p>
@@ -242,7 +253,7 @@ export function ActionPlanActionList({
                     </td>
                     <td className={overviewActionsTable.bodyCell}>
                       <div className="flex flex-wrap items-center justify-end gap-2">
-                        {role === "respondent" && !isCancelled ? (
+                        {role === "respondent" && !isCancelled && !(awaitingAcceptance && plan.status === "completed") ? (
                           <button
                             type="button"
                             className={`${formSurface.secondaryButtonSm} bg-white`}
@@ -263,6 +274,7 @@ export function ActionPlanActionList({
                             role,
                             panel,
                             isDeleting,
+                            awaitingAcceptance,
                             onPanelChange,
                             onCancelAction,
                             onDelete,

@@ -62,11 +62,11 @@ describe("resolveCardStatusLabel", () => {
           actionCount: 1,
         }),
       ),
-    ).toBe("Em elaboração");
+    ).toBe("Em plano de integridade e compliance");
   });
 
   it("usa aguardando ações quando o cadastro ainda não começou", () => {
-    expect(resolveCardStatusLabel(item())).toBe("Aguardando ações");
+    expect(resolveCardStatusLabel(item())).toBe("Gerada");
   });
 });
 
@@ -90,13 +90,13 @@ describe("resolveOperationalSituation", () => {
           actionCount: 2,
         }),
       ),
-    ).toBe("2 ações vinculadas · em elaboração");
+    ).toBe("2 ações vinculadas · Em plano de integridade e compliance");
   });
 
   it("marca recomendação concluída sem CTA de cadastro", () => {
     expect(
       resolveOperationalSituation(item({ status: "completed", hasPlan: true, actionCount: 1 })),
-    ).toBe("Recomendação concluída");
+    ).toBe("Execução aceita");
   });
 
   it("rotula solicitação de ajuste na situação operacional", () => {
@@ -218,7 +218,7 @@ describe("toRecommendationCardViewModel", () => {
     expect(vm.recommendationDisplayCode).toBe("1.1");
     expect(vm.recommendationText).toContain("Promover a capacitação");
     expect(vm.actionSummary).toBe("Aguardando cadastro de ações");
-    expect(vm.statusLabel).toBe("Aguardando ações");
+    expect(vm.statusLabel).toBe("Gerada");
     expect(vm.guidance).toBe("Defina o que será feito para atender esta recomendação.");
     expect(vm.showProgress).toBe(false);
     expect(vm.primaryAction?.label).toBe(RECOMMENDATION_PRIMARY_ACTION_LABELS.registerActions);

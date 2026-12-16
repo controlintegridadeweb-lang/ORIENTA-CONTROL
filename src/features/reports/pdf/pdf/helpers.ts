@@ -5,11 +5,11 @@ import { contentWidth, reportTheme } from "./theme";
 export function statusLabelPt(status: string): string {
   const map: Record<string, string> = {
     generated: "Gerada",
-    in_action_plan: "Em execução",
-    awaiting_approval: "Execução concluída — aguardando aceite",
-    adjustment_requested: "Ajuste solicitado",
+    in_action_plan: "Em plano de integridade e compliance",
+    awaiting_approval: "Aguardando aceite",
+    adjustment_requested: "Solicitação de ajuste",
     exception_requested: "Exceção em análise",
-    completed: "Aprovada",
+    completed: "Execução aceita",
     dismissed: "Dispensada",
     not_started: "Não iniciado",
     in_progress: "Em andamento",

@@ -294,6 +294,7 @@ export function RecommendationActionsWorkspace() {
             onRetryResponsibleMembers={() => void responsible.reload()}
             onSaved={handleSaved}
             onEvidenceChanged={ctx.refetch}
+            awaitingAcceptance={row.recommendationStatus === "awaiting_approval"}
           />
         ) : null}
       </section>

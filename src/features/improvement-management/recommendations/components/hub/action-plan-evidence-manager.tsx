@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, FileText, Link2, Trash2 } from "lucide-react";
+import { FileText, Link2, Trash2 } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ActionPlanAction, ActionPlanDocument } from "@/features/improvement-management/action-plans/domain-model";
 import {
@@ -39,13 +39,18 @@ export function ActionPlanEvidenceManager({
   const [removing, setRemoving] = useState<ActionPlanDocument | null>(null);
   const [removalReason, setRemovalReason] = useState("");
   const [composerOpen, setComposerOpen] = useState(!embedded);
-  const currentDocuments = useMemo(
-    () => plan.documents.filter((document) => document.isCurrentRevision),
+  const listedDocuments = useMemo(
+    () => plan.documents
+      .filter((document) => document.isCurrentRevision && document.fileValidationStatus !== "removed")
+      .slice()
+      .sort((left, right) => right.createdAt.localeCompare(left.createdAt)),
     [plan.documents],
   );
-  const archivedCount = plan.documents.length - currentDocuments.length;
+  const hasStoredDocuments = plan.documents.some(
+    (document) => document.fileValidationStatus !== "removed",
+  );
   const addLabel =
-    currentDocuments.length === 0 ? "Adicionar comprovante" : "Adicionar outro comprovante";
+    listedDocuments.length === 0 ? "Adicionar comprovante" : "Adicionar outro comprovante";
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -130,13 +135,15 @@ export function ActionPlanEvidenceManager({
 
       {error ? <p role="alert" className={formSurface.messageError}>{error}</p> : null}
 
-      {currentDocuments.length > 0 ? (
+      {hasStoredDocuments ? (
+        <p className={formSurface.messageNeutral}>
+          Para visualizar ou baixar os comprovantes já enviados, abra o monitoramento, em Comprovações da execução.
+        </p>
+      ) : null}
+
+      {listedDocuments.length > 0 ? (
         <ul className="space-y-2">
-          {currentDocuments.map((document) => {
-            const isOpenable = document.kind === "link" || document.fileValidationStatus === "valid";
-            const href = document.kind === "link"
-              ? document.externalLink ?? "#"
-              : `/api/action-plan-documents/${encodeURIComponent(document.id)}/file?download=1`;
+          {listedDocuments.map((document) => {
             return (
               <li
                 key={document.id}
@@ -152,50 +159,31 @@ export function ActionPlanEvidenceManager({
                     <span className="truncate">{document.title}</span>
                   </p>
                   <p className="mt-1 text-xs text-slate-500">
-                    {document.originalFilename ?? VALIDATION_LABEL[document.fileValidationStatus]} · {VALIDATION_LABEL[document.fileValidationStatus]}
+                    {VALIDATION_LABEL[document.fileValidationStatus]}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
-                  {isOpenable ? (
-                    <a
-                      href={href}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={formSurface.secondaryButtonSm}
-                    >
-                      <ExternalLink className="h-3.5 w-3.5" aria-hidden />
-                      Abrir
-                    </a>
-                  ) : null}
-                  <button
-                    type="button"
-                    className={
-                      embedded
-                        ? "shrink-0 text-sm font-medium text-rose-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300"
-                        : formSurface.dangerButton
-                    }
-                    onClick={() => {
-                      setRemoving(document);
-                      setRemovalReason("");
-                    }}
-                    disabled={pending}
-                  >
-                    {embedded ? null : <Trash2 className="h-3.5 w-3.5" aria-hidden />}
-                    Remover
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className={
+                    embedded
+                      ? "shrink-0 text-sm font-medium text-rose-700 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-rose-300"
+                      : formSurface.dangerButton
+                  }
+                  onClick={() => {
+                    setRemoving(document);
+                    setRemovalReason("");
+                  }}
+                  disabled={pending}
+                >
+                  {embedded ? null : <Trash2 className="h-3.5 w-3.5" aria-hidden />}
+                  Remover
+                </button>
               </li>
             );
           })}
         </ul>
       ) : !embedded ? (
-        <p className={formSurface.messageWarning}>Nenhuma comprovação vinculada à revisão atual.</p>
-      ) : null}
-
-      {archivedCount > 0 ? (
-        <p className="text-xs text-slate-500">
-          {archivedCount} comprovação(ões) pertencem a revisões anteriores e permanecem apenas no histórico.
-        </p>
+        <p className={formSurface.messageWarning}>Nenhuma comprovação vinculada a esta ação.</p>
       ) : null}
 
       {removing ? (

@@ -94,7 +94,7 @@ describe("RespondentRecommendationCard", () => {
     expect(html).not.toContain("Progresso");
     expect(html).not.toContain("Pergunta de origem");
     expect(html).not.toContain("Ver origem");
-    expect(screen.getByText("Aguardando ações")).toBeTruthy();
+    expect(screen.getByText("Gerada")).toBeTruthy();
     expect(
       screen.getByText("Defina o que será feito para atender esta recomendação."),
     ).toBeTruthy();
@@ -147,7 +147,7 @@ describe("RespondentRecommendationCard", () => {
     const withoutPlan = toRecommendationCardViewModel(item(), "/respondente/recomendacoes");
     const { rerender } = render(<RespondentRecommendationCard viewModel={withoutPlan} />);
     expect(screen.getByRole("link", { name: /Cadastrar ações/i })).toBeTruthy();
-    expect(screen.getByText("Aguardando ações")).toBeTruthy();
+    expect(screen.getByText("Gerada")).toBeTruthy();
     expect(
       screen.getByText("Defina o que será feito para atender esta recomendação."),
     ).toBeTruthy();
@@ -166,7 +166,7 @@ describe("RespondentRecommendationCard", () => {
     );
     rerender(<RespondentRecommendationCard viewModel={withPlan} />);
     expect(screen.getByRole("link", { name: /Continuar elaboração/i })).toBeTruthy();
-    expect(screen.getByText("Em elaboração")).toBeTruthy();
+    expect(screen.getByText("Em plano de integridade e compliance")).toBeTruthy();
     expect(screen.getByText("Ações")).toBeTruthy();
     expect(screen.getByText("1")).toBeTruthy();
     expect(screen.getByText("Andamento")).toBeTruthy();

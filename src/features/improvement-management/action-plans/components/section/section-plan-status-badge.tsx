@@ -20,7 +20,7 @@ const PRESENTATION: Record<SectionPlanStatus, { label: string; tone: string }> =
   in_progress: { label: "Em execução", tone: "border-amber-300 bg-amber-50 text-amber-900" },
   attention: { label: "Requer atenção", tone: "border-rose-300 bg-rose-50 text-rose-800" },
   awaiting_acceptance: {
-    label: "Execução concluída · aguardando aceite",
+    label: "Aguardando aceite",
     tone: "border-amber-300 bg-amber-50 text-amber-900",
   },
   completed: { label: "Concluído", tone: "border-emerald-300 bg-emerald-50 text-emerald-800" },

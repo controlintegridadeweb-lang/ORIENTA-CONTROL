@@ -123,7 +123,7 @@ describe("RespondentSectionActionPlanList", () => {
     expect(screen.getByText("As informações relativas à UCI estão devidamente divulgadas?")).toBeTruthy();
     expect(screen.getByText("As informações relativas ao CIC estão devidamente divulgadas?")).toBeTruthy();
     const situation = screen.getByText("Situação").parentElement?.querySelector("ul");
-    expect(situation?.textContent).toBe("1Sem ação1Em execução");
+    expect(situation?.textContent).toBe("1Gerada1Em plano de integridade e compliance");
   });
 
   it("usa o singular quando a seção tem uma pergunta de origem", () => {
@@ -193,7 +193,7 @@ describe("RespondentSectionActionPlanList", () => {
     expect(screen.getByText("50%")).toBeTruthy();
     expect(screen.queryByText("100%")).toBeNull();
     const situation = screen.getByText("Situação").parentElement?.querySelector("ul");
-    expect(situation?.textContent).toBe("1Em execução1Concluída");
+    expect(situation?.textContent).toBe("1Em plano de integridade e compliance1Execução aceita");
     expect(screen.getByText("As informações relativas à UCI estão devidamente divulgadas?")).toBeTruthy();
     expect(screen.getByText("As informações relativas ao CIC estão devidamente divulgadas?")).toBeTruthy();
   });
