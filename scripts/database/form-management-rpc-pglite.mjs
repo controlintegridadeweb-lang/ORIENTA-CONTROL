@@ -104,6 +104,10 @@ const expectedMigrations = [
   "20261106120000_exercise_2026_interim_exclusion.sql",
   "20261124140000_commit_action_plan_document_column_reference.sql",
   "20261127120000_action_plan_document_storage_path_reference.sql",
+  "20261211121000_action_plan_monitoring_deadline_change_view.sql",
+  "20261214130000_action_plan_monitoring_result_units.sql",
+  "20261216120000_action_plan_progress_reset_on_open_adjustment.sql",
+  "20261216133000_correct_action_informs_supervision.sql",
 ];
 if (JSON.stringify(files) !== JSON.stringify(expectedMigrations)) {
   throw new Error(`Baseline oficial divergente: ${files.join(", ")}`);

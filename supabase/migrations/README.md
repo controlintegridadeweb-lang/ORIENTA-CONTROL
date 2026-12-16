@@ -1,8 +1,8 @@
 # Migrations do ORIENTA
 
-Este diretório contém **30 migrations SQL timestampadas**: as 10 primeiras formam a baseline canônica validada da primeira implantação e permanecem imutáveis; as seguintes são evoluções pós-baseline.
+Este diretório contém **34 migrations SQL timestampadas**: as 10 primeiras formam a baseline canônica validada da primeira implantação e permanecem imutáveis; as seguintes são evoluções pós-baseline.
 
-Não há migrations corretivas, backfills históricos ou dados reais neste diretório. A sequência atual vai de `20260812000100` a `20261127120000`.
+Não há migrations corretivas, backfills históricos ou dados reais neste diretório. A sequência atual vai de `20260812000100` a `20261216133000`.
 
 ## Ordem canônica
 
@@ -38,6 +38,10 @@ Não há migrations corretivas, backfills históricos ou dados reais neste diret
 | `20261106120000_exercise_2026_interim_exclusion.sql` | Exercício 2026 sem relatório de monitoramento nem FAMI preliminar; o resultado oficial permanece no fechamento do diagnóstico. |
 | `20261124140000_commit_action_plan_document_column_reference.sql` | Qualifica as colunas da confirmação do comprovante para o arquivo não permanecer só no Storage. |
 | `20261127120000_action_plan_document_storage_path_reference.sql` | Qualifica `storage_path` na remoção e no descarte do comprovante para a operação não abortar por ambiguidade. |
+| `20261211121000_action_plan_monitoring_deadline_change_view.sql` | A situação de solicitação de alteração de prazo filtra o pedido do prazo final ainda sem decisão. |
+| `20261214130000_action_plan_monitoring_result_units.sql` | A lista do plano pagina a unidade que a tela mostra: seção, ação ou organização. |
+| `20261216120000_action_plan_progress_reset_on_open_adjustment.sql` | Enquanto a recomendação tem ajuste aberto, o percentual anterior deixa de ser piso e o progresso volta a ser informado a partir de 0%. |
+| `20261216133000_correct_action_informs_supervision.sql` | Grava a correção da ação e informa a supervisão com o mesmo texto, na mesma transação. |
 
 ## Regras
 

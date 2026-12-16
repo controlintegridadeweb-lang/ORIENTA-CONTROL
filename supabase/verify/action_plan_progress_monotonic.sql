@@ -103,7 +103,8 @@ begin
   );
 
   update public.action_plans
-    set progress_percentage = 0
+    set progress_percentage = 0,
+        status = 'todo'
   where id = v_plan_id;
 
   select progress_percentage into v_progress
@@ -128,7 +129,8 @@ begin
     where id = v_plan_id
       and progress_percentage = 0;
     update public.action_plans
-      set progress_percentage = 15
+      set progress_percentage = 15,
+          status = 'doing'
     where id = v_plan_id;
     update public.action_plans
       set progress_percentage = 10

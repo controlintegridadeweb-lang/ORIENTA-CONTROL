@@ -19,6 +19,7 @@ function read(relativePath: string): string {
 
 const sql = baselineSql();
 const dashboard = read("src/features/dashboard/queries.ts");
+const monitoringReports = read("src/features/dashboard/admin-overview-kpis.ts");
 const bundle = read("src/application/automation/report-bundle-service.ts");
 const closure = read("src/application/reporting/cycle-closure-service.ts");
 
@@ -32,7 +33,9 @@ describe("contrato de entrega do relatório oficial", () => {
   });
 
   it("dashboard e bundle consomem o relatório documental concluído", () => {
-    expect(dashboard).toContain('.in("status", ["completed", "legacy"])');
+    expect(dashboard).toContain("countmonitoringreportsforoverview");
+    expect(monitoringReports).toContain('.from("report_history_entries")');
+    expect(bundle).toContain('.in("status", ["completed", "legacy"])');
     expect(closure).toContain("persistofficialreport");
     expect(bundle).toContain("cycleclosureservice");
     expect(bundle).toContain("ensureclosedcyclereport");
