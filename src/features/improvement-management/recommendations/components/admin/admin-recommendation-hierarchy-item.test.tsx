@@ -164,7 +164,7 @@ describe("AdminRecommendationHierarchyItem", () => {
               dueDate: "2026-06-01",
               responsibleSector: "Planejamento",
               responsibleUserId: null,
-              responsibleName: null,
+              responsibleName: "",
               progressPercentage: 100,
               status: "completed",
               observations: null,
