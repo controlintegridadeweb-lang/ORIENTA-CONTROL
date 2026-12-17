@@ -14,7 +14,7 @@ export function isPendingSupervisionNote(note: SupervisionNoteEntry): boolean {
   );
 }
 
-/** Aceite vigente da revisão atual — decisão exibida em "Pendências e decisões". */
+/** Decisão de aceite vigente da revisão atual — exibida em "Pendências e decisões". */
 export function isEffectiveApprovalNote(note: SupervisionNoteEntry): boolean {
   return note.noteType === "approval" && note.lifecycleStatus === "effective";
 }

@@ -42,7 +42,7 @@ export const SUPERVISION_NOTE_META: Record<SupervisionNoteType, SupervisionNoteM
     badgeClass: formSurface.badge.info,
   },
   approval: {
-    label: "Aceite da execução",
+    label: "Decisão / aceite",
     description: "Valida a ação concluída na revisão registrada.",
     icon: CheckCircle2,
     badgeClass: formSurface.badge.success,
@@ -70,8 +70,8 @@ export const SUPERVISION_LIFECYCLE_META: Record<
   acknowledged: { label: "Providência informada", icon: Clock3, badgeClass: formSurface.badge.info },
   resolved: { label: "Resolvido", icon: CheckCircle2, badgeClass: formSurface.badge.success },
   cancelled: { label: "Cancelado", icon: XCircle, badgeClass: formSurface.badge.muted },
-  effective: { label: "Aceite vigente", icon: CheckCircle2, badgeClass: formSurface.badge.success },
-  superseded: { label: "Aceite superado", icon: XCircle, badgeClass: formSurface.badge.warning },
+  effective: { label: "Vigente", icon: CheckCircle2, badgeClass: formSurface.badge.success },
+  superseded: { label: "Superada", icon: XCircle, badgeClass: formSurface.badge.warning },
 };
 
 /** Registros que o administrador pode criar no monitoramento de uma ação. */
@@ -85,7 +85,7 @@ export const MONITORING_COMPOSER_TYPE_LABELS: Record<
   (typeof MONITORING_COMPOSER_TYPES)[number],
   string
 > = {
-  comment: "Comentário",
-  adjustment_request: "Solicitação de ajuste",
-  approval: "Decisão / aceite",
+  comment: SUPERVISION_NOTE_META.comment.label,
+  adjustment_request: SUPERVISION_NOTE_META.adjustment_request.label,
+  approval: SUPERVISION_NOTE_META.approval.label,
 };

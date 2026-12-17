@@ -459,7 +459,8 @@ export async function respondentCorrectsAndAdminCloses(
     await page.getByLabel("Tipo").selectOption("approval");
     await page.getByLabel("Registro").fill("Execução concluída e aceita no fluxo E2E.");
     await page.getByRole("button", { name: "Publicar acompanhamento" }).click();
-    await expect(page.getByText("Aceite vigente").first()).toBeVisible();
+    await expect(page.getByText("Decisão / aceite").first()).toBeVisible();
+    await expect(page.getByText("Vigente", { exact: true }).first()).toBeVisible();
   }
   await page.goto(`/admin/ciclos/${state.cycleId}`);
   const closeResponsePromise = page.waitForResponse(

@@ -164,6 +164,53 @@ describe("PendingDecisionsSection", () => {
     expect(screen.getByRole("button", { name: "Recusar" })).toBeTruthy();
   });
 
+  it("mostra a decisão de aceite com o rótulo atual, sem as tags antigas", () => {
+    render(
+      <ConfirmProvider>
+        <PendingDecisionsSection
+          items={[
+            {
+              kind: "supervision",
+              occurredAt: "2026-12-17T13:38:00Z",
+              note: {
+                id: "note-aceite",
+                recommendationId: "rec-1",
+                actionPlanId: "plan-1",
+                actionRevision: 2,
+                actionSnapshot: {},
+                actionLabel: "Publicar o plano",
+                noteType: "approval",
+                lifecycleStatus: "effective",
+                body: "Comprovado o atendimento à recomendação por evidências em anexo.",
+                responseBody: null,
+                respondedBy: null,
+                respondedByName: null,
+                respondedAt: null,
+                resolutionBody: null,
+                resolvedBy: null,
+                resolvedByName: null,
+                resolvedAt: null,
+                createdAt: "2026-12-17T13:38:00Z",
+                authorId: "admin-1",
+                authorName: "Mauricio",
+                authorRole: "admin",
+              },
+            },
+          ]}
+          role="admin"
+          loading={false}
+          onDeadlineUpdated={vi.fn()}
+          onNoteUpdated={vi.fn()}
+        />
+      </ConfirmProvider>,
+    );
+
+    expect(screen.getByText("Decisão / aceite")).toBeTruthy();
+    expect(screen.getByText("Vigente")).toBeTruthy();
+    expect(screen.queryByText("Aceite da execução")).toBeNull();
+    expect(screen.queryByText("Aceite vigente")).toBeNull();
+  });
+
   it("não renderiza um container vazio alto quando não há pendência", () => {
     render(
       <ConfirmProvider>
