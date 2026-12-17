@@ -153,7 +153,7 @@ function supervisionError(error: unknown): never {
   const known: Array<[string, string]> = [
     ["supervision_note_type_retired", "Este tipo de acompanhamento não pode mais ser registrado."],
     ["supervision_note_action_required", "Selecione a ação relacionada ao registro."],
-    ["supervision_create_not_authorized", "Somente administradores podem registrar pareceres."],
+    ["supervision_create_not_authorized", "Somente administradores podem registrar o acompanhamento."],
     ["supervision_body_required", "Descreva o registro da supervisão."],
     ["supervision_cycle_not_open", "A supervisão só pode ser alterada enquanto o ciclo estiver em acompanhamento."],
     ["supervision_recommendation_not_found", "A recomendação não existe mais."],
@@ -161,8 +161,7 @@ function supervisionError(error: unknown): never {
     ["supervision_action_recommendation_mismatch", "A ação não pertence a esta recomendação."],
     ["supervision_cancelled_action_not_allowed", "Ações canceladas não podem receber esta decisão."],
     ["supervision_approval_requires_completed_action", "Conclua a ação antes de registrar o aceite da execução."],
-    ["supervision_approval_requires_execution_evidence", "Adicione ao menos uma comprovação válida da revisão atual antes de registrar o aceite."],
-    ["supervision_approval_has_open_request", "Resolva as solicitações ou pendências abertas antes de registrar o aceite."],
+    ["supervision_approval_has_open_request", "Resolva as solicitações de ajuste abertas antes de registrar o aceite."],
     ["supervision_request_not_open", "A solicitação já foi respondida ou encerrada."],
     ["supervision_request_not_pending", "A solicitação já foi encerrada."],
     ["supervision_resolution_requires_response", "Aguarde o respondente informar o atendimento antes de confirmar a resolução."],
@@ -236,7 +235,7 @@ export async function createSupervisionNote(
 ): Promise<SupervisionNoteEntry> {
   if (caller.role !== "admin") {
     throw new ActionPlansValidationError([
-      { path: "_", message: "Somente administradores podem registrar pareceres." },
+      { path: "_", message: "Somente administradores podem registrar o acompanhamento." },
     ]);
   }
 

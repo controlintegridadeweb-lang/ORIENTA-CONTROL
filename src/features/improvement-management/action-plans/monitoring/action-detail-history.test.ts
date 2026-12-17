@@ -176,7 +176,7 @@ describe("buildActionHistory", () => {
       "Ajuste solicitado",
       "Comentário",
       "Alteração aprovada",
-      "Alteração de prazo",
+      "Alteração do final",
       "Concluída",
     ]);
     expect(items[0]?.update).toBe("Comprovado o atendimento à recomendação.");
@@ -291,7 +291,7 @@ describe("buildActionHistory", () => {
     });
 
     const closing = items.find((item) => item.id === "note-pending:resolution");
-    expect(closing?.situation).toBe("Encerrado para novo ajuste");
+    expect(closing?.situation).toBe("Novo ajuste solicitado");
     expect(closing?.progress).toBe("0%");
     expect(closing?.update).toContain("recomenda-se atualizar o percentual");
     expect(items.find((item) => item.id === "audit-1")?.progress).toBe("0%");
@@ -322,14 +322,14 @@ describe("buildActionHistory", () => {
     ).toBe(true);
   });
 
-  it("marca o aceite substituído e mantém o texto original", () => {
+  it("mantém o aceite anterior com o nome atual e o texto original", () => {
     const [item] = buildActionHistory({
       progressUpdates: [],
       detailAuditEntries: [],
       notes: [note({ noteType: "approval", lifecycleStatus: "superseded", body: "Aceite anterior." })],
       deadlineRequests: [],
     });
-    expect(item?.situation).toBe("Decisão / aceite · Superada");
+    expect(item?.situation).toBe("Decisão / aceite");
     expect(item?.progress).toBe("—");
     expect(item?.update).toBe("Aceite anterior.");
   });

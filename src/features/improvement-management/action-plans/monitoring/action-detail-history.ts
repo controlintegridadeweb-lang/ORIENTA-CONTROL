@@ -61,7 +61,7 @@ const DETAIL_SITUATION = {
   text: "Texto atualizado",
   responsible: "Responsável atualizado",
   start: "Início atualizado",
-  due: "Prazo atualizado",
+  due: "Final atualizado",
   notes: "Observações atualizadas",
 } as const;
 
@@ -113,7 +113,7 @@ function detailChangeText(
   }
   if (changes.includes("due")) {
     const nextDue = textField(next, "due_date");
-    if (nextDue) lines.push(`Prazo final atualizado para: ${formatLocalDate(nextDue)}`);
+    if (nextDue) lines.push(`Final atualizado para: ${formatLocalDate(nextDue)}`);
   }
   if (changes.includes("notes")) {
     const nextNotes = textField(next, "execution_notes");
@@ -127,7 +127,7 @@ function detailChangeText(
 }
 
 /**
- * Alteração de texto, responsável, prazo ou observação que não muda progresso
+ * Alteração de texto, responsável, final ou observação que não muda progresso
  * nem situação. Essas edições ficam na auditoria e não geram linha em
  * `action_plan_progress_updates`.
  */
@@ -179,7 +179,7 @@ function resolutionSituation(note: SupervisionNoteEntry): string {
   if (!isAdjustmentNote(note.noteType)) {
     return note.lifecycleStatus === "cancelled" ? "Cancelado" : "Resolvido";
   }
-  return note.lifecycleStatus === "cancelled" ? "Encerrado para novo ajuste" : "Ajuste atendido";
+  return note.lifecycleStatus === "cancelled" ? "Novo ajuste solicitado" : "Ajuste atendido";
 }
 
 function resolutionFallback(note: SupervisionNoteEntry): string {
@@ -211,17 +211,11 @@ export function progressUpdateToHistoryEntry(
 
 function noteHistoryEntries(note: SupervisionNoteEntry): ActionHistoryEntry[] {
   const label = noteLabel(note.noteType);
-  const situation =
-    note.lifecycleStatus === "superseded"
-      ? `${label} · Superada`
-      : note.lifecycleStatus === "cancelled" && !note.resolvedAt
-        ? `${label} · Encerrado`
-        : label;
   const entries: ActionHistoryEntry[] = [
     {
       id: note.id,
       occurredAt: note.createdAt,
-      situation,
+      situation: label,
       progress: "",
       update: note.body.trim(),
       authorName: note.authorName,
@@ -262,7 +256,7 @@ function deadlineHistoryEntries(
     {
       id: request.id,
       occurredAt: request.requestedAt,
-      situation: isStart ? "Alteração do início" : "Alteração de prazo",
+      situation: isStart ? "Alteração do início" : "Alteração do final",
       progress: "",
       update: `Solicitado ${requestedLabel}.\n${request.reason.trim()}`,
       authorName: request.requestedByName,

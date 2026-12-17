@@ -45,13 +45,13 @@ export function MonitoringComposer({
       return "Conclua a ação antes de registrar o aceite da execução.";
     }
     if (checkingOpenRequests) {
-      return "Verificando solicitações e pendências abertas antes de liberar o aceite.";
+      return "Verificando solicitações de ajuste abertas antes de liberar o aceite.";
     }
     if (openRequestCheckError) {
-      return "Não foi possível verificar as pendências abertas. Tente novamente antes de registrar o aceite.";
+      return "Não foi possível verificar as solicitações de ajuste abertas. Tente novamente antes de registrar o aceite.";
     }
     if (openRequestActionIds.has(plan.id)) {
-      return "Resolva as solicitações ou pendências abertas antes de registrar o aceite.";
+      return "Resolva as solicitações de ajuste abertas antes de registrar o aceite.";
     }
     return null;
   }, [

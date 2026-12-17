@@ -14,9 +14,9 @@
    respostas padrão “Evidência não apresentada” e “Evidência insuficiente”, ou
    registrar uma justificativa específica.
 7. Conclui a validação, gerando o processamento, o FAMI e as recomendações. No painel em lote, “Em validação” representa todos os diagnósticos nessa etapa, enquanto “Prontos para concluir” inclui somente os que passaram por todas as pré-condições do banco.
-8. Supervisiona cada ação do plano, com comentários, pareceres, pendências,
-   encaminhamentos, solicitações de ajuste e aceites vinculados à ação e à sua
-   revisão congelada. A comprovação da execução é opcional e não bloqueia o
+8. Supervisiona cada ação do plano, com comentários, solicitações de ajuste e
+   aceites. O aceite vigente acompanha a revisão corrente da ação. A comprovação
+   da execução é opcional e não bloqueia o
    aceite nem o encerramento; quando anexada, usa arquivo aprovado pela
    varredura de segurança ou link HTTPS. Ao final de cada quadrimestre, pode
    congelar um FAMI preliminar de acompanhamento; esse checkpoint usa o
@@ -49,8 +49,9 @@
    possui um respondente real da organização como responsável pelos lembretes.
    Arquivos são enviados diretamente por URL assinada, validados estruturalmente
    e consumidos por RPC atômica antes de ficarem disponíveis. Uma
-   alteração material gera nova revisão e invalida o aceite anterior; ação e
-   comprovações já aprovadas são imutáveis na revisão aceita.
+   alteração material gera nova revisão. O aceite vigente permanece e passa a
+   valer nessa revisão; as comprovações ativas acompanham a revisão corrente.
+   O conjunto já aceito não é reescrito no lugar: a mudança nasce na revisão nova.
 7. Quando houver impedimento formal e nenhuma ação ativa, pode solicitar uma
    exceção institucional com justificativa e prazo opcional.
 8. Responde às solicitações de ajuste informando o que foi corrigido; a

@@ -198,6 +198,12 @@ const expectedMigrations = [
   "20261214130000_action_plan_monitoring_result_units.sql",
   "20261216120000_action_plan_progress_reset_on_open_adjustment.sql",
   "20261216133000_correct_action_informs_supervision.sql",
+  "20261217100000_admin_situation_filter_split.sql",
+  "20261217110000_retire_redundant_supervision_note_types.sql",
+  "20261217130000_drop_retired_supervision_note_types.sql",
+  "20261217140000_approval_follows_action_revision.sql",
+  "20261217150000_approval_remains_effective_on_revision.sql",
+  "20261217160000_rename_approval_carry_forward.sql",
 ];
 if (JSON.stringify(files) !== JSON.stringify(expectedMigrations)) {
   throw new Error(`Baseline oficial divergente: ${files.join(", ")}`);

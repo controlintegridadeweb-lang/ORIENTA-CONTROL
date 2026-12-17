@@ -84,6 +84,37 @@ describe("contrato canônico da supervisão do plano de integridade e compliance
     expect(fix).toContain("onconflictonconstraintaction_plan_storage_cleanup_queue_pkey");
   });
 
+  it("aposenta o aceite quando a revisão muda fora do SET", () => {
+    const revision = compactSql(read("20261217140000_approval_follows_action_revision.sql"));
+    expect(revision).toContain("droptriggerifexistsaction_plans_supersede_stale_approval");
+    expect(revision).toContain("droptriggerifexistsaction_plans_carry_forward_documents");
+    expect(revision).toContain("afterupdateonpublic.action_plans");
+    expect(revision).toContain("when(old.revisionisdistinctfromnew.revision)");
+    expect(revision).toContain("supersede_action_plan_approval_after_change");
+    expect(revision).toContain("carry_forward_action_plan_documents_on_revision");
+    expect(revision).toContain("setlifecycle_status='superseded'");
+    expect(revision).not.toContain("updateofrevision");
+  });
+
+  it("mantém o aceite vigente quando a revisão da ação muda", () => {
+    const revision = compactSql(read("20261217150000_approval_remains_effective_on_revision.sql"));
+    expect(revision).toContain("functionpublic.supersede_action_plan_approval_after_change");
+    expect(revision).toContain("setaction_revision=new.revision");
+    expect(revision).toContain("lifecycle_status='effective'");
+    expect(revision).not.toContain("setlifecycle_status='superseded'");
+  });
+
+  it("nomeia o gatilho pelo efeito vigente: o aceite acompanha a revisão", () => {
+    const revision = compactSql(read("20261217160000_rename_approval_carry_forward.sql"));
+    expect(revision).toContain(
+      "alterfunctionpublic.supersede_action_plan_approval_after_change()renametocarry_forward_action_plan_approval_on_revision",
+    );
+    expect(revision).toContain(
+      "altertriggeraction_plans_supersede_stale_approvalonpublic.action_plansrenametoaction_plans_carry_forward_approval",
+    );
+    expect(revision).toContain("nãoaposentaoaceite");
+  });
+
   it("direciona notificações ao responsável e mantém triggers de supervisão", () => {
     expect(functions).toContain("action_plan_supervision_acknowledged");
     expect(functions).toContain("action_plan_supervision_decided");

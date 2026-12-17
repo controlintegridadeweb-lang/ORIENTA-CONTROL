@@ -1,7 +1,7 @@
 /**
  * Consultas de planos de integridade e compliance, recomendações e histórico de auditoria.
  * Escritas operacionais pertencem exclusivamente ao serviço de comando do
- * respondente; pareceres administrativos permanecem em serviço próprio.
+ * respondente; o acompanhamento administrativo permanece em serviço próprio.
  */
 import { z } from "zod";
 import {

@@ -1,8 +1,8 @@
 # Migrations do ORIENTA
 
-Este diretório contém **34 migrations SQL timestampadas**: as 10 primeiras formam a baseline canônica validada da primeira implantação e permanecem imutáveis; as seguintes são evoluções pós-baseline.
+Este diretório contém **40 migrations SQL timestampadas**: as 10 primeiras formam a baseline canônica validada da primeira implantação e permanecem imutáveis; as seguintes são evoluções pós-baseline.
 
-Não há migrations corretivas, backfills históricos ou dados reais neste diretório. A sequência atual vai de `20260812000100` a `20261216133000`.
+A baseline não contém patches nem backfills. Evoluções posteriores podem alinhar registros já gravados à regra vigente. Não há carga de dados reais neste diretório. A sequência atual vai de `20260812000100` a `20261217160000`.
 
 ## Ordem canônica
 
@@ -42,6 +42,12 @@ Não há migrations corretivas, backfills históricos ou dados reais neste diret
 | `20261214130000_action_plan_monitoring_result_units.sql` | A lista do plano pagina a unidade que a tela mostra: seção, ação ou organização. |
 | `20261216120000_action_plan_progress_reset_on_open_adjustment.sql` | Enquanto a recomendação tem ajuste aberto, o percentual anterior deixa de ser piso e o progresso volta a ser informado a partir de 0%. |
 | `20261216133000_correct_action_informs_supervision.sql` | Grava a correção da ação e informa a supervisão com o mesmo texto, na mesma transação. |
+| `20261217100000_admin_situation_filter_split.sql` | Separa a situação da recomendação da execução do plano. |
+| `20261217110000_retire_redundant_supervision_note_types.sql` | Impede criar parecer, encaminhamento e pendência. O histórico antigo continua legível. |
+| `20261217130000_drop_retired_supervision_note_types.sql` | Reclassifica o histórico e deixa só comentário, solicitação de ajuste e aceite. |
+| `20261217140000_approval_follows_action_revision.sql` | Dispara o acompanhamento quando a revisão muda só no gatilho anterior e leva as comprovações ativas. |
+| `20261217150000_approval_remains_effective_on_revision.sql` | O aceite vigente acompanha a revisão corrente e deixa de ser aposentado por essa mudança. |
+| `20261217160000_rename_approval_carry_forward.sql` | Renomeia a função e o gatilho para o efeito vigente: levar o aceite com a revisão. |
 
 ## Regras
 

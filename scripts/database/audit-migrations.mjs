@@ -113,11 +113,36 @@ assert(duplicates(baselineViewOwners).length === 0, `Views duplicadas dentro da 
 assert(duplicates(baselinePolicyOwners).length === 0, `Policies duplicadas dentro da baseline: ${duplicates(baselinePolicyOwners).join("; ")}`);
 assert(duplicates(baselineTriggerOwners).length === 0, `Triggers duplicados dentro da baseline: ${duplicates(baselineTriggerOwners).join("; ")}`);
 
-// CREATE TABLE/POLICY/TRIGGER repetido entre migrations não é uma evolução segura: ao
+// CREATE TABLE/POLICY repetido entre migrations não é uma evolução segura: ao
 // contrário de CREATE OR REPLACE FUNCTION/VIEW, falha em instalação sequencial.
+// Trigger pode ser recriado quando a migration posterior derruba o anterior
+// antes do CREATE; sem esse DROP, a instalação sequencial falha.
+function recreatedTriggersWithoutDrop(map) {
+  const problems = [];
+  for (const [key, owners] of map) {
+    if (owners.length < 2) continue;
+    const splitAt = key.lastIndexOf(":");
+    const tableRef = key.slice(0, splitAt);
+    const triggerName = key.slice(splitAt + 1);
+    const dropPattern = new RegExp(
+      `drop\\s+trigger\\s+if\\s+exists\\s+${triggerName}\\s+on\\s+${tableRef.replaceAll(".", "\\.")}\\b`,
+      "i",
+    );
+    const missingDrop = owners.slice(1).filter((file) => {
+      const source = readFileSync(join(directory, file), "utf8");
+      return !dropPattern.test(source);
+    });
+    if (missingDrop.length > 0) problems.push(`${key}: ${owners.join(", ")}`);
+  }
+  return problems;
+}
 assert(duplicates(tableOwners).length === 0, `Tabelas recriadas entre migrations: ${duplicates(tableOwners).join("; ")}`);
 assert(duplicates(policyOwners).length === 0, `Policies recriadas entre migrations: ${duplicates(policyOwners).join("; ")}`);
-assert(duplicates(triggerOwners).length === 0, `Triggers recriados entre migrations: ${duplicates(triggerOwners).join("; ")}`);
+const recreatedTriggers = recreatedTriggersWithoutDrop(triggerOwners);
+assert(
+  recreatedTriggers.length === 0,
+  `Triggers recriados sem DROP TRIGGER IF EXISTS na mesma migration: ${recreatedTriggers.join("; ")}`,
+);
 
 assert(tableOwners.size === 61, `Esperadas 61 tabelas públicas finais; encontradas ${tableOwners.size}.`);
 assert(functionOwners.size === 211, `Esperadas 211 funções de aplicação conhecidas após as evoluções atuais; encontradas ${functionOwners.size}.`);

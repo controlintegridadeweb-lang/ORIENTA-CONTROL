@@ -113,7 +113,7 @@ describe("consulta exata do detalhe da recomendação", () => {
     );
   });
 
-  it("consulta os pareceres da supervisão pelo endpoint do respondente", async () => {
+  it("consulta o acompanhamento da supervisão pelo endpoint do respondente", async () => {
     const page = { items: [], total: 0, limit: 25, offset: 0, hasMore: false };
     const fetchMock = vi.fn().mockResolvedValue(
       new Response(JSON.stringify(page), {

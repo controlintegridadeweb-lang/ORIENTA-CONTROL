@@ -45,7 +45,7 @@ export function actionPlanAvailabilityForCycleState(
       return {
         title: "Acompanhamento encerrado",
         description:
-          "As ações e os pareceres estão disponíveis somente para consulta. Para iniciar uma nova execução, reabra formalmente o diagnóstico.",
+          "As ações e o acompanhamento estão disponíveis somente para consulta. Para iniciar uma nova execução, reabra formalmente o diagnóstico.",
       };
     default:
       return {

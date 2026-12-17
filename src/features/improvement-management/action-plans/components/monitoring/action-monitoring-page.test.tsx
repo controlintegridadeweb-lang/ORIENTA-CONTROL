@@ -345,7 +345,7 @@ describe("MonitoringComposer", () => {
     fireEvent.change(screen.getByLabelText("Tipo"), { target: { value: "approval" } });
     expect(
       screen.getByText(
-        "Verificando solicitações e pendências abertas antes de liberar o aceite.",
+        "Verificando solicitações de ajuste abertas antes de liberar o aceite.",
       ),
     ).toBeTruthy();
   });
