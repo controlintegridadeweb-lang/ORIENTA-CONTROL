@@ -6,7 +6,10 @@ import { isActionPlanEligible } from "@/shared/domain/workflow";
 import { RECOMMENDATION_REGISTRY } from "@/shared/ui/status-registry";
 import type { RecommendationStatus } from "./schemas";
 import type { RecommendationStatusVariant } from "./presentation-types";
-import { progressFromPlans } from "@/features/improvement-management/action-plans/plan-progress";
+import {
+  displayedActionProgress,
+  progressFromPlans,
+} from "@/features/improvement-management/action-plans/plan-progress";
 import { pickDisplayPlan } from "@/features/improvement-management/action-plans/plan-selectors";
 
 export type StatusMeta = {
@@ -103,7 +106,10 @@ export function toAdminItem(row: ActionPlanListItem): AdminRecommendationItem {
     hasPlan: row.plans.length > 0,
     isOverdue: row.slaLabel === "overdue",
     isDueSoon: row.slaLabel === "due_soon",
-    progress: progressFromPlans(row.plans),
+    progress: displayedActionProgress(
+      progressFromPlans(row.plans),
+      row.recommendationStatus === "adjustment_requested",
+    ),
     startDate: plan?.startDate ?? null,
     dueDate: plan?.dueDate ?? null,
     responsibleName: plan?.responsibleName ?? null,
@@ -117,9 +123,8 @@ export type AdminRecommendationSummary = {
   total: number;
   withoutPlan: number;
   withPlan: number;
-  inExecution: number;
-  completed: number;
-  overdue: number;
+  exceptionRequested: number;
+  dismissed: number;
 };
 
 export function summarize(items: AdminRecommendationItem[]): AdminRecommendationSummary {
@@ -127,22 +132,14 @@ export function summarize(items: AdminRecommendationItem[]): AdminRecommendation
     total: items.length,
     withoutPlan: 0,
     withPlan: 0,
-    inExecution: 0,
-    completed: 0,
-    overdue: 0,
+    exceptionRequested: 0,
+    dismissed: 0,
   };
   for (const i of items) {
     if (i.hasPlan) s.withPlan += 1;
     if (!i.hasPlan && i.recommendationStatus === "generated") s.withoutPlan += 1;
-    if (
-      ["in_action_plan", "adjustment_requested", "awaiting_approval", "exception_requested"].includes(
-        i.recommendationStatus,
-      ) || i.planStatus === "in_progress"
-    ) {
-      s.inExecution += 1;
-    }
-    if (i.recommendationStatus === "completed") s.completed += 1;
-    if (i.isOverdue) s.overdue += 1;
+    if (i.recommendationStatus === "exception_requested") s.exceptionRequested += 1;
+    if (i.recommendationStatus === "dismissed") s.dismissed += 1;
   }
   return s;
 }
@@ -155,6 +152,8 @@ export type OrganizationSummary = {
   withoutPlan: number;
   overdue: number;
   completed: number;
+  exceptionRequested: number;
+  dismissed: number;
   executionPct: number;
 };
 
@@ -175,6 +174,8 @@ export function groupByOrganization(items: AdminRecommendationItem[]): Organizat
       withoutPlan: 0,
       overdue: 0,
       completed: 0,
+      exceptionRequested: 0,
+      dismissed: 0,
       executionPct: 0,
     };
     for (const r of rows) {
@@ -188,6 +189,8 @@ export function groupByOrganization(items: AdminRecommendationItem[]): Organizat
       if (!r.hasPlan && r.recommendationStatus === "generated") counters.withoutPlan += 1;
       if (r.isOverdue) counters.overdue += 1;
       if (r.recommendationStatus === "completed") counters.completed += 1;
+      if (r.recommendationStatus === "exception_requested") counters.exceptionRequested += 1;
+      if (r.recommendationStatus === "dismissed") counters.dismissed += 1;
     }
     counters.executionPct =
       counters.total === 0 ? 0 : Math.round((counters.completed / counters.total) * 100);

@@ -13,6 +13,7 @@ import { parseAdminListUrlFilters } from "@/shared/config/admin-list-url";
 import { describeError, notify } from "@/infrastructure/notifications/notify";
 import { useAdminMonitoringListControls } from "@/features/improvement-management/monitoring/hooks/use-admin-monitoring-list-controls";
 import { useAdminMonitoringPresentation } from "@/features/improvement-management/monitoring/hooks/use-admin-monitoring-presentation";
+import { isAdminRecommendationSituation } from "@/features/improvement-management/recommendations/admin-situation-filter";
 import { AdminRecommendationsHero } from "./admin-recommendations-hero";
 import { AdminRecommendationEmptyState } from "./admin-recommendation-empty-state";
 import {
@@ -32,9 +33,8 @@ type Props = {
 const PAGE_SIZE = 10;
 const RECOMMENDATION_CARD_FILTERS = [
   "without_plan",
-  "executing",
-  "completed",
-  "overdue",
+  "exception_requested",
+  "dismissed",
 ] as const;
 
 export function AdminRecommendationsShell({ initialFilters }: Props = {}) {
@@ -44,6 +44,7 @@ export function AdminRecommendationsShell({ initialFilters }: Props = {}) {
       new URLSearchParams(searchParams.toString()),
       { includeAxis: true },
     );
+    const requestedStatus = url.status ?? initialFilters?.status ?? "";
     return {
       ...initialAdminFilters,
       ...(initialFilters ?? {}),
@@ -56,7 +57,7 @@ export function AdminRecommendationsShell({ initialFilters }: Props = {}) {
       ...(url.axisId !== undefined ? { axisId: url.axisId } : {}),
       ...(url.from !== undefined ? { from: url.from } : {}),
       ...(url.to !== undefined ? { to: url.to } : {}),
-      status: (url.status ?? initialFilters?.status ?? "") as AdminFiltersState["status"],
+      status: isAdminRecommendationSituation(requestedStatus) ? requestedStatus : "",
     };
   });
 

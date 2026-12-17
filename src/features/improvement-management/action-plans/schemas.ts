@@ -260,7 +260,14 @@ export const supervisionNoteTypeSchema = z.enum([
   "forwarding",
 ]);
 export type SupervisionNoteType = z.infer<typeof supervisionNoteTypeSchema>;
-export type SupervisionNoteComposerType = SupervisionNoteType;
+
+/** Tipos que o administrador ainda pode registrar. Parecer, encaminhamento e pendência permanecem só no histórico. */
+export const supervisionNoteComposerTypeSchema = z.enum([
+  "comment",
+  "adjustment_request",
+  "approval",
+]);
+export type SupervisionNoteComposerType = z.infer<typeof supervisionNoteComposerTypeSchema>;
 
 export const supervisionLifecycleStatusSchema = z.enum([
   "recorded",
@@ -275,10 +282,9 @@ export type SupervisionLifecycleStatus = z.infer<
   typeof supervisionLifecycleStatusSchema
 >;
 
-const actionScopedNoteTypes = new Set<SupervisionNoteType>([
+const actionScopedNoteTypes = new Set<SupervisionNoteComposerType>([
   "adjustment_request",
   "approval",
-  "pending",
 ]);
 
 export const historyPaginationSchema = z.object({
@@ -297,7 +303,7 @@ export const listSupervisionNotesQuerySchema = z.object({
 export const createSupervisionNoteSchema = z.object({
   recommendationId: z.string().uuid(),
   actionPlanId: z.string().uuid().optional(),
-  noteType: supervisionNoteTypeSchema,
+  noteType: supervisionNoteComposerTypeSchema,
   body: z.string().trim().min(1).max(4000),
 }).strict().superRefine((value, ctx) => {
   if (actionScopedNoteTypes.has(value.noteType) && !value.actionPlanId) {

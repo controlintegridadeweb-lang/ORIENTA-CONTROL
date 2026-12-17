@@ -3,6 +3,7 @@ import { createSupabaseServiceRoleClient } from "@/infrastructure/supabase/serve
 import { toListItem } from "@/features/improvement-management/action-plans/mappers";
 import {
   pageAdminPlanItems,
+  recommendationStatusForPlanView,
   toAdminPlanItem,
 } from "@/features/improvement-management/action-plans/admin-monitoring";
 import {
@@ -19,6 +20,7 @@ import {
   type ParsedAdminActionPlanMonitoringQuery,
   type ParsedAdminRecommendationMonitoringQuery,
 } from "./schemas";
+import { pageRecommendationItems } from "./recommendation-page";
 import type {
   AdminActionPlanMonitoringResult,
   AdminRecommendationMonitoringResult,
@@ -151,18 +153,32 @@ const commonPayloadShape = {
   selectedCycleLabel: z.string().nullable(),
 };
 
+const recommendationSummarySchema = z.object({
+  total: z.number().int().nonnegative(),
+  withoutPlan: z.number().int().nonnegative(),
+  withPlan: z.number().int().nonnegative(),
+  exceptionRequested: z.number().int().nonnegative(),
+  dismissed: z.number().int().nonnegative(),
+});
+
+const legacyRecommendationSummarySchema = z.object({
+  total: z.number().int().nonnegative(),
+  withoutPlan: z.number().int().nonnegative(),
+  withPlan: z.number().int().nonnegative(),
+  inExecution: z.number().int().nonnegative(),
+  completed: z.number().int().nonnegative(),
+  overdue: z.number().int().nonnegative(),
+});
+
 const recommendationPayloadSchema = z.object({
   ...commonPayloadShape,
   layout: z.enum(["list", "organization"]),
   items: z.array(recommendationMonitoringRowSchema),
-  summary: z.object({
-    total: z.number().int().nonnegative(),
-    withoutPlan: z.number().int().nonnegative(),
-    withPlan: z.number().int().nonnegative(),
-    inExecution: z.number().int().nonnegative(),
-    completed: z.number().int().nonnegative(),
-    overdue: z.number().int().nonnegative(),
-  }),
+  summary: recommendationSummarySchema,
+});
+
+const legacyRecommendationPayloadSchema = recommendationPayloadSchema.extend({
+  summary: legacyRecommendationSummarySchema,
 });
 
 const actionPlanPayloadSchema = z.object({
@@ -272,37 +288,68 @@ export class AdminMonitoringService {
     pageSize = query.pageSize,
     layout = query.layout,
   ): Promise<AdminActionPlanMonitoringResult> {
-    if (query.view !== "deadline_change") {
+    const supervisionStatus = query.view ? recommendationStatusForPlanView(query.view) : null;
+    if (query.view !== "deadline_change" && !supervisionStatus) {
       return this.loadActionPlanPageFromDatabase(query, page, pageSize, layout);
     }
 
-    // A função publicada compara p_view com o estado da ação. Pedido de prazo
-    // não é estado, então essa comparação devolve vazio até a migration entrar.
+    // A função publicada compara p_view com o estado da ação. Pedido de prazo,
+    // ajuste, aceite e execução aceita não são esse estado, então a comparação
+    // devolve vazio até a migration entrar.
     const published = await this.loadActionPlanPageFromDatabase(query, page, pageSize, layout);
     if (published.total > 0) return published;
 
-    const pending = await loadAllPendingDueDatePlanIds(this.supabase);
-    if (pending.size === 0) return published;
+    if (query.view === "deadline_change") {
+      const pending = await loadAllPendingDueDatePlanIds(this.supabase);
+      if (pending.size === 0) return published;
+
+      const collected = await this.collectActionPlanRows(query);
+      const matched = collected.rows.filter(
+        (row) => row.plan_id != null && pending.has(row.plan_id),
+      );
+      if (matched.length === 0) return published;
+
+      const paged = pageAdminPlanItems(
+        mapActionPlanRows(matched).map((item) => ({
+          ...item,
+          pendingDeadlineChangeRequest: true,
+        })),
+        {
+          page,
+          pageSize,
+          layout,
+          cardFilter: query.cardFilter ?? null,
+        },
+      );
+      return { ...paged, selectedCycleLabel: collected.selectedCycleLabel };
+    }
+
+    if (!supervisionStatus) return published;
 
     const collected = await this.collectActionPlanRows(query);
     const matched = collected.rows.filter(
-      (row) => row.plan_id != null && pending.has(row.plan_id),
+      (row) => row.recommendation_status === supervisionStatus,
     );
     if (matched.length === 0) return published;
 
-    const paged = pageAdminPlanItems(
-      mapActionPlanRows(matched).map((item) => ({
-        ...item,
-        pendingDeadlineChangeRequest: true,
-      })),
-      {
-        page,
-        pageSize,
-        layout,
-        cardFilter: query.cardFilter ?? null,
-      },
+    const paged = pageAdminPlanItems(mapActionPlanRows(matched), {
+      page,
+      pageSize,
+      layout,
+      cardFilter: query.cardFilter ?? null,
+    });
+    const pending = await loadPendingDeadlineChangePlanIds(
+      this.supabase,
+      paged.items.flatMap((item) => (item.planId ? [item.planId] : [])),
     );
-    return { ...paged, selectedCycleLabel: collected.selectedCycleLabel };
+    return {
+      ...paged,
+      selectedCycleLabel: collected.selectedCycleLabel,
+      items: paged.items.map((item) => ({
+        ...item,
+        pendingDeadlineChangeRequest: item.planId != null && pending.has(item.planId),
+      })),
+    };
   }
 
   private async loadActionPlanPageFromDatabase(
@@ -403,8 +450,58 @@ export class AdminMonitoringService {
       },
     );
     if (error) throw error;
-    const payload = recommendationPayloadSchema.parse(data);
-    return { ...payload, items: mapRecommendationRows(payload.items) };
+    const current = recommendationPayloadSchema.safeParse(data);
+    if (current.success) {
+      return { ...current.data, items: mapRecommendationRows(current.data.items) };
+    }
+    if (!legacyRecommendationPayloadSchema.safeParse(data).success) throw current.error;
+
+    // A função publicada ainda resume execução, aceite e atraso. Os indicadores
+    // da recomendação saem das linhas até a migration entrar.
+    const collected = await this.collectRecommendationRows(query);
+    return pageRecommendationItems(mapRecommendationRows(collected.rows), {
+      page,
+      pageSize,
+      layout,
+      cardFilter: query.cardFilter ?? null,
+      selectedCycleLabel: collected.selectedCycleLabel,
+    });
+  }
+
+  private async collectRecommendationRows(
+    query: ParsedAdminRecommendationMonitoringQuery,
+  ): Promise<{ rows: RecommendationMonitoringRow[]; selectedCycleLabel: string | null }> {
+    const rows: RecommendationMonitoringRow[] = [];
+    let selectedCycleLabel: string | null = null;
+    let page = 1;
+    let totalPages = 1;
+    while (page <= totalPages) {
+      const { data, error } = await this.supabase.rpc(
+        "get_admin_recommendation_monitoring_page",
+        {
+          p_organization_id: query.organizationId ?? null,
+          p_form_id: query.formId ?? null,
+          p_cycle_id: query.cycleId ?? null,
+          p_axis_id: query.axisId ?? null,
+          p_status: query.status ?? null,
+          p_search: query.search ?? null,
+          p_from: query.from ?? null,
+          p_to: query.to ?? null,
+          p_card_filter: null,
+          p_layout: "list",
+          p_page: page,
+          p_page_size: DB_PAGE_SIZE,
+        },
+      );
+      if (error) throw error;
+      const payload = legacyRecommendationPayloadSchema.parse(data);
+      selectedCycleLabel = payload.selectedCycleLabel;
+      rows.push(...payload.items);
+      totalPages = payload.totalPages;
+      if (payload.items.length === 0) break;
+      page += 1;
+    }
+    return { rows, selectedCycleLabel };
   }
 
   async listActionPlans(rawQuery: unknown): Promise<AdminActionPlanMonitoringResult> {

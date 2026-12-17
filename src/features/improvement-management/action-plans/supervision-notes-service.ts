@@ -144,6 +144,7 @@ function supervisionError(error: unknown): never {
     ? error.message
     : String((error as { message?: unknown } | null)?.message ?? "");
   const known: Array<[string, string]> = [
+    ["supervision_note_type_retired", "Este tipo de acompanhamento não pode mais ser registrado."],
     ["supervision_note_action_required", "Selecione a ação relacionada ao registro."],
     ["supervision_create_not_authorized", "Somente administradores podem registrar pareceres."],
     ["supervision_body_required", "Descreva o registro da supervisão."],

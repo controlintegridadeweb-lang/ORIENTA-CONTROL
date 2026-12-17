@@ -18,9 +18,8 @@ export type AdminPlanCardFilter = null | "in_progress" | "completed" | "overdue"
 export type AdminRecommendationCardFilter =
   | null
   | "without_plan"
-  | "executing"
-  | "completed"
-  | "overdue";
+  | "exception_requested"
+  | "dismissed";
 
 export type AdminActionPlanMonitoringQuery = {
   organizationId?: string;

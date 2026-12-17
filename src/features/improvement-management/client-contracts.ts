@@ -246,7 +246,7 @@ const adminRecommendationItemContract = objectContract<AdminRecommendationMonito
   recommendationId: "string", questionId: "string", plans: "array", organizationId: "string", organizationName: "string", formId: "string", cycleId: "string", cycleState: "string", canCreateActionPlan: "boolean", periodLabel: "string", formName: "string", formVersion: "number", axisId: "string", axisName: "string", sectionName: "string", questionPrompt: "string", recommendationText: "string", recommendationType: "string", recommendationStatus: "string", hasPlan: "boolean", isOverdue: "boolean", isDueSoon: "boolean", progress: "number",
 });
 const adminRecommendationSummaryContract = objectContract<AdminRecommendationMonitoringResult["summary"]>("resumo do monitoramento de recomendações", {
-  total: "number", withoutPlan: "number", withPlan: "number", inExecution: "number", completed: "number", overdue: "number",
+  total: "number", withoutPlan: "number", withPlan: "number", exceptionRequested: "number", dismissed: "number",
 });
 const monitoringPageFields = {
   total: z.number().int().nonnegative(),

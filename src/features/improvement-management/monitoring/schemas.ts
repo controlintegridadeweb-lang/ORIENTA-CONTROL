@@ -1,6 +1,9 @@
 import { z } from "zod";
 import { isLocalDate } from "@/shared/datetime/business-date";
-import { recommendationStatusSchema } from "@/shared/domain/recommendation-status";
+import {
+  ADMIN_RECOMMENDATION_SITUATIONS,
+  isAdminRecommendationSituation,
+} from "@/features/improvement-management/recommendations/admin-situation-filter";
 
 const optionalTrimmedString = (max: number) =>
   z.preprocess(
@@ -49,7 +52,17 @@ export const adminActionPlanMonitoringQuerySchema = baseSchema.and(
     view: z
       .preprocess(
         (value) => (value === "" ? undefined : value),
-        z.enum(["not_started", "in_progress", "overdue", "deadline_change", "completed", "cancelled"]).optional(),
+        z.enum([
+          "not_started",
+          "in_progress",
+          "overdue",
+          "deadline_change",
+          "adjustment_requested",
+          "awaiting_approval",
+          "completed",
+          "execution_accepted",
+          "cancelled",
+        ]).optional(),
       ),
     cardFilter: z
       .preprocess(
@@ -64,13 +77,15 @@ export const adminRecommendationMonitoringQuerySchema = baseSchema.and(
     layout: z.enum(["list", "organization"]).default("list"),
     axisId: optionalUuid,
     status: z.preprocess(
-      (value) => (value === "" ? undefined : value),
-      recommendationStatusSchema.optional(),
+      (value) => (
+        typeof value === "string" && isAdminRecommendationSituation(value) ? value : undefined
+      ),
+      z.enum(ADMIN_RECOMMENDATION_SITUATIONS).optional(),
     ),
     cardFilter: z
       .preprocess(
         (value) => (value === "" ? undefined : value),
-        z.enum(["without_plan", "executing", "completed", "overdue"]).optional(),
+        z.enum(["without_plan", "exception_requested", "dismissed"]).optional(),
       ),
   }),
 );

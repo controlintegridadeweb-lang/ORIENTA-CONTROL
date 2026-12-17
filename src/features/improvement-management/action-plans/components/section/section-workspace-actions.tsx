@@ -213,32 +213,41 @@ type AdjustmentReturn = AdjustmentNotesLoad & {
 };
 
 function useAdjustmentReturnNotes(recommendationId: string, enabled: boolean): AdjustmentNotesLoad {
-  const [state, setState] = useState<"loading" | "ready" | "error">("loading");
-  const [notes, setNotes] = useState<SupervisionNoteEntry[]>([]);
+  const [loaded, setLoaded] = useState<{
+    recommendationId: string;
+    state: "ready" | "error";
+    notes: SupervisionNoteEntry[];
+  } | null>(null);
 
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
-    setState("loading");
     listRespondentSupervisionNotes(recommendationId, {
       lifecycleStatuses: ["open", "acknowledged"],
       limit: 25,
     })
       .then((page) => {
         if (cancelled) return;
-        setNotes(page.items.filter(isPendingSupervisionNote));
-        setState("ready");
+        setLoaded({
+          recommendationId,
+          state: "ready",
+          notes: page.items.filter(isPendingSupervisionNote),
+        });
       })
       .catch(() => {
         if (cancelled) return;
-        setState("error");
+        setLoaded({ recommendationId, state: "error", notes: [] });
       });
     return () => {
       cancelled = true;
     };
   }, [recommendationId, enabled]);
 
-  return { state, notes };
+  if (!enabled) return { state: "ready", notes: [] };
+  if (!loaded || loaded.recommendationId !== recommendationId) {
+    return { state: "loading", notes: [] };
+  }
+  return { state: loaded.state, notes: loaded.notes };
 }
 
 function notesForAction(

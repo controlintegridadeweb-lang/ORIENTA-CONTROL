@@ -218,7 +218,7 @@ describe("MonitoringComposer", () => {
     expect(screen.getByRole("button", { name: "Publicar acompanhamento" })).toBeTruthy();
   });
 
-  it("oferece todos os registros de supervisão previstos pelo domínio", () => {
+  it("oferece só comentário, solicitação de ajuste e decisão", () => {
     render(
       <MonitoringComposer
         recommendationId="rec-1"
@@ -230,11 +230,12 @@ describe("MonitoringComposer", () => {
 
     fireEvent.click(screen.getByRole("button", { name: "Registrar acompanhamento" }));
     const typeSelect = screen.getByLabelText("Tipo");
-    expect(typeSelect.textContent).toContain("Parecer / orientação");
-    expect(typeSelect.textContent).toContain("Pendência");
-    expect(typeSelect.textContent).toContain("Encaminhamento");
+    expect(typeSelect.textContent).toContain("Comentário");
     expect(typeSelect.textContent).toContain("Solicitação de ajuste");
     expect(typeSelect.textContent).toContain("Decisão / aceite");
+    expect(typeSelect.textContent).not.toContain("Parecer / orientação");
+    expect(typeSelect.textContent).not.toContain("Pendência");
+    expect(typeSelect.textContent).not.toContain("Encaminhamento");
   });
 
   it("permite o aceite sem comprovação, que permanece opcional", () => {

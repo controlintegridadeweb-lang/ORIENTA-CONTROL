@@ -100,7 +100,29 @@ function lastActivityLabel(iso: string | null | undefined, now: Date = new Date(
   return `Há ${days} dias`;
 }
 
-export type AdminPlanView = PlanStatus | "overdue" | "deadline_change";
+export type AdminPlanView =
+  | PlanStatus
+  | "overdue"
+  | "deadline_change"
+  | "adjustment_requested"
+  | "awaiting_approval"
+  | "execution_accepted";
+
+/** Situação da recomendação que o filtro do plano recorta, além do estado da ação. */
+export const PLAN_RECOMMENDATION_SITUATION_VIEWS = {
+  adjustment_requested: "adjustment_requested",
+  awaiting_approval: "awaiting_approval",
+  execution_accepted: "completed",
+} as const satisfies Record<string, RecommendationStatus>;
+
+export function recommendationStatusForPlanView(
+  view: AdminPlanView,
+): RecommendationStatus | null {
+  if (view in PLAN_RECOMMENDATION_SITUATION_VIEWS) {
+    return PLAN_RECOMMENDATION_SITUATION_VIEWS[view as keyof typeof PLAN_RECOMMENDATION_SITUATION_VIEWS];
+  }
+  return null;
+}
 
 /** Atraso é uma visão derivada do SLA, nunca um estado gravável. */
 export function derivePlanView(row: ActionPlanListItem, _now: Date = new Date()): AdminPlanView {

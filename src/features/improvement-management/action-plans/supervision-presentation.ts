@@ -77,9 +77,6 @@ export const SUPERVISION_LIFECYCLE_META: Record<
 /** Registros que o administrador pode criar no monitoramento de uma ação. */
 export const MONITORING_COMPOSER_TYPES = [
   "comment",
-  "opinion",
-  "pending",
-  "forwarding",
   "adjustment_request",
   "approval",
 ] as const satisfies readonly SupervisionNoteComposerType[];
@@ -89,9 +86,6 @@ export const MONITORING_COMPOSER_TYPE_LABELS: Record<
   string
 > = {
   comment: "Comentário",
-  opinion: "Parecer / orientação",
-  pending: "Pendência",
-  forwarding: "Encaminhamento",
   adjustment_request: "Solicitação de ajuste",
   approval: "Decisão / aceite",
 };

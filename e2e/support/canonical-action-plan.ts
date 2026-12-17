@@ -28,7 +28,9 @@ export async function createCompletedActionWithEvidence(
   await page.getByRole("button", { name: "Salvar atualização" }).click();
   await expect(page.getByRole("heading", { name: "Atualizar andamento" })).toHaveCount(0);
   await expect(
-    page.getByRole("row", { name: new RegExp(actionText) }).getByText("Concluída", { exact: true }),
+    page
+      .getByRole("row", { name: new RegExp(actionText) })
+      .getByText("Aguardando aceite", { exact: true }),
   ).toBeVisible();
 
   await page.getByRole("button", { name: `Opções da ação ${actionText}` }).click();

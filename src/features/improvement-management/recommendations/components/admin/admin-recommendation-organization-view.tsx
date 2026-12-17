@@ -34,7 +34,8 @@ function renderSummary(
       plural="recomendações"
       averageProgress={averageProgress(rows)}
       withoutPlan={group.withoutPlan}
-      overdue={group.overdue}
+      exceptionRequested={group.exceptionRequested}
+      dismissed={group.dismissed}
     />
   );
 }

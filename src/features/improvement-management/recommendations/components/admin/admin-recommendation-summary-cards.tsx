@@ -19,10 +19,9 @@ export function AdminRecommendationSummaryCards({ summary, activeFilter, onSelec
       onSelect={onSelect}
       cards={[
         { id: null, label: "Total no escopo", value: summary.total, hint: "Recomendações visíveis com os filtros atuais", variant: "neutral" },
-        { id: "without_plan", label: "Aguardando ação", value: summary.withoutPlan, hint: "Organização ainda não cadastrou ações", variant: "warning" },
-        { id: "executing", label: "Em acompanhamento", value: summary.inExecution, hint: "Execução, ajustes, aceite ou exceção em análise", variant: "info" },
-        { id: "completed", label: "Execuções aceitas", value: summary.completed, hint: "Aceitas pela administração", variant: "success" },
-        { id: "overdue", label: "Atrasadas", value: summary.overdue, hint: "Final vencido", variant: "danger" },
+        { id: "without_plan", label: "Aguardando ação", value: summary.withoutPlan, hint: "Recomendação gerada e ainda sem ação", variant: "warning" },
+        { id: "exception_requested", label: "Exceção em análise", value: summary.exceptionRequested, hint: "Decisão institucional ainda pendente", variant: "warning" },
+        { id: "dismissed", label: "Dispensada", value: summary.dismissed, hint: "Recomendação dispensada", variant: "neutral" },
       ]}
     />
   );

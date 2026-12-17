@@ -338,6 +338,19 @@ describe("supervision schemas", () => {
     ).toBe(false);
   });
 
+  it("recusa parecer, encaminhamento e pendência na criação", () => {
+    for (const noteType of ["opinion", "forwarding", "pending"] as const) {
+      expect(
+        createSupervisionNoteSchema.safeParse({
+          recommendationId: "11111111-1111-4111-8111-111111111111",
+          actionPlanId: "22222222-2222-4222-8222-222222222222",
+          noteType,
+          body: "Registro antigo.",
+        }).success,
+      ).toBe(false);
+    }
+  });
+
   it("aceita resposta e decisão de supervisão", () => {
     expect(
       respondSupervisionRequestSchema.safeParse({

@@ -2,6 +2,7 @@
 
 import { AdminMonitoringFilters } from "@/features/improvement-management/monitoring/components/admin-monitoring-filters";
 import { STATUS_META, type AdminPlanView } from "@/features/improvement-management/action-plans/admin-monitoring";
+import { RECOMMENDATION_REGISTRY } from "@/shared/ui/status-registry";
 
 export type AdminPlanFiltersState = {
   search: string;
@@ -53,7 +54,10 @@ export function AdminActionPlanFilters({ value, organizations, forms, onChange }
             { value: "in_progress", label: STATUS_META.in_progress.label },
             { value: "overdue", label: "Em atraso" },
             { value: "deadline_change", label: "Solicitação de alteração de prazo" },
+            { value: "adjustment_requested", label: RECOMMENDATION_REGISTRY.adjustment_requested.label },
+            { value: "awaiting_approval", label: RECOMMENDATION_REGISTRY.awaiting_approval.label },
             { value: "completed", label: STATUS_META.completed.label },
+            { value: "execution_accepted", label: RECOMMENDATION_REGISTRY.completed.label },
             { value: "cancelled", label: STATUS_META.cancelled.label },
           ],
         },

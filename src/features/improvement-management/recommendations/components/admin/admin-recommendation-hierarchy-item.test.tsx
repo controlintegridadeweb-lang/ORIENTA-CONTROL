@@ -147,6 +147,44 @@ describe("AdminRecommendationHierarchyItem", () => {
     expect(screen.getByRole("progressbar")).toBeTruthy();
   });
 
+  it("mostra andamento zerado quando a recomendação foi devolvida para ajuste", () => {
+    render(
+      <AdminRecommendationHierarchyItem
+        item={item({
+          recommendationStatus: "adjustment_requested",
+          hasPlan: true,
+          progress: 100,
+          planId: "plan-1",
+          updatedAt: "2026-11-13T12:00:00.000Z",
+          plans: [
+            {
+              id: "plan-1",
+              actionText: "Instituir o plano estratégico",
+              startDate: "2026-03-01",
+              dueDate: "2026-06-01",
+              responsibleSector: "Planejamento",
+              responsibleUserId: null,
+              responsibleName: null,
+              progressPercentage: 100,
+              status: "completed",
+              observations: null,
+              updatedAt: "2026-11-13T12:00:00.000Z",
+              revision: 1,
+              documents: [],
+              slaLabel: "ok",
+            },
+          ],
+        })}
+        recommendationDisplayCode="1.1"
+      />,
+    );
+
+    expect(screen.getByText("Solicitação de ajuste")).toBeTruthy();
+    expect(screen.getByText("0%")).toBeTruthy();
+    expect(screen.queryByText("100%")).toBeNull();
+    expect(screen.getByRole("progressbar")).toBeTruthy();
+  });
+
   it("omite o órgão quando a lista já está agrupada por organização", () => {
     render(
       <AdminRecommendationHierarchyItem

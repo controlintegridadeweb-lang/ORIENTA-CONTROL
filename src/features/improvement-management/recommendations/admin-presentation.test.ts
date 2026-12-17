@@ -85,9 +85,22 @@ describe("summarize (admin)", () => {
     expect(s.total).toBe(7);
     expect(s.withoutPlan).toBe(1);
     expect(s.withPlan).toBe(4);
-    expect(s.inExecution).toBe(4);
-    expect(s.overdue).toBe(1);
-    expect(s.completed).toBe(1);
+    expect(s.exceptionRequested).toBe(1);
+    expect(s.dismissed).toBe(1);
+  });
+});
+
+describe("toAdminItem", () => {
+  it("zera o andamento exibido enquanto a recomendação está devolvida para ajuste", () => {
+    const item = toAdminItem(
+      makeRow({
+        recommendationStatus: "adjustment_requested",
+        plans: [makePlan({ status: "completed", progressPercentage: 100 })],
+      }),
+    );
+
+    expect(item.progress).toBe(0);
+    expect(item.recommendationStatus).toBe("adjustment_requested");
   });
 });
 

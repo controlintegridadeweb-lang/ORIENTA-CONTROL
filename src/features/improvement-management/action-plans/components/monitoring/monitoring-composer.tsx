@@ -63,8 +63,7 @@ export function MonitoringComposer({
     plan.status,
   ]);
 
-  const requestBlocked =
-    ["adjustment_request", "pending"].includes(noteType) && plan.status === "cancelled";
+  const requestBlocked = noteType === "adjustment_request" && plan.status === "cancelled";
   const typeBlocked = Boolean(approvalBlockMessage) || requestBlocked;
 
   const handleSubmit = useCallback(
@@ -99,7 +98,7 @@ export function MonitoringComposer({
   return (
     <PanelSection
       title="Acompanhamento"
-      description="Registre uma orientação, comentário, solicitação ou decisão sobre a execução desta ação."
+      description="Registre um comentário, uma solicitação de ajuste ou a decisão sobre a execução desta ação."
       size="compact"
     >
       {open ? (
@@ -126,7 +125,7 @@ export function MonitoringComposer({
           ) : null}
           {requestBlocked ? (
             <p className={formSurface.messageWarning}>
-              Não é possível abrir solicitação ou pendência em uma ação cancelada.
+              Não é possível abrir solicitação de ajuste em uma ação cancelada.
             </p>
           ) : null}
           <label className={formSurface.fieldGroup} htmlFor="monitoring-note-body">

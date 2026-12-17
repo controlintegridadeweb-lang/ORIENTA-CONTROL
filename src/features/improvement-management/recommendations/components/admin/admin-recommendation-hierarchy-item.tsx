@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useId } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ArrowRight } from "lucide-react";
+import { displayedActionProgress } from "@/features/improvement-management/action-plans/plan-progress";
 import { RespondentRecommendationProgress } from "@/features/improvement-management/recommendations/components/respondent/respondent-recommendation-progress";
 import { formatRecommendationDate } from "@/features/improvement-management/recommendations/components/respondent/respondent-recommendation-row-utils";
 import { recommendationCardType } from "@/features/improvement-management/recommendations/components/recommendation-card-typography";
@@ -72,7 +73,10 @@ export function AdminRecommendationHierarchyItem({
     item.plans.find((entry) => entry.id === item.planId) ?? item.plans[0] ?? null;
   const observations = plan?.observations?.trim() || "";
   const actionCount = item.plans.length;
-  const progress = item.progress ?? 0;
+  const progress = displayedActionProgress(
+    item.progress ?? 0,
+    item.recommendationStatus === "adjustment_requested",
+  );
   const updatedIso = item.updatedAt ?? item.recommendationCreatedAt ?? undefined;
   const lastUpdatedLabel = updatedIso ? formatRecommendationDate(updatedIso) : "";
   const showLastUpdate = Boolean(lastUpdatedLabel && lastUpdatedLabel !== "—");

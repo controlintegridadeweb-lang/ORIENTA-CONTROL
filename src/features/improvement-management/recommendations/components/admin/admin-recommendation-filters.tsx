@@ -2,7 +2,10 @@
 
 import { AdminMonitoringFilters } from "@/features/improvement-management/monitoring/components/admin-monitoring-filters";
 import { STATUS_META } from "@/features/improvement-management/recommendations/admin-presentation";
-import type { RecommendationStatus } from "@/features/improvement-management/recommendations/schemas";
+import {
+  ADMIN_RECOMMENDATION_SITUATIONS,
+  type AdminRecommendationSituation,
+} from "@/features/improvement-management/recommendations/admin-situation-filter";
 import { perguntaLabels } from "@/shared/labels/official-labels";
 
 export type AdminFiltersState = {
@@ -11,7 +14,7 @@ export type AdminFiltersState = {
   formId: string;
   cycleId: string;
   axisId: string;
-  status: "" | RecommendationStatus;
+  status: "" | AdminRecommendationSituation;
   from: string;
   to: string;
 };
@@ -69,13 +72,10 @@ export function AdminRecommendationFilters({
           label: "Situação",
           options: [
             { value: "", label: "Todos" },
-            { value: "generated", label: STATUS_META.generated.label },
-            { value: "in_action_plan", label: STATUS_META.in_action_plan.label },
-            { value: "adjustment_requested", label: STATUS_META.adjustment_requested.label },
-            { value: "exception_requested", label: STATUS_META.exception_requested.label },
-            { value: "awaiting_approval", label: STATUS_META.awaiting_approval.label },
-            { value: "completed", label: STATUS_META.completed.label },
-            { value: "dismissed", label: STATUS_META.dismissed.label },
+            ...ADMIN_RECOMMENDATION_SITUATIONS.map((status) => ({
+              value: status,
+              label: STATUS_META[status].label,
+            })),
           ],
         },
       ]}

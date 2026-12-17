@@ -114,9 +114,8 @@ describe("AdminMonitoringService", () => {
           total: 1,
           withoutPlan: 0,
           withPlan: 1,
-          inExecution: 1,
-          completed: 0,
-          overdue: 0,
+          exceptionRequested: 0,
+          dismissed: 0,
         },
       ),
       error: null,
@@ -134,6 +133,54 @@ describe("AdminMonitoringService", () => {
     expect(rpc).toHaveBeenCalledWith(
       "get_admin_recommendation_monitoring_page",
       expect.objectContaining({ p_page: 1, p_page_size: 10 }),
+    );
+  });
+
+  it("calcula exceção e dispensa quando o banco ainda devolve o resumo antigo", async () => {
+    const dismissedId = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const rows = [
+      {
+        ...baseRow(),
+        recommendation_status: "generated",
+        action_plans: [],
+      },
+      {
+        ...baseRow(),
+        recommendation_id: dismissedId,
+        recommendation_status: "dismissed",
+        action_plans: [],
+      },
+    ];
+    const oldSummary = {
+      total: 2,
+      withoutPlan: 1,
+      withPlan: 0,
+      inExecution: 0,
+      completed: 0,
+      overdue: 0,
+    };
+    const rpc = vi.fn(async () => ({
+      data: commonPayload(rows, oldSummary),
+      error: null,
+    }));
+    const service = new AdminMonitoringService({ rpc } as never);
+
+    const result = await service.listRecommendations({
+      cardFilter: "dismissed",
+      page: 1,
+      pageSize: 10,
+    });
+
+    expect(result.summary).toMatchObject({
+      total: 2,
+      withoutPlan: 1,
+      dismissed: 1,
+      exceptionRequested: 0,
+    });
+    expect(result.items.map((item) => item.recommendationId)).toEqual([dismissedId]);
+    expect(rpc).toHaveBeenCalledWith(
+      "get_admin_recommendation_monitoring_page",
+      expect.objectContaining({ p_card_filter: null, p_page_size: 100 }),
     );
   });
 
@@ -289,5 +336,74 @@ describe("AdminMonitoringService", () => {
       "get_admin_action_plan_monitoring_page",
       expect.objectContaining({ p_view: null, p_card_filter: null, p_page_size: 100 }),
     );
+  });
+
+  it("filtra execução aceita pela situação da recomendação quando o banco ainda só compara o estado da ação", async () => {
+    const acceptedPlan = "99999999-9999-4999-8999-999999999999";
+    const emptySummary = {
+      total: 0,
+      inProgress: 0,
+      completed: 0,
+      overdue: 0,
+      withoutResponsible: 0,
+      dueSoon: 0,
+      highRisk: 0,
+      lowProgress: 0,
+    };
+    const rpc = vi.fn(async (_name: string, args: { p_view: string | null }) => {
+      if (args.p_view === "execution_accepted") {
+        return { data: commonPayload([], emptySummary), error: null };
+      }
+      return {
+        data: commonPayload(
+          [
+            {
+              ...baseRow(),
+              plan_id: IDS.plan,
+              action_text: "Ação em execução",
+              due_date: "2026-08-01",
+              responsible_label: "Controle — Ana",
+              progress_percentage: 40,
+              plan_status: "doing",
+              execution_notes: null,
+              updated_at: "2026-07-10T12:00:00.000Z",
+              revision: 1,
+              action_count: 1,
+              recommendation_status: "in_action_plan",
+            },
+            {
+              ...baseRow(),
+              recommendation_id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+              plan_id: acceptedPlan,
+              action_text: "Ação aceita",
+              due_date: "2026-08-01",
+              responsible_label: "Controle — Ana",
+              progress_percentage: 100,
+              plan_status: "done",
+              execution_notes: null,
+              updated_at: "2026-07-10T12:00:00.000Z",
+              revision: 1,
+              action_count: 1,
+              recommendation_status: "completed",
+            },
+          ],
+          { ...emptySummary, total: 2, completed: 1 },
+        ),
+        error: null,
+      };
+    });
+    const service = new AdminMonitoringService({
+      rpc,
+      ...deadlineLookup([]),
+    } as never);
+
+    const result = await service.listActionPlans({
+      view: "execution_accepted",
+      page: 1,
+      pageSize: 10,
+    });
+
+    expect(result.total).toBe(1);
+    expect(result.items.map((item) => item.planId)).toEqual([acceptedPlan]);
   });
 });
