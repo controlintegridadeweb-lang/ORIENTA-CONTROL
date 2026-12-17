@@ -254,14 +254,11 @@ export const deleteActionPlanSchema = z
 export const supervisionNoteTypeSchema = z.enum([
   "comment",
   "adjustment_request",
-  "opinion",
   "approval",
-  "pending",
-  "forwarding",
 ]);
 export type SupervisionNoteType = z.infer<typeof supervisionNoteTypeSchema>;
 
-/** Tipos que o administrador ainda pode registrar. Parecer, encaminhamento e pendência permanecem só no histórico. */
+/** Tipos que o administrador pode registrar. */
 export const supervisionNoteComposerTypeSchema = z.enum([
   "comment",
   "adjustment_request",

@@ -4,8 +4,6 @@ import {
   CheckCircle2,
   Clock3,
   MessageSquare,
-  Scale,
-  Send,
   XCircle,
 } from "lucide-react";
 import type {
@@ -35,29 +33,11 @@ export const SUPERVISION_NOTE_META: Record<SupervisionNoteType, SupervisionNoteM
     icon: AlertCircle,
     badgeClass: formSurface.badge.warning,
   },
-  opinion: {
-    label: "Parecer",
-    description: "Análise ou posicionamento institucional.",
-    icon: Scale,
-    badgeClass: formSurface.badge.info,
-  },
   approval: {
     label: "Decisão / aceite",
     description: "Valida a ação concluída na revisão registrada.",
     icon: CheckCircle2,
     badgeClass: formSurface.badge.success,
-  },
-  pending: {
-    label: "Pendência",
-    description: "Bloqueio ou item aguardando providência em uma ação.",
-    icon: AlertCircle,
-    badgeClass: formSurface.badge.danger,
-  },
-  forwarding: {
-    label: "Encaminhamento",
-    description: "Direcionamento para outra instância ou responsável.",
-    icon: Send,
-    badgeClass: formSurface.badge.muted,
   },
 };
 

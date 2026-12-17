@@ -6,11 +6,16 @@ import type { ActionPlanAction, ActionPlanDocument } from "@/features/improvemen
 import { computeActionSla } from "@/features/improvement-management/action-plans/domain-model";
 import { PLAN_STATUS_LABELS } from "@/features/improvement-management/action-plans/components/shared/plan-status-badge";
 import {
+  listActionPlanAudit,
   listActionPlanProgressUpdates,
+  listRespondentActionPlanAudit,
   listRespondentActionPlanProgressUpdates,
 } from "@/features/improvement-management/action-plans/client";
-import type { ActionPlanProgressUpdate } from "@/features/improvement-management/action-plans/types";
-import { progressUpdateHistoryText } from "@/features/improvement-management/action-plans/progress-update-presentation";
+import {
+  buildActionHistory,
+  HISTORY_AUDIT_LIMIT,
+  type ActionHistoryEntry,
+} from "@/features/improvement-management/action-plans/monitoring/action-detail-history";
 import { ActionPlanDocumentFileActions } from "@/features/improvement-management/action-plans/components/action-plan-document-file-actions";
 import { formSurface } from "@/shared/layout/form-surface";
 import { formatLocalDate } from "@/shared/datetime/business-date";
@@ -137,7 +142,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
 export function ActionPlanProgressUpdatesList({
   items,
 }: {
-  items: ActionPlanProgressUpdate[];
+  items: ActionHistoryEntry[];
 }) {
   if (items.length === 0) {
     return (
@@ -148,23 +153,26 @@ export function ActionPlanProgressUpdatesList({
   }
 
   return (
-    <InstitutionalTable tone="history" columns={["Data", "Situação", "Atualização"]}>
+    <InstitutionalTable tone="history" columns={["Data", "Situação", "Progresso", "Atualização"]}>
       {items.map((item) => (
         <tr key={item.id} className={overviewNestedTable.bodyRow}>
           <td className={overviewNestedTable.bodyCell}>
-            <time className="tabular-nums" dateTime={item.createdAt}>
-              {formatPlatformDate(item.createdAt, CIVIL_DATE_FORMAT)}
+            <time className="tabular-nums" dateTime={item.occurredAt}>
+              {formatPlatformDate(item.occurredAt, CIVIL_DATE_FORMAT)}
             </time>
           </td>
           <td className={overviewNestedTable.bodyCell}>
-            {PLAN_STATUS_LABELS[item.newStatus]}
+            {item.situation}
+          </td>
+          <td className={`${overviewNestedTable.bodyCell} tabular-nums`}>
+            {item.progress}
           </td>
           <td className={leftCellClass}>
             <p className="whitespace-pre-wrap leading-relaxed">
-              {progressUpdateHistoryText(item)}
+              {item.update}
             </p>
-            {item.createdByName.trim() ? (
-              <p className="mt-1 text-xs text-slate-500">{item.createdByName}</p>
+            {item.authorName.trim() ? (
+              <p className="mt-1 text-xs text-slate-500">{item.authorName}</p>
             ) : null}
           </td>
         </tr>
@@ -180,7 +188,7 @@ function ActionPlanProgressUpdatesSection({
   planId: string;
   role: "respondent" | "admin";
 }) {
-  const [items, setItems] = useState<ActionPlanProgressUpdate[]>([]);
+  const [items, setItems] = useState<ActionHistoryEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -199,9 +207,24 @@ function ActionPlanProgressUpdatesSection({
       role === "admin"
         ? listActionPlanProgressUpdates
         : listRespondentActionPlanProgressUpdates;
-    void load(planId)
-      .then((next) => {
-        if (!cancelled) setItems(next);
+    const loadAudit = role === "admin" ? listActionPlanAudit : listRespondentActionPlanAudit;
+    void Promise.all([
+      load(planId),
+      loadAudit(planId, { limit: HISTORY_AUDIT_LIMIT, offset: 0 }).catch(() => ({
+        items: [],
+      })),
+    ])
+      .then(([next, auditPage]) => {
+        if (!cancelled) {
+          setItems(
+            buildActionHistory({
+              progressUpdates: next,
+              detailAuditEntries: auditPage.items,
+              notes: [],
+              deadlineRequests: [],
+            }),
+          );
+        }
       })
       .catch((caught: unknown) => {
         if (!cancelled) {
@@ -227,7 +250,9 @@ function ActionPlanProgressUpdatesSection({
           onRetry={() => setRetry((current) => current + 1)}
         />
       ) : null}
-      {!loading && !error ? <ActionPlanProgressUpdatesList items={items} /> : null}
+      {!loading && !error ? (
+        <ActionPlanProgressUpdatesList items={items} />
+      ) : null}
     </div>
   );
 }

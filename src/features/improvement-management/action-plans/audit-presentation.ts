@@ -147,6 +147,7 @@ export function parseActionPlanAuditEntry(entry: ActionPlanAuditEntry): ParsedAc
     return {
       id: entry.id,
       label: "Descrição atualizada",
+      description: newText,
       date: entry.createdAt,
       icon: FileEdit,
       tone: "muted",

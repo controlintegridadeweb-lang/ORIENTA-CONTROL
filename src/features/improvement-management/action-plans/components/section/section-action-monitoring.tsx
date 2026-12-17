@@ -57,6 +57,7 @@ export function SectionActionMonitoring({ role, section }: Props) {
         onSelectAction={selectAction}
         detailsHref={null}
         adjustmentRequestedActionIds={adjustmentRequestedActionIds}
+        progressHeldAtZero={data.progressHeldAtZero}
       />
 
       {data.operationalError ? (

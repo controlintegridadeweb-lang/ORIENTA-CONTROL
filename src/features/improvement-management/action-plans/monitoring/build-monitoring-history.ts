@@ -10,7 +10,7 @@ export type PendingMonitoringItem =
 export function isPendingSupervisionNote(note: SupervisionNoteEntry): boolean {
   return (
     ["open", "acknowledged"].includes(note.lifecycleStatus)
-    && ["adjustment_request", "pending"].includes(note.noteType)
+    && note.noteType === "adjustment_request"
   );
 }
 

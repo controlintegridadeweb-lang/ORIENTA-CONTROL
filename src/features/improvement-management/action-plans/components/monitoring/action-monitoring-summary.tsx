@@ -43,6 +43,8 @@ type Props = {
   showDeadlineChangeTag?: boolean;
   /** Ações concluídas cuja recomendação foi devolvida para ajuste. */
   adjustmentRequestedActionIds?: ReadonlySet<string>;
+  /** O ajuste foi encerrado para um novo pedido e o percentual ainda não foi regravado. */
+  progressHeldAtZero?: boolean;
 };
 
 export function ActionMonitoringSummary({
@@ -52,6 +54,7 @@ export function ActionMonitoringSummary({
   detailsHref,
   showDeadlineChangeTag = false,
   adjustmentRequestedActionIds,
+  progressHeldAtZero = false,
 }: Props) {
   return (
     <PanelSection title="Ação monitorada" size="compact">
@@ -87,7 +90,8 @@ export function ActionMonitoringSummary({
                         <span>
                           {completionPendingAdjustment(
                             selectedPlan.status,
-                            adjustmentRequestedActionIds?.has(selectedPlan.id) === true,
+                            adjustmentRequestedActionIds?.has(selectedPlan.id) === true ||
+                              progressHeldAtZero,
                           )
                             ? COMPLETION_PENDING_ADJUSTMENT_LABEL
                             : PLAN_STATUS_LABELS[selectedPlan.status]}
@@ -101,7 +105,7 @@ export function ActionMonitoringSummary({
                   <Field
                     label="Progresso"
                     value={
-                      adjustmentRequestedActionIds?.has(selectedPlan.id) &&
+                      (adjustmentRequestedActionIds?.has(selectedPlan.id) || progressHeldAtZero) &&
                       selectedPlan.status !== "cancelled" ? (
                         <span>
                           0%

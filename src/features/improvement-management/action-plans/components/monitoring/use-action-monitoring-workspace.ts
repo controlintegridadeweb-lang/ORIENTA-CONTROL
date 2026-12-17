@@ -26,9 +26,13 @@ import type {
 import type { AuditFeedItem } from "@/features/improvement-management/recommendations/components/hub/action-plan-audit-feed";
 import {
   buildPendingDecisions,
-  isMonitoringDecisionNote,
   isPendingSupervisionNote,
 } from "@/features/improvement-management/action-plans/monitoring/build-monitoring-history";
+import {
+  buildActionHistory,
+  HISTORY_AUDIT_LIMIT,
+  progressDisplayHeldAtZero,
+} from "@/features/improvement-management/action-plans/monitoring/action-detail-history";
 
 const SUPERVISION_PAGE_SIZE = 100;
 const DEADLINE_LIMIT = 50;
@@ -47,7 +51,7 @@ type NotesLoader = (
   page: SupervisionHistoryPageInput,
 ) => Promise<{ items: SupervisionNoteEntry[]; hasMore: boolean }>;
 
-async function loadPendingSupervisionNotes(
+async function loadActionSupervisionNotes(
   loader: NotesLoader,
   recommendationId: string,
   actionPlanId: string,
@@ -57,14 +61,35 @@ async function loadPendingSupervisionNotes(
   while (true) {
     const page = await loader(recommendationId, {
       actionPlanId,
-      lifecycleStatuses: ["open", "acknowledged", "effective"],
       limit: SUPERVISION_PAGE_SIZE,
       offset,
     });
-    items.push(...page.items.filter(isMonitoringDecisionNote));
+    items.push(...page.items);
     if (!page.hasMore || page.items.length === 0) return items;
     offset += page.items.length;
   }
+}
+
+function withCreatedNote(
+  notes: SupervisionNoteEntry[],
+  created: SupervisionNoteEntry,
+): SupervisionNoteEntry[] {
+  const supersedesApproval =
+    created.noteType === "approval" || created.noteType === "adjustment_request";
+  const next = notes
+    .filter((note) => note.id !== created.id)
+    .map((note) => {
+      if (
+        supersedesApproval
+        && note.actionPlanId === created.actionPlanId
+        && note.noteType === "approval"
+        && note.lifecycleStatus === "effective"
+      ) {
+        return { ...note, lifecycleStatus: "superseded" };
+      }
+      return note;
+    });
+  return [created, ...next];
 }
 
 function openRequestActionIdsFromNotes(notes: SupervisionNoteEntry[]): Set<string> {
@@ -92,6 +117,7 @@ export function useActionMonitoringWorkspace({
     deadlineLoading: false,
     deadlineRetry: 0,
     progressUpdates: [] as ActionPlanProgressUpdate[],
+    detailAuditEntries: [] as ActionPlanAuditEntry[],
     progressError: null as string | null,
     progressLoading: false,
     documents: [] as ActionPlanDocument[],
@@ -131,7 +157,7 @@ export function useActionMonitoringWorkspace({
     const notesLoader =
       role === "admin" ? listSupervisionNotes : listRespondentSupervisionNotes;
 
-    void loadPendingSupervisionNotes(
+    void loadActionSupervisionNotes(
       notesLoader,
       recommendationId,
       selectedActionId,
@@ -167,6 +193,7 @@ export function useActionMonitoringWorkspace({
         deadlineError: null,
         deadlineLoading: false,
         progressUpdates: [],
+        detailAuditEntries: [],
         progressError: null,
         progressLoading: false,
         documents: [],
@@ -194,17 +221,22 @@ export function useActionMonitoringWorkspace({
         : listRespondentActionPlanProgressUpdates;
     const documentLoader =
       role === "admin" ? listActionPlanDocuments : listRespondentActionPlanDocuments;
+    const auditLoader = role === "admin" ? listActionPlanAudit : listRespondentActionPlanAudit;
 
     void Promise.all([
       deadlineLoader({ planId: selectedActionId, limit: DEADLINE_LIMIT, offset: 0 }),
       progressLoader(selectedActionId),
       documentLoader(selectedActionId),
+      auditLoader(selectedActionId, { limit: HISTORY_AUDIT_LIMIT, offset: 0 }).catch(
+        () => ({ items: [] as ActionPlanAuditEntry[] }),
+      ),
     ])
-      .then(([deadlinePage, progressItems, documentItems]) => {
+      .then(([deadlinePage, progressItems, documentItems, auditPage]) => {
         if (cancelled) return;
         patchState({
           deadlineRequests: deadlinePage.items,
           progressUpdates: progressItems,
+          detailAuditEntries: auditPage.items,
           documents: documentItems,
         });
       })
@@ -289,6 +321,26 @@ export function useActionMonitoringWorkspace({
     [actionNotes, state.deadlineRequests],
   );
 
+  const progressHeldAtZero = useMemo(
+    () =>
+      progressDisplayHeldAtZero({
+        notes: actionNotes,
+        progressUpdates: state.progressUpdates,
+      }),
+    [actionNotes, state.progressUpdates],
+  );
+
+  const historyItems = useMemo(
+    () =>
+      buildActionHistory({
+        progressUpdates: state.progressUpdates,
+        detailAuditEntries: state.detailAuditEntries,
+        notes: actionNotes,
+        deadlineRequests: state.deadlineRequests,
+      }),
+    [state.progressUpdates, state.detailAuditEntries, actionNotes, state.deadlineRequests],
+  );
+
   const auditFeedItems = useMemo<AuditFeedItem[]>(
     () =>
       state.auditEntries.map((entry) => ({
@@ -317,7 +369,8 @@ export function useActionMonitoringWorkspace({
     supervisionLoading: state.notesLoading,
     supervisionError: state.notesError,
     pendingItems,
-    progressUpdates: state.progressUpdates,
+    progressHeldAtZero,
+    progressUpdates: historyItems,
     documents: state.documents,
     documentsLoading: state.documentsLoading,
     operationalLoading,
@@ -341,12 +394,10 @@ export function useActionMonitoringWorkspace({
       })),
     replaceNote: (updated: SupervisionNoteEntry) => {
       patchState((current) => {
-        const notes = isMonitoringDecisionNote(updated)
+        const exists = current.notes.some((note) => note.id === updated.id);
+        const notes = exists
           ? current.notes.map((note) => (note.id === updated.id ? updated : note))
-          : current.notes.filter((note) => note.id !== updated.id);
-        if (isMonitoringDecisionNote(updated) && !notes.some((note) => note.id === updated.id)) {
-          notes.unshift(updated);
-        }
+          : [updated, ...current.notes];
         return {
           notes,
           openRequestActionIds: openRequestActionIdsFromNotes(notes),
@@ -354,9 +405,8 @@ export function useActionMonitoringWorkspace({
       });
     },
     prependNote: (created: SupervisionNoteEntry) => {
-      if (!isMonitoringDecisionNote(created)) return;
       patchState((current) => {
-        const notes = [created, ...current.notes.filter((note) => note.id !== created.id)];
+        const notes = withCreatedNote(current.notes, created);
         return {
           notes,
           openRequestActionIds: openRequestActionIdsFromNotes(notes),
@@ -374,7 +424,7 @@ export function useActionMonitoringWorkspace({
       if (!recommendationId || !selectedActionId) return;
       const notesLoader =
         role === "admin" ? listSupervisionNotes : listRespondentSupervisionNotes;
-      const notes = await loadPendingSupervisionNotes(
+      const notes = await loadActionSupervisionNotes(
         notesLoader,
         recommendationId,
         selectedActionId,

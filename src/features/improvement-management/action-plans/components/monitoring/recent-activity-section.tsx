@@ -1,12 +1,12 @@
 "use client";
 
 import { ActionPlanProgressUpdatesList } from "@/features/improvement-management/action-plans/components/execution/view-action-details-panel";
-import type { ActionPlanProgressUpdate } from "@/features/improvement-management/action-plans/types";
+import type { ActionHistoryEntry } from "@/features/improvement-management/action-plans/monitoring/action-detail-history";
 import { PanelSection } from "@/shared/ui/components/panel-section";
 import { typography } from "@/shared/layout/design-system";
 
 type Props = {
-  items: ActionPlanProgressUpdate[];
+  items: ActionHistoryEntry[];
   loading: boolean;
 };
 

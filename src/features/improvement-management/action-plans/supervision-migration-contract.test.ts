@@ -28,11 +28,13 @@ describe("contrato canônico da supervisão do plano de integridade e compliance
     expect(functions).toContain("functionpublic.cycle_action_plan_supervision_blockers");
   });
 
-  it("recusa criar parecer, encaminhamento e pendência e preserva pendência antiga no bloqueio do aceite", () => {
-    const retired = compactSql(read("20261217110000_retire_redundant_supervision_note_types.sql"));
-    expect(retired).toContain("supervision_note_type_retired");
-    expect(retired).toContain("new.note_typein('opinion','forwarding','pending')");
-    expect(retired).toContain("pending_note.note_typein('adjustment_request','pending')");
+  it("reclassifica parecer, encaminhamento e pendência e deixa só os tipos atuais", () => {
+    const dropped = compactSql(read("20261217130000_drop_retired_supervision_note_types.sql"));
+    expect(dropped).toContain("setnote_type='adjustment_request'wherenote_type='pending'");
+    expect(dropped).toContain("setnote_type='comment'wherenote_typein('opinion','forwarding')");
+    expect(dropped).toContain("note_typein('comment','adjustment_request','approval')");
+    expect(dropped).not.toContain("note_typein('adjustment_request','pending')");
+    expect(dropped).not.toContain("note_typein('comment','opinion','forwarding')");
   });
 
   it("mantém a comprovação da execução opcional no aceite, no encerramento e na situação da recomendação", () => {

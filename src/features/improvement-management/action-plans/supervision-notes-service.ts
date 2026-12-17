@@ -95,6 +95,13 @@ function actionLabelFromSnapshot(snapshot: Record<string, unknown>): string | nu
   return text.length > 100 ? `${text.slice(0, 100)}…` : text;
 }
 
+/** Espelha a reclassificação da migração enquanto o banco ainda guarda o tipo antigo. */
+function currentNoteType(noteType: string): string {
+  if (noteType === "pending") return "adjustment_request";
+  if (noteType === "opinion" || noteType === "forwarding") return "comment";
+  return noteType;
+}
+
 function toEntry(row: NoteRow, nameById: Map<string, string>): SupervisionNoteEntry {
   const authorId = String(row.author_id);
   const snapshot = snapshotObject(row.action_snapshot);
@@ -105,7 +112,7 @@ function toEntry(row: NoteRow, nameById: Map<string, string>): SupervisionNoteEn
     actionRevision: row.action_revision == null ? null : Number(row.action_revision),
     actionSnapshot: snapshot,
     actionLabel: actionLabelFromSnapshot(snapshot),
-    noteType: String(row.note_type),
+    noteType: currentNoteType(String(row.note_type)),
     lifecycleStatus: String(row.lifecycle_status),
     body: String(row.body),
     responseBody: row.response_body ? String(row.response_body) : null,

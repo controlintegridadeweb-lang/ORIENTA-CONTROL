@@ -105,6 +105,7 @@ function RecommendationActionMonitoring({ role }: Props) {
         onSelectAction={selectAction}
         detailsHref={detailsHref}
         showDeadlineChangeTag={role === "admin"}
+        progressHeldAtZero={data.progressHeldAtZero}
       />
 
       {data.operationalError ? (

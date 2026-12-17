@@ -4,6 +4,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ActionPlanAction, ActionPlanDocument } from "@/features/improvement-management/action-plans/domain-model";
 import type { ActionPlanProgressUpdate } from "@/features/improvement-management/action-plans/types";
+import { progressUpdateToHistoryEntry } from "@/features/improvement-management/action-plans/monitoring/action-detail-history";
 import {
   ActionPlanProgressUpdatesList,
   evidenceCountLabel,
@@ -13,6 +14,8 @@ import {
 vi.mock("@/features/improvement-management/action-plans/client", () => ({
   listActionPlanProgressUpdates: vi.fn(async () => []),
   listRespondentActionPlanProgressUpdates: vi.fn(async () => []),
+  listActionPlanAudit: vi.fn(async () => ({ items: [], total: 0, hasMore: false })),
+  listRespondentActionPlanAudit: vi.fn(async () => ({ items: [], total: 0, hasMore: false })),
 }));
 
 afterEach(() => {
@@ -186,7 +189,7 @@ describe("ActionPlanProgressUpdatesList", () => {
       createdByName: "Flávio Henrique dos Santos Lima",
     };
 
-    render(<ActionPlanProgressUpdatesList items={[item]} />);
+    render(<ActionPlanProgressUpdatesList items={[progressUpdateToHistoryEntry(item)]} />);
 
     expect(screen.getByRole("columnheader", { name: "Data" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Situação" })).toBeTruthy();
@@ -211,7 +214,9 @@ describe("ActionPlanProgressUpdatesList", () => {
       createdByName: "Alice",
     };
 
-    const { rerender } = render(<ActionPlanProgressUpdatesList items={[item]} />);
+    const { rerender } = render(
+      <ActionPlanProgressUpdatesList items={[progressUpdateToHistoryEntry(item)]} />,
+    );
     expect(screen.getByText("Progresso atualizado para 9%")).toBeTruthy();
 
     rerender(<ActionPlanProgressUpdatesList items={[]} />);

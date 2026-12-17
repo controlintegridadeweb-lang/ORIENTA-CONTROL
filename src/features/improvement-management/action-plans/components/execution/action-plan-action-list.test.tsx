@@ -28,6 +28,8 @@ vi.mock("@/features/improvement-management/recommendations/components/hub/action
 vi.mock("@/features/improvement-management/action-plans/client", () => ({
   listActionPlanProgressUpdates: vi.fn(async () => []),
   listRespondentActionPlanProgressUpdates: vi.fn(async () => []),
+  listActionPlanAudit: vi.fn(async () => ({ items: [], total: 0, hasMore: false })),
+  listRespondentActionPlanAudit: vi.fn(async () => ({ items: [], total: 0, hasMore: false })),
 }));
 
 function plan(over: Partial<ActionPlanAction> = {}): ActionPlanAction {

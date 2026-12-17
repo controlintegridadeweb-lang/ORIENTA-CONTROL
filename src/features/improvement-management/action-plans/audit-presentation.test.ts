@@ -58,4 +58,15 @@ describe("parseActionPlanAuditEntry", () => {
     );
     expect(updated.label).toBe("Ação concluída");
   });
+
+  it("mostra o texto novo quando só a descrição da ação muda", () => {
+    const event = parseActionPlanAuditEntry(
+      makeEntry({
+        oldValue: { action_text: "Texto anterior." },
+        newValue: { action_text: "Texto atualizado da ação." },
+      }),
+    );
+    expect(event.label).toBe("Descrição atualizada");
+    expect(event.description).toBe("Texto atualizado da ação.");
+  });
 });

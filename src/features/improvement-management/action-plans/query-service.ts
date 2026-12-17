@@ -431,9 +431,27 @@ export class ActionPlansQueryService {
       oldValue: row.before_json,
       newValue: row.after_json,
     }));
+    const actorIds = [...new Set(items.flatMap((item) => (item.actorId ? [item.actorId] : [])))];
+    const nameByUserId = new Map<string, string>();
+    if (actorIds.length > 0) {
+      const { data: profiles, error: profilesError } = await this.supabase
+        .from("profiles")
+        .select("user_id, full_name")
+        .in("user_id", actorIds);
+      if (profilesError) throw profilesError;
+      for (const profile of profiles ?? []) {
+        const userId = String(profile.user_id ?? "");
+        if (!userId) continue;
+        const fullName = String(profile.full_name ?? "").trim();
+        nameByUserId.set(userId, fullName || "Responsável não informado");
+      }
+    }
     const total = count ?? 0;
     return {
-      items,
+      items: items.map((item) => ({
+        ...item,
+        actorName: item.actorId ? (nameByUserId.get(item.actorId) ?? null) : null,
+      })),
       total,
       limit: pagination.limit,
       offset: pagination.offset,

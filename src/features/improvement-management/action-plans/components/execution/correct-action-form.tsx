@@ -91,7 +91,7 @@ export function CorrectActionForm({
     guidance.notes.some(
       (note) =>
         note.lifecycleStatus === "open" &&
-        (note.noteType === "adjustment_request" || note.noteType === "pending"),
+        note.noteType === "adjustment_request",
     );
 
   function applyProgress(next: number) {
@@ -126,7 +126,7 @@ export function CorrectActionForm({
       .filter(
         (note) =>
           note.lifecycleStatus === "open" &&
-          (note.noteType === "adjustment_request" || note.noteType === "pending"),
+          note.noteType === "adjustment_request",
       )
       .map((note) => note.id);
     if (guidance.state !== "ready" || supervisionNoteIds.length === 0) {

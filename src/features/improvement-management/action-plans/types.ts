@@ -91,6 +91,7 @@ export type ActionPlanAuditEntry = {
   eventType: string;
   createdAt: string;
   actorId: string | null;
+  actorName?: string | null;
   oldValue: unknown;
   newValue: unknown;
 };

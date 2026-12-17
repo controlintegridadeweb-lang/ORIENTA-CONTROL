@@ -7,6 +7,7 @@ import { ActionMonitoringSummary } from "./action-monitoring-summary";
 import { PendingDecisionsSection } from "./pending-decisions-section";
 import { MonitoringComposer } from "./monitoring-composer";
 import { RecentActivitySection } from "./recent-activity-section";
+import { progressUpdateToHistoryEntry } from "@/features/improvement-management/action-plans/monitoring/action-detail-history";
 import { AuditHistorySection } from "./audit-history-section";
 import { ExecutionProofsSection } from "./execution-proofs-section";
 import { listRespondentActionPlanDocuments } from "@/features/improvement-management/action-plans/client";
@@ -355,7 +356,7 @@ describe("RecentActivitySection", () => {
     render(
       <RecentActivitySection
         items={[
-          {
+          progressUpdateToHistoryEntry({
             id: "pg-1",
             previousPercentage: 7,
             newPercentage: 9,
@@ -364,8 +365,8 @@ describe("RecentActivitySection", () => {
             description: null,
             createdAt: "2026-08-11T12:00:00Z",
             createdByName: "Flávio Henrique dos Santos Lima",
-          },
-          {
+          }),
+          progressUpdateToHistoryEntry({
             id: "pg-2",
             previousPercentage: 13,
             newPercentage: 15,
@@ -374,7 +375,7 @@ describe("RecentActivitySection", () => {
             description: "adasd",
             createdAt: "2026-08-13T15:48:00Z",
             createdByName: "Flávio Henrique dos Santos Lima",
-          },
+          }),
         ]}
         loading={false}
       />,
@@ -382,7 +383,9 @@ describe("RecentActivitySection", () => {
     expect(screen.getByRole("heading", { name: "Histórico da ação" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Data" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Situação" })).toBeTruthy();
+    expect(screen.getByRole("columnheader", { name: "Progresso" })).toBeTruthy();
     expect(screen.getByRole("columnheader", { name: "Atualização" })).toBeTruthy();
+    expect(screen.getByText("7% → 9%")).toBeTruthy();
     expect(screen.getByText("adasd")).toBeTruthy();
     expect(screen.getByText("Progresso atualizado para 9%")).toBeTruthy();
     expect(screen.getAllByText("Em andamento").length).toBeGreaterThan(0);

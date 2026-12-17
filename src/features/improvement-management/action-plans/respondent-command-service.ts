@@ -273,7 +273,7 @@ export class RespondentActionPlanCommandService {
       .from("action_plan_supervision_notes")
       .select("id")
       .eq("recommendation_id", recommendationId)
-      .in("note_type", ["adjustment_request", "pending"])
+      .eq("note_type", "adjustment_request")
       .in("lifecycle_status", ["open", "acknowledged"])
       .limit(1);
 

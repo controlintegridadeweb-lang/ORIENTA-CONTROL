@@ -182,11 +182,11 @@ function SupervisionPendingCard({
   const canDecide =
     role === "admin"
     && note.lifecycleStatus === "acknowledged"
-    && ["adjustment_request", "pending"].includes(note.noteType);
+    && note.noteType === "adjustment_request";
   const canRespond =
     role === "respondent"
     && note.lifecycleStatus === "open"
-    && ["adjustment_request", "pending"].includes(note.noteType);
+    && note.noteType === "adjustment_request";
 
   async function decide(decision: "resolved" | "cancelled") {
     const title =

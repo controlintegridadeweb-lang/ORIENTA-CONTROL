@@ -93,7 +93,13 @@ const responsibleMemberSchema: ZodType<ActionPlanResponsibleMember> = z.object({
   userId: z.string(), name: z.string(), email: z.string().nullable(),
 });
 const actionPlanAuditSchema: ZodType<ActionPlanAuditEntry> = z.object({
-  id: z.string(), eventType: z.string(), createdAt: z.string(), actorId: z.string().nullable(), oldValue: z.unknown(), newValue: z.unknown(),
+  id: z.string(),
+  eventType: z.string(),
+  createdAt: z.string(),
+  actorId: z.string().nullable(),
+  actorName: z.string().nullable().optional(),
+  oldValue: z.unknown(),
+  newValue: z.unknown(),
 });
 const recommendationActionPlanAuditSchema: ZodType<RecommendationActionPlanAuditEntry> = actionPlanAuditSchema.and(z.object({
   actionPlanId: z.string(), actionLabel: z.string(),
