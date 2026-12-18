@@ -326,6 +326,7 @@ describe("SectionWorkspaceMonitoring", () => {
     expect(screen.queryByLabelText("Ação monitorada")).toBeNull();
     expect(screen.getByRole("button", { name: "Registrar acompanhamento" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Acompanhar esta ação" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ver ação" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Pendências e decisões" })).toBeTruthy();
     expect(screen.queryByText("Ação de outra seção")).toBeNull();
     expect(screen.getAllByText("UCI").length).toBeGreaterThan(0);

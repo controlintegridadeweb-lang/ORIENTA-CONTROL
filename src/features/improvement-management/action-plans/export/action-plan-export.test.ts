@@ -282,6 +282,24 @@ describe("getActionPlanExportData", () => {
     expect(data.rows[1]?.progressPercent).toBe(100);
     expect(data.rows[1]?.progress).toBe(1);
     expect(data.rows[1]?.actionStatus).toBe("Concluída");
+
+    const awaiting = getActionPlanExportData([
+      makeSource({
+        recommendationId: "rec-awaiting",
+        recommendationStatus: "awaiting_approval",
+        questionOrder: 4,
+        plans: [
+          makeAction({
+            id: "awaiting",
+            progressPercentage: 100,
+            status: "completed",
+          }),
+        ],
+      }),
+    ]);
+    expect(awaiting.rows[0]?.progressPercent).toBe(0);
+    expect(awaiting.rows[0]?.progress).toBe(0);
+    expect(awaiting.rows[0]?.actionStatus).toBe("Aguardando aceite");
     expect(data.rows[2]?.actionStatus).toBe("Cancelado");
 
     const grouped = data.document.contexts[0]?.axes[0]?.sections[0]?.recommendations ?? [];

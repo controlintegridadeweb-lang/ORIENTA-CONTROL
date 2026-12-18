@@ -406,4 +406,83 @@ describe("AdminMonitoringService", () => {
     expect(result.total).toBe(1);
     expect(result.items.map((item) => item.planId)).toEqual([acceptedPlan]);
   });
+
+  it("deixa a ação cancelada fora de aguardando aceite e, na seção, devolve a irmã", async () => {
+    const cancelledPlan = "99999999-9999-4999-8999-999999999999";
+    const siblingPlan = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
+    const emptySummary = {
+      total: 0,
+      inProgress: 0,
+      completed: 0,
+      overdue: 0,
+      withoutResponsible: 0,
+      dueSoon: 0,
+      highRisk: 0,
+      lowProgress: 0,
+    };
+    const waiting = {
+      ...baseRow(),
+      plan_id: IDS.plan,
+      action_text: "Ação concluída sem aceite",
+      due_date: "2026-08-01",
+      responsible_label: "Controle — Ana",
+      progress_percentage: 100,
+      plan_status: "done",
+      execution_notes: null,
+      updated_at: "2026-07-10T12:00:00.000Z",
+      revision: 1,
+      action_count: 1,
+      recommendation_status: "awaiting_approval",
+    };
+    const cancelled = {
+      ...waiting,
+      plan_id: cancelledPlan,
+      action_text: "Ação cancelada",
+      plan_status: "cancelled",
+      progress_percentage: 0,
+    };
+    const sibling = {
+      ...baseRow(),
+      recommendation_id: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+      plan_id: siblingPlan,
+      action_text: "Outra ação da seção",
+      due_date: "2026-08-01",
+      responsible_label: "Controle — Ana",
+      progress_percentage: 20,
+      plan_status: "doing",
+      execution_notes: null,
+      updated_at: "2026-07-10T12:00:00.000Z",
+      revision: 1,
+      action_count: 1,
+      recommendation_status: "in_action_plan",
+    };
+    const rpc = vi.fn(async (_name: string, args: { p_view: string | null }) => {
+      if (args.p_view === "awaiting_approval") {
+        return { data: commonPayload([], emptySummary), error: null };
+      }
+      return {
+        data: commonPayload([waiting, cancelled, sibling], { ...emptySummary, total: 3 }),
+        error: null,
+      };
+    });
+    const service = new AdminMonitoringService({ rpc, ...deadlineLookup([]) } as never);
+
+    const listed = await service.listActionPlans({
+      view: "awaiting_approval",
+      layout: "list",
+      page: 1,
+      pageSize: 10,
+    });
+    const section = await service.listActionPlans({
+      view: "awaiting_approval",
+      layout: "section",
+      page: 1,
+      pageSize: 10,
+    });
+
+    expect(listed.items.map((item) => item.planId)).toEqual([IDS.plan]);
+    expect(section.items.map((item) => item.planId).sort()).toEqual(
+      [IDS.plan, cancelledPlan, siblingPlan].sort(),
+    );
+  });
 });

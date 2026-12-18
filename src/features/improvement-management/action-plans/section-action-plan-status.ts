@@ -70,6 +70,20 @@ export function sectionPlanStatusFromSection(section: {
 export function sectionPlanStatusFromMetrics(metrics: SectionActionPlanMetrics): SectionPlanStatus {
   if (metrics.activeActions === 0) return "empty";
   if (metrics.overdueActions > 0) return "attention";
-  if (metrics.inProgressActions > 0 || metrics.completedActions > 0) return "in_progress";
+  if (
+    metrics.awaitingAcceptanceActions > 0 &&
+    metrics.inProgressActions === 0 &&
+    metrics.notStartedActions === 0 &&
+    metrics.completedActions === 0
+  ) {
+    return "awaiting_acceptance";
+  }
+  if (
+    metrics.inProgressActions > 0 ||
+    metrics.completedActions > 0 ||
+    metrics.awaitingAcceptanceActions > 0
+  ) {
+    return "in_progress";
+  }
   return "not_started";
 }

@@ -31,6 +31,30 @@ describe("ajuste atendido sem gravação nova", () => {
     expect(decision).toContain("'adjustment_request'");
   });
 
+  it("só trata como gravação nova o percentual que mudou", () => {
+    const later = readFileSync(
+      join(
+        process.cwd(),
+        "supabase/migrations/20261218170000_attended_adjustment_ignores_unchanged_progress.sql",
+      ),
+      "utf8",
+    );
+    const decision = later.slice(
+      later.indexOf("create or replace function public.decide_action_plan_supervision_request"),
+      later.indexOf("comment on function public.decide_action_plan_supervision_request"),
+    );
+    const changedAt = decision.indexOf(
+      "progress.new_percentage is distinct from progress.previous_percentage",
+    );
+    const closeAt = decision.indexOf("set lifecycle_status = p_decision");
+
+    expect(changedAt).toBeGreaterThan(0);
+    expect(closeAt).toBeGreaterThan(changedAt);
+    expect(later).toContain(
+      "progress.new_percentage is distinct from progress.previous_percentage",
+    );
+  });
+
   it("corrige o histórico já encerrado sem disparar aviso de atualização da organização", () => {
     const repair = migration.slice(
       migration.indexOf("alter table public.action_plans disable trigger"),

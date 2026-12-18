@@ -209,23 +209,25 @@ function ActionExecution({
             ) : null}
           </dl>
         ) : null}
-        <div className="flex w-full flex-wrap justify-end gap-2">
-          <SectionActionControls
-            role={role}
-            action={action}
-            recommendationId={recommendationId}
-            actionLabel={actionLabel}
-            adjustmentRequested={awaitingAdjustment}
-            awaitingAcceptance={awaitingAcceptance}
-            waitingSupervision={returnedForAdjustment && provisionInformed === true}
-            correctionGuidance={
-              adjustmentReturn
-                ? { state: adjustmentReturn.state, notes: adjustmentReturn.notes }
-                : null
-            }
-            onCorrectionOpenChange={setCorrectionOpen}
-          />
-        </div>
+        {role === "respondent" ? (
+          <div className="flex w-full flex-wrap justify-end gap-2">
+            <SectionActionControls
+              role={role}
+              action={action}
+              recommendationId={recommendationId}
+              actionLabel={actionLabel}
+              adjustmentRequested={awaitingAdjustment}
+              awaitingAcceptance={awaitingAcceptance}
+              waitingSupervision={returnedForAdjustment && provisionInformed === true}
+              correctionGuidance={
+                adjustmentReturn
+                  ? { state: adjustmentReturn.state, notes: adjustmentReturn.notes }
+                  : null
+              }
+              onCorrectionOpenChange={setCorrectionOpen}
+            />
+          </div>
+        ) : null}
         {followUp ? <div className="space-y-4 border-t border-slate-100 pt-4">{followUp}</div> : null}
       </div>
     </section>

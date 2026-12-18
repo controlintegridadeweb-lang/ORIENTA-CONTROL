@@ -8,6 +8,10 @@ import {
 import type { ActionPlanListItem } from "./types";
 import type { ActionPlanAction } from "./domain-model";
 import type { PlanStatus } from "./schemas";
+import {
+  completionAwaitsAcceptance,
+  displayedActionProgress,
+} from "./plan-progress";
 import type { RecommendationStatus } from "@/shared/domain/recommendation-status";
 import { structuralAxisOrderIndex } from "@/shared/domain/axis";
 import { formSurface } from "@/shared/layout/form-surface";
@@ -288,13 +292,13 @@ export function groupByOrganization(items: AdminPlanItem[]): OrganizationSummary
       executionPct: 0,
     };
     for (const r of rows) {
-      progressSum += r.progress;
+      progressSum += displayedPlanProgress(r);
       if (countsAsInProgressCard(r)) {
         counters.inProgress += 1;
       }
       if (!r.hasPlan) counters.withoutPlan += 1;
       if (r.isOverdue) counters.overdue += 1;
-      if (r.planStatus === "completed") {
+      if (countsAsCompletedCard(r)) {
         counters.completed += 1;
       }
       if (r.risk === "high") counters.highRisk += 1;
@@ -337,7 +341,7 @@ export function summarize(items: readonly AdminPlanItem[]): AdminPlanSummary {
     lowProgress: 0,
   };
   for (const i of items) {
-    if (i.planStatus === "completed") {
+    if (countsAsCompletedCard(i)) {
       s.completed += 1;
     }
     if (countsAsInProgressCard(i)) {
@@ -359,12 +363,52 @@ function countsAsInProgressCard(item: AdminPlanItem): boolean {
   return item.hasPlan && (item.view === "in_progress" || item.view === "not_started");
 }
 
+/**
+ * Conclusão que entra no card. Ação em aguardando aceite continua finalizada no banco,
+ * mas a execução ainda não vale.
+ */
+function countsAsCompletedCard(item: AdminPlanItem): boolean {
+  return item.planStatus === "completed"
+    && item.recommendationStatus !== "awaiting_approval";
+}
+
+/** Percentual exibido: ajuste aberto e aceite pendente não usam o valor gravado. */
+function displayedPlanProgress(item: AdminPlanItem): number {
+  return displayedActionProgress(item.progress, {
+    cancelled: item.planStatus === "cancelled",
+    adjustmentRequested: item.recommendationStatus === "adjustment_requested",
+    provisionInformed: item.recommendationStatus === "adjustment_requested" ? null : true,
+    awaitingAcceptance: completionAwaitsAcceptance(
+      item.recommendationStatus,
+      item.planStatus ?? "",
+    ),
+  });
+}
+
 function matchesAdminPlanCard(item: AdminPlanItem, cardFilter: AdminPlanCardFilter): boolean {
   if (cardFilter === "in_progress") {
     return countsAsInProgressCard(item);
   }
-  if (cardFilter === "completed") return item.view === "completed";
+  if (cardFilter === "completed") return countsAsCompletedCard(item);
   return item.isOverdue;
+}
+
+/**
+ * Na seção e na organização, o filtro escolhe a seção.
+ * A lista recebe as outras ações da mesma seção para o selo e o progresso ficarem reais.
+ */
+function actionsOnMatchingSections(
+  matched: readonly AdminPlanItem[],
+  sectionContext: readonly AdminPlanItem[] | undefined,
+  layout: AdminPlanPageLayout,
+): AdminPlanItem[] {
+  if (!sectionContext || layout === "list") return [...matched];
+  const keys = new Set(matched.map((item) => sectionKey(item)));
+  const matchedKeys = new Set(matched.map((item) => item.rowKey));
+  const siblings = sectionContext.filter(
+    (item) => keys.has(sectionKey(item)) && !matchedKeys.has(item.rowKey),
+  );
+  return [...matched, ...siblings];
 }
 
 function sectionKey(item: AdminPlanItem): string {
@@ -401,6 +445,8 @@ export function pageAdminPlanItems(
     pageSize: number;
     layout: AdminPlanPageLayout;
     cardFilter?: AdminPlanCardFilter | null;
+    /** Ações do mesmo escopo, antes do recorte de situação, para completar a seção. */
+    sectionContext?: readonly AdminPlanItem[];
   },
 ): {
   items: AdminPlanItem[];
@@ -416,10 +462,11 @@ export function pageAdminPlanItems(
   const pageSize = Math.max(1, options.pageSize);
   const summary = summarize(items);
   const cardFilter = options.cardFilter;
-  const visible = cardFilter
+  const matched = cardFilter
     ? items.filter((item) => matchesAdminPlanCard(item, cardFilter))
     : [...items];
   const layout = options.layout;
+  const visible = actionsOnMatchingSections(matched, options.sectionContext, layout);
 
   if (layout === "organization") {
     const orgOrder = groupByOrganization(visible).map((group) => group.organizationId);
@@ -435,7 +482,7 @@ export function pageAdminPlanItems(
           || compareDiagnosticOrder(left, right),
         ),
       summary,
-      total: visible.length,
+      total: matched.length,
       paginationTotal: orgOrder.length,
       scopeTotal: distinctCount(items, (item) => item.organizationId),
       page,
@@ -461,7 +508,7 @@ export function pageAdminPlanItems(
     return {
       items: ordered.filter((item) => pageKeys.has(sectionKey(item))),
       summary,
-      total: visible.length,
+      total: matched.length,
       paginationTotal: sectionOrder.length,
       scopeTotal: distinctCount(items, sectionKey),
       page,
@@ -478,7 +525,7 @@ export function pageAdminPlanItems(
   return {
     items: ordered.slice(start, start + pageSize),
     summary,
-    total: visible.length,
+    total: matched.length,
     paginationTotal: ordered.length,
     scopeTotal: items.length,
     page,

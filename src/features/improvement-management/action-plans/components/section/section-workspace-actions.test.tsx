@@ -663,6 +663,7 @@ describe("SectionWorkspaceActions — devolução da supervisão", () => {
     );
 
     expect(screen.queryByRole("button", { name: "Corrigir ação" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Ver ação" })).toBeNull();
     expect(screen.queryByText("A supervisão devolveu esta recomendação para ajuste")).toBeNull();
   });
 });

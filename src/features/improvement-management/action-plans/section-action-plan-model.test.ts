@@ -250,6 +250,8 @@ describe("buildSectionActionPlanHierarchy", () => {
     expect(section?.metrics.progressPercentage).toBe(100);
     expect(sectionMetricsWhileAdjustmentUnconfirmed(section!).progressPercentage).toBe(0);
     expect(sectionMetricsWhileAdjustmentUnconfirmed(section!).completedActions).toBe(0);
+    expect(sectionMetricsWhileAdjustmentUnconfirmed(section!).notStartedActions).toBe(0);
+    expect(sectionMetricsWhileAdjustmentUnconfirmed(section!).awaitingAcceptanceActions).toBe(1);
     expect(isSectionRecommendationCompleted(section!.recommendations[0]!)).toBe(false);
     expect(sectionRecommendationSituationSummary(section!.recommendations)).toBe(
       "1 aguardando aceite",

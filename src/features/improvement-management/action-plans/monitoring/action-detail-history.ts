@@ -58,10 +58,10 @@ function percentageOf(value: Record<string, unknown> | null): number {
 }
 
 const DETAIL_SITUATION = {
-  text: "Texto atualizado",
+  text: "Descrição atualizada",
   responsible: "Responsável atualizado",
-  start: "Início atualizado",
-  due: "Final atualizado",
+  start: "Data de início atualizada",
+  due: "Prazo atualizado",
   notes: "Observações atualizadas",
 } as const;
 
@@ -101,7 +101,7 @@ function detailChangeText(
   const lines: string[] = [];
   if (changes.includes("text")) {
     const nextText = textField(next, "action_text");
-    if (nextText) lines.push(`Texto da ação atualizado para: ${nextText}`);
+    if (nextText) lines.push(`Descrição atualizada para: ${nextText}`);
   }
   if (changes.includes("responsible")) {
     const nextResponsible = textField(next, "responsible_label");
@@ -109,11 +109,11 @@ function detailChangeText(
   }
   if (changes.includes("start")) {
     const nextStart = textField(next, "start_date");
-    if (nextStart) lines.push(`Início atualizado para: ${formatLocalDate(nextStart)}`);
+    if (nextStart) lines.push(`Data de início atualizada para: ${formatLocalDate(nextStart)}`);
   }
   if (changes.includes("due")) {
     const nextDue = textField(next, "due_date");
-    if (nextDue) lines.push(`Final atualizado para: ${formatLocalDate(nextDue)}`);
+    if (nextDue) lines.push(`Prazo atualizado para: ${formatLocalDate(nextDue)}`);
   }
   if (changes.includes("notes")) {
     const nextNotes = textField(next, "execution_notes");
@@ -334,6 +334,7 @@ function withDisplayedProgress(
   windows: AdjustmentWindow[],
   storedById: Map<string, number>,
   progressUpdateIds: ReadonlySet<string>,
+  changedProgressIds: ReadonlySet<string>,
 ): ActionHistoryEntry[] {
   let stored: number | null = null;
   let displayed: number | null = null;
@@ -344,6 +345,7 @@ function withDisplayedProgress(
     const closing = windows.find((window) => entry.id === `${window.id}:resolution`);
     const suspended = adjustmentOpenAt(entry.occurredAt, windows, opening?.id);
     const informsProgress = progressUpdateIds.has(entry.id);
+    const changesPercentage = changedProgressIds.has(entry.id);
 
     let progress: string;
     if (opening) {
@@ -351,6 +353,8 @@ function withDisplayedProgress(
       displayed = 0;
       informedDuringAdjustment = false;
       progress = from === null || from === 0 ? "0%" : `${from}% → 0%`;
+    } else if (informsProgress && !changesPercentage) {
+      progress = displayed === null ? "0%" : `${displayed}%`;
     } else if (informsProgress && suspended && nextStored !== undefined) {
       const from = displayed ?? 0;
       displayed = nextStored;
@@ -399,6 +403,12 @@ function latestClosedAdjustment(
     .at(-1) ?? null;
 }
 
+function progressRecordingChangesPercentage(
+  update: Pick<ActionPlanProgressUpdate, "previousPercentage" | "newPercentage">,
+): boolean {
+  return update.newPercentage !== update.previousPercentage;
+}
+
 /** O percentual exibido segue em 0% depois de "Solicitar novo ajuste", até uma nova gravação. */
 export function progressDisplayHeldAtZero(sources: {
   notes: SupervisionNoteEntry[];
@@ -419,12 +429,15 @@ export function progressDisplayHeldAtZero(sources: {
   if (!latestClose || latestClose.lifecycleStatus !== "cancelled" || !closedAt) {
     return false;
   }
-  return !sources.progressUpdates.some((update) => update.createdAt > closedAt);
+  return !sources.progressUpdates.some(
+    (update) => update.createdAt > closedAt && progressRecordingChangesPercentage(update),
+  );
 }
 
 /**
  * "Ajuste atendido" não recoloca o 100% anterior.
- * O percentual gravado só volta a aparecer se houve gravação depois do pedido.
+ * O percentual gravado só volta a aparecer se o número mudou depois do pedido.
+ * Resposta com o mesmo percentual não conta como gravação nova.
  */
 export function progressNotRestoredAfterAttendance(sources: {
   notes: SupervisionNoteEntry[];
@@ -442,7 +455,10 @@ export function progressNotRestoredAfterAttendance(sources: {
   }
   const latestClose = latestClosedAdjustment(adjustments);
   if (!latestClose || latestClose.lifecycleStatus !== "resolved") return false;
-  return !sources.progressUpdates.some((update) => update.createdAt > latestClose.createdAt);
+  return !sources.progressUpdates.some(
+    (update) =>
+      update.createdAt > latestClose.createdAt && progressRecordingChangesPercentage(update),
+  );
 }
 
 function sortHistory(entries: ActionHistoryEntry[]): ActionHistoryEntry[] {
@@ -496,6 +512,11 @@ export function buildActionHistory(sources: {
       adjustmentWindows(sources.notes),
       new Map(updates.map((item) => [item.id, item.newPercentage])),
       new Set(sources.progressUpdates.map((item) => item.id)),
+      new Set(
+        sources.progressUpdates
+          .filter(progressRecordingChangesPercentage)
+          .map((item) => item.id),
+      ),
     ),
   );
 }

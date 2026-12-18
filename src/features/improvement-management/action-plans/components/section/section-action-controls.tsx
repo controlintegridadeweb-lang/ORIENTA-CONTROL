@@ -146,12 +146,16 @@ export function SectionActionControls({
           },
         ]
       : []),
-    {
-      key: "evidence",
-      label: "Comprovantes",
-      icon: FileText,
-      onSelect: () => toggle("evidence"),
-    },
+    ...(role === "respondent"
+      ? [
+          {
+            key: "evidence",
+            label: "Comprovantes",
+            icon: FileText,
+            onSelect: () => toggle("evidence"),
+          },
+        ]
+      : []),
     ...(role === "respondent" && !cancelled
       ? [
           {
@@ -194,12 +198,14 @@ export function SectionActionControls({
             {tool === "progress" ? "Fechar andamento" : "Atualizar andamento"}
           </button>
         ) : null}
-        <ActionPlanRowOptionsMenu
-          actionLabel={action.actionText}
-          triggerLabel={role === "respondent" ? "Gerenciar ação" : "Ver ação"}
-          disabled={deleting}
-          items={menuItems}
-        />
+        {menuItems.length > 0 ? (
+          <ActionPlanRowOptionsMenu
+            actionLabel={action.actionText}
+            triggerLabel="Gerenciar ação"
+            disabled={deleting}
+            items={menuItems}
+          />
+        ) : null}
       </div>
 
       {tool ? (
@@ -262,7 +268,7 @@ export function SectionActionControls({
               }}
             />
           ) : null}
-          {tool === "evidence" ? (
+          {tool === "evidence" && role === "respondent" ? (
             <div className="space-y-3">
               <div className="flex items-center justify-between gap-3">
                 <h3 className={recommendationCardType.title}>Comprovantes</h3>

@@ -1,6 +1,6 @@
 -- ============================================================================
--- Verificação: "Ajuste atendido" sem gravação nova tira a ação de concluída.
--- Com gravação depois do pedido, o percentual informado permanece.
+-- Verificação: "Ajuste atendido" sem percentual diferente tira a ação de concluída.
+-- Resposta que repete o mesmo percentual não conta. Percentual diferente permanece.
 -- Pré: _seed_minimal.sql. Saída esperada: "ATTENDED ADJUSTMENT DROPS UNRECORDED PROGRESS: OK".
 -- ============================================================================
 begin;
@@ -160,13 +160,24 @@ insert into public.action_plan_progress_updates (
   created_at
 )
 values (
+  '00000000-0000-0000-0000-000000000f9d',
+  '00000000-0000-0000-0000-000000000a9d',
+  100,
+  100,
+  'done',
+  'done',
+  'Resposta do órgão sem alterar o percentual.',
+  '00000000-0000-0000-0000-0000000000ad',
+  clock_timestamp() - interval '5 minutes'
+),
+(
   '00000000-0000-0000-0000-000000000f9e',
   '00000000-0000-0000-0000-000000000a9e',
   100,
-  100,
+  40,
   'done',
-  'done',
-  'Percentual regravado depois do pedido.',
+  'doing',
+  'Percentual diferente gravado depois do pedido.',
   '00000000-0000-0000-0000-0000000000ad',
   clock_timestamp() - interval '5 minutes'
 )

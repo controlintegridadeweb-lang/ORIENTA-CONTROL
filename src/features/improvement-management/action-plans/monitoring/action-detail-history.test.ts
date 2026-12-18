@@ -34,7 +34,7 @@ describe("detailUpdatesMissingFromProgressHistory", () => {
   it("traz a edição do texto que não alterou progresso nem situação", () => {
     const [item] = detailUpdatesMissingFromProgressHistory([entry()]);
     expect(item?.newStatus).toBe("completed");
-    expect(item?.situation).toBe("Texto atualizado");
+    expect(item?.situation).toBe("Descrição atualizada");
     expect(item?.newPercentage).toBe(100);
     expect(item?.description).toContain("aprovação pela gestão da organização");
     expect(item?.createdByName).toBe("Tarciana Gurgel de Freitas");
@@ -58,6 +58,8 @@ describe("detailUpdatesMissingFromProgressHistory", () => {
       }),
     ]);
     expect(item?.situation).toBe("Dados da ação atualizados");
+    expect(item?.description).toContain("Descrição atualizada para: Texto novo.");
+    expect(item?.description).toContain("Prazo atualizado para:");
   });
 
   it("ignora a conclusão, porque ela já entra pelo histórico de progresso", () => {
@@ -172,7 +174,7 @@ describe("buildActionHistory", () => {
 
     expect(items.map((item) => item.situation)).toEqual([
       "Decisão / aceite",
-      "Texto atualizado",
+      "Descrição atualizada",
       "Resposta do órgão",
       "Ajuste solicitado",
       "Comentário",
@@ -186,7 +188,7 @@ describe("buildActionHistory", () => {
     expect(items.find((item) => item.id === "progress-1")?.progress).toBe("0% → 100%");
     expect(items.find((item) => item.id === "note-2")?.progress).toBe("100% → 0%");
     expect(items[1]?.progress).toBe("0%");
-    expect(items[1]?.update).toContain("Texto da ação atualizado para:");
+    expect(items[1]?.update).toContain("Descrição atualizada para:");
     expect(items[1]?.update).toContain("aprovação pela gestão da organização");
     expect(items.find((item) => item.id === "note-2:response")?.progress).toBe("0%");
     expect(items.find((item) => item.id === "note-2:response")?.update).toBe(
@@ -343,6 +345,42 @@ describe("buildActionHistory", () => {
         ],
       }),
     ).toBe(true);
+  });
+
+  it("não trata a resposta com o mesmo percentual como gravação nova", () => {
+    const sources = {
+      notes: [
+        note({
+          id: "note-pending",
+          noteType: "adjustment_request",
+          lifecycleStatus: "resolved",
+          createdAt: "2026-12-11T12:00:00.000Z",
+          resolvedAt: "2026-12-18T12:00:00.000Z",
+          resolutionBody: "Ajuste aceito.",
+          resolvedByName: "Mauricio",
+        }),
+      ],
+      progressUpdates: [
+        {
+          id: "progress-same",
+          previousPercentage: 100,
+          newPercentage: 100,
+          previousStatus: "completed" as const,
+          newStatus: "completed" as const,
+          description: "Resposta do órgão sem alterar o percentual.",
+          createdAt: "2026-12-16T15:00:00.000Z",
+          createdByName: "Tarciana Gurgel de Freitas",
+        },
+      ],
+    };
+    const items = buildActionHistory({
+      ...sources,
+      detailAuditEntries: [],
+      deadlineRequests: [],
+    });
+
+    expect(items.find((item) => item.id === "note-pending:resolution")?.progress).toBe("0%");
+    expect(progressNotRestoredAfterAttendance(sources)).toBe(true);
   });
 
   it("mantém 0% quando a supervisão encerra o ajuste para pedir outro", () => {

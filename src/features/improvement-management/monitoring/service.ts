@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { chunkValues } from "@/infrastructure/supabase/pagination";
 import { createSupabaseServiceRoleClient } from "@/infrastructure/supabase/server";
 import { toListItem } from "@/features/improvement-management/action-plans/mappers";
 import {
@@ -143,6 +144,44 @@ const actionPlanMonitoringRowSchema = recommendationMonitoringRowSchema
   });
 
 type ActionPlanMonitoringRow = z.infer<typeof actionPlanMonitoringRowSchema>;
+
+/** Pedido de ajuste aberto nesta ação. A situação da recomendação sozinha puxaria as irmãs. */
+async function loadOpenAdjustmentPlanIds(
+  client: Client,
+  planIds: readonly string[],
+): Promise<Set<string>> {
+  const ids = [...new Set(planIds.filter(Boolean))];
+  const open = new Set<string>();
+  for (const chunk of chunkValues(ids)) {
+    const { data, error } = await client
+      .from("action_plan_supervision_notes")
+      .select("action_plan_id")
+      .eq("note_type", "adjustment_request")
+      .in("lifecycle_status", ["open", "acknowledged"])
+      .in("action_plan_id", chunk);
+    if (error) {
+      throw new Error(`Falha ao consultar solicitações de ajuste: ${error.message}`);
+    }
+    for (const row of data ?? []) open.add(String(row.action_plan_id));
+  }
+  return open;
+}
+
+function matchesPlanSituationRow(
+  row: ActionPlanMonitoringRow,
+  view: ParsedAdminActionPlanMonitoringQuery["view"],
+  openAdjustmentPlanIds: ReadonlySet<string>,
+): boolean {
+  if (row.plan_status === "cancelled" || row.plan_id == null) return false;
+  if (view === "adjustment_requested") return openAdjustmentPlanIds.has(row.plan_id);
+  if (view === "awaiting_approval") {
+    return row.recommendation_status === "awaiting_approval" && row.plan_status === "done";
+  }
+  if (view === "execution_accepted") {
+    return row.recommendation_status === "completed" && row.plan_status === "done";
+  }
+  return false;
+}
 
 const commonPayloadShape = {
   total: z.number().int().nonnegative(),
@@ -299,11 +338,18 @@ export class AdminMonitoringService {
     const published = await this.loadActionPlanPageFromDatabase(query, page, pageSize, layout);
     if (published.total > 0) return published;
 
+    const collected = await this.collectActionPlanRows(query);
+    const openAdjustments = query.view === "adjustment_requested"
+      ? await loadOpenAdjustmentPlanIds(
+        this.supabase,
+        collected.rows.flatMap((row) => (row.plan_id ? [row.plan_id] : [])),
+      )
+      : null;
+
     if (query.view === "deadline_change") {
       const pending = await loadAllPendingDueDatePlanIds(this.supabase);
       if (pending.size === 0) return published;
 
-      const collected = await this.collectActionPlanRows(query);
       const matched = collected.rows.filter(
         (row) => row.plan_id != null && pending.has(row.plan_id),
       );
@@ -319,6 +365,7 @@ export class AdminMonitoringService {
           pageSize,
           layout,
           cardFilter: query.cardFilter ?? null,
+          sectionContext: mapActionPlanRows(collected.rows),
         },
       );
       return { ...paged, selectedCycleLabel: collected.selectedCycleLabel };
@@ -326,9 +373,8 @@ export class AdminMonitoringService {
 
     if (!supervisionStatus) return published;
 
-    const collected = await this.collectActionPlanRows(query);
-    const matched = collected.rows.filter(
-      (row) => row.recommendation_status === supervisionStatus,
+    const matched = collected.rows.filter((row) =>
+      matchesPlanSituationRow(row, query.view, openAdjustments ?? new Set()),
     );
     if (matched.length === 0) return published;
 
@@ -337,6 +383,7 @@ export class AdminMonitoringService {
       pageSize,
       layout,
       cardFilter: query.cardFilter ?? null,
+      sectionContext: mapActionPlanRows(collected.rows),
     });
     const pending = await loadPendingDeadlineChangePlanIds(
       this.supabase,

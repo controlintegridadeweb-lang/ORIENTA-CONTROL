@@ -183,6 +183,62 @@ describe("summarize", () => {
     expect(page.summary.inProgress).toBe(page.items.length);
   });
 
+  it("não conta aguardando aceite no card Concluídos", () => {
+    const waiting = toAdminPlanItem(
+      makeRow({
+        recommendationStatus: "awaiting_approval",
+        plans: [makePlan({ status: "completed", progressPercentage: 100 })],
+      }),
+      NOW,
+    );
+    const page = pageAdminPlanItems([waiting], {
+      page: 1,
+      pageSize: 10,
+      layout: "list",
+      cardFilter: "completed",
+    });
+
+    expect(summarize([waiting]).completed).toBe(0);
+    expect(page.items).toHaveLength(0);
+    expect(groupByOrganization([waiting])[0]?.completed).toBe(0);
+    expect(groupByOrganization([waiting])[0]?.averageProgress).toBe(0);
+  });
+
+  it("na visão por seção, completa a seção com as ações que ficaram fora do filtro", () => {
+    const matched = toAdminPlanItem(
+      makeRow({
+        recommendationStatus: "awaiting_approval",
+        plans: [makePlan({ id: "plan-waiting", status: "completed", progressPercentage: 100 })],
+      }),
+      NOW,
+    );
+    const sibling = toAdminPlanItem(
+      makeRow({
+        recommendationId: "rec-2",
+        questionOrder: 2,
+        plans: [makePlan({ id: "plan-open", status: "in_progress", progressPercentage: 40 })],
+      }),
+      NOW,
+    );
+    const page = pageAdminPlanItems([matched], {
+      page: 1,
+      pageSize: 10,
+      layout: "section",
+      sectionContext: [matched, sibling],
+    });
+
+    expect(page.total).toBe(1);
+    expect(page.items.map((item) => item.planId).sort()).toEqual(["plan-open", "plan-waiting"]);
+
+    const listed = pageAdminPlanItems([matched], {
+      page: 1,
+      pageSize: 10,
+      layout: "list",
+      sectionContext: [matched, sibling],
+    });
+    expect(listed.items.map((item) => item.planId)).toEqual(["plan-waiting"]);
+  });
+
   it("não conta ação cancelada como concluída por causa do estado da recomendação", () => {
     const item = toAdminPlanItem(
       makeRow({

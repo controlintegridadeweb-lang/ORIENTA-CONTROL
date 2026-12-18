@@ -1,5 +1,9 @@
 import { structuralAxisOrderIndex } from "@/shared/domain/axis";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
+import {
+  completionAwaitsAcceptance,
+  displayedActionProgress,
+} from "@/features/improvement-management/action-plans/plan-progress";
 import type { AdminRecommendationItem } from "@/features/improvement-management/recommendations/admin-presentation";
 import type { RespondentRecommendationItem } from "@/features/improvement-management/recommendations/respondent-presentation";
 import { workflowStatusLabel } from "@/shared/ui/status-registry";
@@ -82,7 +86,17 @@ function rowFromSource(
   action: ActionPlanAction | null,
   actionOrder: number,
 ): RecommendationPortfolioExportRow {
-  const progressPercent = action == null ? null : action.progressPercentage;
+  const awaitsAcceptance =
+    action != null && completionAwaitsAcceptance(source.recommendationStatus, action.status);
+  const progressPercent =
+    action == null
+      ? null
+      : displayedActionProgress(action.progressPercentage, {
+          cancelled: action.status === "cancelled",
+          adjustmentRequested: false,
+          provisionInformed: true,
+          awaitingAcceptance: awaitsAcceptance,
+        });
   return {
     formName: source.formName,
     formVersion: formVersionLabel(source.formVersion),
@@ -102,7 +116,9 @@ function rowFromSource(
     startDate: action ? civilDateFromIso(action.startDate) : null,
     endDate: action ? civilDateFromIso(action.dueDate) : null,
     actionStatus: action
-      ? workflowStatusLabel("action_plan", action.status)
+      ? awaitsAcceptance
+        ? workflowStatusLabel("recommendation", "awaiting_approval")
+        : workflowStatusLabel("action_plan", action.status)
       : null,
     progress: progressPercent == null ? null : progressPercent / 100,
     progressPercent,

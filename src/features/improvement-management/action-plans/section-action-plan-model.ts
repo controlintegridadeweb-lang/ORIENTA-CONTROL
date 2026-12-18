@@ -47,6 +47,8 @@ export type SectionActionPlanMetrics = {
   notStartedActions: number;
   inProgressActions: number;
   completedActions: number;
+  /** Conclusão em 100% cujo aceite ainda não ocorreu. Não entra em "não iniciada". */
+  awaitingAcceptanceActions: number;
   cancelledActions: number;
   overdueActions: number;
   progressPercentage: number;
@@ -114,6 +116,7 @@ function computeMetrics(
   let notStartedActions = 0;
   let inProgressActions = 0;
   let completedActions = 0;
+  let awaitingAcceptanceActions = 0;
   let cancelledActions = 0;
   let overdueActions = 0;
   let progressSum = 0;
@@ -128,17 +131,23 @@ function computeMetrics(
       }
       const stored = action.progressPercentage;
       const progress = displayedProgress ? displayedProgress(action, recommendation) : stored;
+      const awaitsAcceptance = completionAwaitsAcceptance(
+        recommendation.recommendationStatus,
+        action.status,
+      );
       activeActions += 1;
       progressSum += progress;
       const countsStoredCompletion = progress === stored;
-      if (progress >= 100 || (countsStoredCompletion && action.status === "completed")) {
+      if (awaitsAcceptance) {
+        awaitingAcceptanceActions += 1;
+      } else if (progress >= 100 || (countsStoredCompletion && action.status === "completed")) {
         completedActions += 1;
       } else if (progress > 0) {
         inProgressActions += 1;
       } else {
         notStartedActions += 1;
       }
-      if (action.slaLabel === "overdue" && progress < 100) {
+      if (action.slaLabel === "overdue" && progress < 100 && !awaitsAcceptance) {
         overdueActions += 1;
       }
     }
@@ -150,6 +159,7 @@ function computeMetrics(
     notStartedActions,
     inProgressActions,
     completedActions,
+    awaitingAcceptanceActions,
     cancelledActions,
     overdueActions,
     progressPercentage: activeActions === 0 ? 0 : Math.round(progressSum / activeActions),

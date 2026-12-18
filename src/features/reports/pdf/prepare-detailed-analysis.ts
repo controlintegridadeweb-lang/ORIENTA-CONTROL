@@ -6,6 +6,10 @@ import {
   type ActionPlanDocument,
   type ActionPlanRecommendationNode,
 } from "@/features/improvement-management";
+import {
+  completionAwaitsAcceptance,
+  displayedActionProgress,
+} from "@/features/improvement-management/action-plans/plan-progress";
 import { levelMeta } from "@/features/fami";
 import {
   recommendationTypeLabel,
@@ -113,8 +117,11 @@ function formatProgressTransition(previous: number, next: number): string {
   return `${previous}% -> ${next}%`;
 }
 
-function actionStatusLabel(action: ActionPlanAction): string {
+function actionStatusLabel(action: ActionPlanAction, recommendationStatus: string): string {
   if (action.status === "cancelled") return "Cancelada";
+  if (completionAwaitsAcceptance(recommendationStatus, action.status)) {
+    return "Aguardando aceite";
+  }
   if (action.progressPercentage === 0) return "Não iniciada";
   if (action.progressPercentage === 100) return "Concluída";
   return ACTION_PLAN_REGISTRY.in_progress.label;
@@ -216,8 +223,16 @@ function buildActionView(
     responsibleNameLabel: name || "Responsável não informado",
     startLabel: action.startDate ? formatDateLabel(action.startDate) : "não informado",
     endLabel: action.dueDate ? formatDateLabel(action.dueDate) : "não informado",
-    progressPercentage: action.progressPercentage,
-    statusLabel: actionStatusLabel(action),
+    progressPercentage: displayedActionProgress(action.progressPercentage, {
+      cancelled: action.status === "cancelled",
+      adjustmentRequested: false,
+      provisionInformed: true,
+      awaitingAcceptance: completionAwaitsAcceptance(
+        origin.recommendation.recommendationStatus,
+        action.status,
+      ),
+    }),
+    statusLabel: actionStatusLabel(action, origin.recommendation.recommendationStatus),
     isOverdue: action.slaLabel === "overdue",
     isCancelled: action.status === "cancelled",
     originRecommendationId: origin.recommendation.recommendationId,
@@ -273,6 +288,7 @@ function buildSectionActionPlanSummary(actions: ReportActionView[]) {
   let completedActions = 0;
   let cancelledActions = 0;
   let overdueActions = 0;
+  let awaitingAcceptanceActions = 0;
   let progressSum = 0;
   for (const action of actions) {
     if (action.isCancelled) {
@@ -281,10 +297,15 @@ function buildSectionActionPlanSummary(actions: ReportActionView[]) {
     }
     activeActions += 1;
     progressSum += action.progressPercentage;
-    if (action.progressPercentage >= 100) completedActions += 1;
+    if (action.statusLabel === "Aguardando aceite") {
+      awaitingAcceptanceActions += 1;
+    } else if (action.progressPercentage >= 100) completedActions += 1;
     else if (action.progressPercentage > 0) inProgressActions += 1;
     else notStartedActions += 1;
-    if (action.isOverdue && action.progressPercentage < 100) overdueActions += 1;
+    const awaitsAcceptance = action.statusLabel === "Aguardando aceite";
+    if (action.isOverdue && action.progressPercentage < 100 && !awaitsAcceptance) {
+      overdueActions += 1;
+    }
   }
   const metrics = {
     totalActions: actions.length,
@@ -296,7 +317,12 @@ function buildSectionActionPlanSummary(actions: ReportActionView[]) {
     overdueActions,
     progressPercentage: activeActions === 0 ? 0 : Math.round(progressSum / activeActions),
   };
-  return { ...metrics, statusLabel: sectionActionPlanStatusLabel(metrics) };
+  const awaitingOnly =
+    awaitingAcceptanceActions > 0 && awaitingAcceptanceActions === activeActions;
+  return {
+    ...metrics,
+    statusLabel: awaitingOnly ? "Aguardando aceite" : sectionActionPlanStatusLabel(metrics),
+  };
 }
 
 type SectionBucket = {

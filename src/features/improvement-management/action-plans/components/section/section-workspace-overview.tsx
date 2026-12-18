@@ -55,6 +55,11 @@ function sectionCountFacts(section: SectionActionPlanGroup): CountFact[] {
     },
     { key: "in_progress", label: "Em andamento", value: metrics.inProgressActions },
     {
+      key: "awaiting_acceptance",
+      label: "Aguardando aceite",
+      value: metrics.awaitingAcceptanceActions,
+    },
+    {
       key: "completed",
       label: metrics.completedActions === 1 ? "Concluída" : "Concluídas",
       value: metrics.completedActions,
@@ -154,7 +159,20 @@ export function SectionWorkspaceOverview({ section }: Props) {
             <div className="grid grid-cols-3 gap-4 border-t border-slate-100 pt-4 sm:col-span-2">
               <OverviewFact label="Recomendações" value={String(displayed.recommendations.length)} />
               <OverviewFact label="Ações" value={String(displayed.metrics.totalActions)} />
-              <OverviewFact label="Concluídas" value={String(displayed.metrics.completedActions)} />
+              <OverviewFact
+                label={
+                  displayed.metrics.awaitingAcceptanceActions > 0 &&
+                  displayed.metrics.completedActions === 0
+                    ? "Aguardando aceite"
+                    : "Concluídas"
+                }
+                value={String(
+                  displayed.metrics.awaitingAcceptanceActions > 0 &&
+                    displayed.metrics.completedActions === 0
+                    ? displayed.metrics.awaitingAcceptanceActions
+                    : displayed.metrics.completedActions,
+                )}
+              />
             </div>
             <div
               className="space-y-2 rounded-lg px-3 py-3 sm:col-span-2"
