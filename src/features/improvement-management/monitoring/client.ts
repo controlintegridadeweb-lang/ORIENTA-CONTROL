@@ -1,4 +1,5 @@
 import { apiErrorSchema, buildHeaders, formatError, parseJson } from "@/infrastructure/api/fetch-client";
+import { saveBrowserDownload } from "@/shared/export/browser-download";
 import {
   adminActionPlanMonitoringSchema,
   adminRecommendationMonitoringSchema,
@@ -109,15 +110,7 @@ async function downloadExportFile(url: string, fallbackFilename: string): Promis
     const body = await parseJson(response, apiErrorSchema);
     throw new Error(formatError(body));
   }
-  const blob = await response.blob();
-  const objectUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filenameFromResponse(response, fallbackFilename);
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(objectUrl);
+  saveBrowserDownload(await response.blob(), filenameFromResponse(response, fallbackFilename));
 }
 
 export function exportAdminActionPlansCsv(query: AdminActionPlanMonitoringQuery): Promise<void> {

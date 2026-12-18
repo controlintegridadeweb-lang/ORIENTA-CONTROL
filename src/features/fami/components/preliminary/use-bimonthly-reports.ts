@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { z } from "zod";
+import { saveBrowserDownload } from "@/shared/export/browser-download";
 import { famiPreliminaryLabels } from "@/shared/labels/official-labels";
 import { readPreliminaryApiError } from "@/features/fami/preliminary/panel-presentation";
 import type { Bimester } from "@/shared/domain/calendar-periods";
@@ -165,15 +166,7 @@ export function useBimonthlyReports(
         const raw: unknown = await response.json().catch(() => null);
         throw new Error(readPreliminaryApiError(raw, "Não foi possível baixar o relatório bimestral."));
       }
-      const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = filename;
-      document.body.appendChild(anchor);
-      anchor.click();
-      anchor.remove();
-      URL.revokeObjectURL(url);
+      saveBrowserDownload(await response.blob(), filename);
     } catch (caught) {
       setError(
         caught instanceof Error ? caught.message : "Não foi possível baixar o relatório bimestral.",

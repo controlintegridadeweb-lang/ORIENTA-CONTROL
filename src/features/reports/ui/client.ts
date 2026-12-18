@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { apiErrorSchema, apiResponseSchema, buildHeaders, parseJson, formatError } from "@/infrastructure/api/fetch-client";
 import { notify } from "@/infrastructure/notifications/notify";
+import { saveBrowserDownload } from "@/shared/export/browser-download";
 import { reportLifecycleStatusSchema, type ReportLifecycleStatus } from "@/shared/domain/report-lifecycle";
 import type { ReportCatalogKind } from "@/features/reports/report-catalog";
 
@@ -298,16 +299,7 @@ export async function fetchCatalogReportPdf(downloadPath: string): Promise<Blob>
 }
 
 export function downloadPdfBlob(blob: Blob, filename = "relatorio-orienta.pdf"): void {
-  const downloadUrl = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = downloadUrl;
-  anchor.download = filename;
-  anchor.rel = "noopener";
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  // O navegador precisa da blob URL até iniciar o download; revogar no próximo tick abortava o evento.
-  window.setTimeout(() => URL.revokeObjectURL(downloadUrl), 60_000);
+  saveBrowserDownload(blob, filename);
 }
 
 export async function generateAndDownloadOfficialReport(payload: {

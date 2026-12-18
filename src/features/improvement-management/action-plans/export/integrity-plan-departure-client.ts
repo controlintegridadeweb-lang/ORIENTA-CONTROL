@@ -1,6 +1,7 @@
 "use client";
 
 import writeXlsxFile from "write-excel-file/browser";
+import { saveBrowserDownload } from "@/shared/export/browser-download";
 import type { RespondentRecommendationItem } from "@/features/improvement-management/recommendations/respondent-presentation";
 import {
   getActionPlanExportData,
@@ -13,17 +14,6 @@ import {
 } from "./action-plan-export-xlsx-sheets";
 
 export type IntegrityPlanReportFormat = "pdf" | "xlsx";
-
-function downloadBlob(blob: Blob, filename: string): void {
-  const url = URL.createObjectURL(blob);
-  const anchor = document.createElement("a");
-  anchor.href = url;
-  anchor.download = filename;
-  document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
-  URL.revokeObjectURL(url);
-}
 
 /**
  * Exporta o relatório do plano de integridade e compliance a partir dos itens
@@ -44,7 +34,7 @@ export async function downloadIntegrityPlanDepartureReport(
   if (format === "pdf") {
     const pdf = await generateActionPlanPdf(data);
     const bytes = Uint8Array.from(pdf.content);
-    downloadBlob(new Blob([bytes], { type: "application/pdf" }), pdf.filename);
+    saveBrowserDownload(new Blob([bytes], { type: "application/pdf" }), pdf.filename);
     return;
   }
 
