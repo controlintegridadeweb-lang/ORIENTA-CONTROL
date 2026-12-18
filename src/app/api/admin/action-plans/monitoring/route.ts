@@ -24,12 +24,18 @@ import { BIMONTHLY_TRACKING_OFFICIAL_BASE_MISSING } from "@/features/reports/pdf
 /** A partida de todos os órgãos leva dezenas de segundos para virar PDF. */
 export const maxDuration = 120;
 
+function binaryBody(body: Uint8Array): ArrayBuffer {
+  const copy = new ArrayBuffer(body.byteLength);
+  new Uint8Array(copy).set(body);
+  return copy;
+}
+
 function downloadResponse(
   body: Uint8Array,
   contentType: string,
   filename: string,
 ): NextResponse {
-  return new NextResponse(body, {
+  return new NextResponse(binaryBody(body), {
     headers: {
       "Content-Type": contentType,
       "Content-Disposition": `attachment; filename="${filename}"`,
