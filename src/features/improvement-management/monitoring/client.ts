@@ -103,7 +103,9 @@ function filenameFromResponse(response: Response, fallback: string): string {
 
 async function downloadExportFile(url: string, fallbackFilename: string): Promise<void> {
   const response = await fetch(url, {
-    headers: buildHeaders(),
+    headers: {
+      Accept: "application/pdf, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet, text/csv, application/json",
+    },
     cache: "no-store",
   });
   if (!response.ok) {

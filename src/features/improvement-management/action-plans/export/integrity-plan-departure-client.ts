@@ -40,11 +40,15 @@ export async function downloadIntegrityPlanDepartureReport(
 
   type BrowserFileContent = Blob | ArrayBuffer | File;
   const sheets = buildIntegrityPlanDepartureXlsxSheets<BrowserFileContent>(data.rows);
-  await writeXlsxFile(sheets, {
+  const workbook = await writeXlsxFile(sheets, {
     fontFamily: "Arial",
     fontSize: 10,
     features: [
       integrityPlanDepartureExcelAutoFilterFeature<BrowserFileContent>(data.rows.length),
     ],
-  }).toFile(`relatorio-plano-de-integridade-e-compliance-${data.issuedOn}.xlsx`);
+  }).toBlob();
+  saveBrowserDownload(
+    workbook,
+    `relatorio-plano-de-integridade-e-compliance-${data.issuedOn}.xlsx`,
+  );
 }

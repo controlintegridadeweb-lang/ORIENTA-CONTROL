@@ -21,6 +21,24 @@ import {
 import { buildBimonthlyTrackingPdf } from "@/features/reports/pdf/build-bimonthly-tracking-pdf";
 import { BIMONTHLY_TRACKING_OFFICIAL_BASE_MISSING } from "@/features/reports/pdf/overlay-bimonthly-tracking";
 
+/** A partida de todos os órgãos leva dezenas de segundos para virar PDF. */
+export const maxDuration = 120;
+
+function downloadResponse(
+  body: Uint8Array,
+  contentType: string,
+  filename: string,
+): NextResponse {
+  return new NextResponse(body, {
+    headers: {
+      "Content-Type": contentType,
+      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Content-Length": String(body.byteLength),
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
 function parseExportFormat(
   raw: string | undefined,
 ): ActionPlanExportFormat | "csv" {
@@ -57,23 +75,14 @@ export const GET = withRoute(
         }
         if (format === "pdf") {
           const file = await generateActionPlanPdf(data);
-          return new NextResponse(Buffer.from(file.content), {
-            headers: {
-              "Content-Type": "application/pdf",
-              "Content-Disposition": `attachment; filename="${file.filename}"`,
-              "Cache-Control": "no-store",
-            },
-          });
+          return downloadResponse(file.content, "application/pdf", file.filename);
         }
         const file = await generateIntegrityPlanDepartureExcel(data);
-        return new NextResponse(new Uint8Array(file.content), {
-          headers: {
-            "Content-Type":
-              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            "Content-Disposition": `attachment; filename="${file.filename}"`,
-            "Cache-Control": "no-store",
-          },
-        });
+        return downloadResponse(
+          new Uint8Array(file.content),
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          file.filename,
+        );
       }
 
       if (format === "xlsx") {
@@ -83,14 +92,11 @@ export const GET = withRoute(
             .filter((source) => source != null),
         );
         const file = await generateActionPlanExcel(data);
-        return new NextResponse(new Uint8Array(file.content), {
-          headers: {
-            "Content-Type":
-              "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            "Content-Disposition": `attachment; filename="${file.filename}"`,
-            "Cache-Control": "no-store",
-          },
-        });
+        return downloadResponse(
+          new Uint8Array(file.content),
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          file.filename,
+        );
       }
 
       if (format === "pdf") {
@@ -113,13 +119,7 @@ export const GET = withRoute(
             resolvedCycle.cycleId,
           );
           const file = await buildBimonthlyTrackingPdf({ snapshot, client });
-          return new NextResponse(Buffer.from(file.bytes), {
-            headers: {
-              "Content-Type": "application/pdf",
-              "Content-Disposition": `attachment; filename="${file.filename}"`,
-              "Cache-Control": "no-store",
-            },
-          });
+          return downloadResponse(file.bytes, "application/pdf", file.filename);
         } catch (cause) {
           if (cause instanceof Error) {
             if (cause.message === ACTION_PLAN_BIMONTHLY_EXPORT_NO_REPORT) {

@@ -76,6 +76,12 @@ const COVER_PNG = {
   decoBottom: "/assets/cover/deco-bottom-right.png",
 } as const;
 
+const EMBEDDED_COVER_KEY = {
+  [COVER_PNG.logo]: "logo",
+  [COVER_PNG.decoTop]: "decoTop",
+  [COVER_PNG.decoBottom]: "decoBottom",
+} as const;
+
 export type IntegrityPlanCoverMeta = {
   period: string;
   formName: string;
@@ -85,6 +91,21 @@ export type IntegrityPlanCoverMeta = {
 
 type CoverField = { label: string; value: string };
 
+function isMissingFile(error: unknown): boolean {
+  return Boolean(
+    error &&
+      typeof error === "object" &&
+      "code" in error &&
+      (error as { code?: unknown }).code === "ENOENT",
+  );
+}
+
+/**
+ * No navegador a capa vem dos arquivos públicos.
+ * No servidor, o deploy não inclui `public/` na função quando o caminho é
+ * montado em tempo de execução. Sem o arquivo, a exportação caía no erro
+ * genérico. Os bytes embutidos são os mesmos da capa dos relatórios oficiais.
+ */
 async function readPublicPng(publicPath: string): Promise<Uint8Array> {
   if (typeof window !== "undefined") {
     const response = await fetch(publicPath);
@@ -96,9 +117,18 @@ async function readPublicPng(publicPath: string): Promise<Uint8Array> {
 
   const { readFile } = await import(/* webpackIgnore: true */ "node:fs/promises");
   const { join } = await import(/* webpackIgnore: true */ "node:path");
-  return new Uint8Array(
-    await readFile(join(process.cwd(), "public", publicPath.replace(/^\//, ""))),
-  );
+  try {
+    return new Uint8Array(
+      await readFile(join(process.cwd(), "public", publicPath.replace(/^\//, ""))),
+    );
+  } catch (error) {
+    const key = EMBEDDED_COVER_KEY[publicPath as keyof typeof EMBEDDED_COVER_KEY];
+    if (!key || !isMissingFile(error)) throw error;
+    const { COVER_ASSET_FALLBACKS } = await import(
+      "@/features/reports/pdf/cover-asset-fallbacks"
+    );
+    return new Uint8Array(Buffer.from(COVER_ASSET_FALLBACKS[key], "base64"));
+  }
 }
 
 function coverRows(meta: IntegrityPlanCoverMeta): {
