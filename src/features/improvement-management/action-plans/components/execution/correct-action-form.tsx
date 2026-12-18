@@ -77,7 +77,7 @@ export function CorrectActionForm({
       : "";
   const [responsibleChoice, setResponsibleChoice] = useState<string | null>(null);
   const responsibleUserId = responsibleChoice ?? matchedResponsible;
-  const [progressPercentage, setProgressPercentage] = useState(0);
+  const [progressPercentage, setProgressPercentage] = useState(plan.progressPercentage);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const titleId = useId();

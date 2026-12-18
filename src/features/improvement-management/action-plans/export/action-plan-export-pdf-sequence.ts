@@ -47,12 +47,7 @@ function actionRows(
     labelValueRowCells(`Ação ${actionNumber}`, action.title),
     labelValueRowCells("Origem", originLabel),
     quadRowCells("Prazo inicial", action.startDate, "Prazo final", action.endDate),
-    quadRowCells(
-      departure ? "Situação na partida" : "Situação",
-      action.status,
-      departure ? "Progresso na partida" : "Progresso",
-      action.progress,
-    ),
+    quadRowCells("Situação", action.status, "Progresso", action.progress),
     labelValueRowCells("Área responsável", action.responsibleSector),
     labelValueRowCells(departure ? "Cadastro da ação" : "Última atualização", action.updatedAt),
   ];

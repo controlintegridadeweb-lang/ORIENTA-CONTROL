@@ -23,6 +23,27 @@ type Props = {
   section: SectionActionPlanGroup;
 };
 
+/** Identificação da seção no monitoramento do administrador. Contagens de ação e a barra ficam no painel de situação. */
+export function SectionMonitoringContext({ section }: Props) {
+  const cycleLabel = [section.formName, section.periodLabel].filter(Boolean).join(" · ");
+  const surface = recommendationAxisSurface(section.axisName);
+
+  return (
+    <OverviewCardShell accentColor={surface.accent}>
+      <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2">
+        <OverviewFact label="Formulário" value={cycleLabel} />
+        <OverviewFact label="Órgão" value={section.organizationName} />
+        <OverviewFact label="Eixo" value={section.axisName} />
+        <OverviewFact
+          label={`Seção ${section.sectionDisplayNumber}`}
+          value={section.sectionName}
+        />
+        <OverviewFact label="Recomendações" value={String(section.recommendations.length)} />
+      </div>
+    </OverviewCardShell>
+  );
+}
+
 export function SectionWorkspaceOverview({ section }: Props) {
   const cycleLabel = [section.formName, section.periodLabel].filter(Boolean).join(" · ");
   const surface = recommendationAxisSurface(section.axisName);

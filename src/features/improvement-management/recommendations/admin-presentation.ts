@@ -6,10 +6,7 @@ import { isActionPlanEligible } from "@/shared/domain/workflow";
 import { RECOMMENDATION_REGISTRY } from "@/shared/ui/status-registry";
 import type { RecommendationStatus } from "./schemas";
 import type { RecommendationStatusVariant } from "./presentation-types";
-import {
-  displayedActionProgress,
-  progressFromPlans,
-} from "@/features/improvement-management/action-plans/plan-progress";
+import { progressFromPlans } from "@/features/improvement-management/action-plans/plan-progress";
 import { pickDisplayPlan } from "@/features/improvement-management/action-plans/plan-selectors";
 
 export type StatusMeta = {
@@ -106,10 +103,7 @@ export function toAdminItem(row: ActionPlanListItem): AdminRecommendationItem {
     hasPlan: row.plans.length > 0,
     isOverdue: row.slaLabel === "overdue",
     isDueSoon: row.slaLabel === "due_soon",
-    progress: displayedActionProgress(
-      progressFromPlans(row.plans),
-      row.recommendationStatus === "adjustment_requested",
-    ),
+    progress: progressFromPlans(row.plans),
     startDate: plan?.startDate ?? null,
     dueDate: plan?.dueDate ?? null,
     responsibleName: plan?.responsibleName ?? null,

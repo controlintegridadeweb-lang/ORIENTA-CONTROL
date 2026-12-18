@@ -133,6 +133,8 @@ describe("RespondentActionPlanCommandService — edição, exclusão e acesso", 
         p_start_date: "2026-08-01",
         p_due_date: "2026-10-15",
         p_expected_revision: 1,
+        p_execution_notes: null,
+        p_cancelled: false,
       }),
     );
   });

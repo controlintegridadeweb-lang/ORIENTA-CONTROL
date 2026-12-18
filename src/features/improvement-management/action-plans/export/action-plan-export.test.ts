@@ -305,7 +305,7 @@ describe("getActionPlanExportData", () => {
     expect(JSON.stringify(cells)).not.toContain("plan-1");
   });
 
-  it("congela a partida no cadastro, sem o progresso posterior", () => {
+  it("leva o progresso gravado da ação para o relatório do plano", () => {
     const item = {
       recommendationId: "rec-1",
       questionId: "q-1",
@@ -353,8 +353,8 @@ describe("getActionPlanExportData", () => {
       variant: "departure" as const,
     };
 
-    expect(data.rows[0]?.actionStatus).toBe("Não iniciado");
-    expect(data.rows[0]?.progressPercent).toBe(0);
+    expect(data.rows[0]?.actionStatus).toBe("Em andamento");
+    expect(data.rows[0]?.progressPercent).toBe(80);
     expect(data.rows[0]?.diagnosticOrigin).toBe("Não implementado");
     expect(data.rows[0]?.updatedAt?.toISOString()).toBe("2026-03-01T12:00:00.000Z");
     expect(data.document.contexts[0]?.axes[0]?.sections[0]?.recommendations[0]?.diagnosticOrigin).toBe(
@@ -364,7 +364,8 @@ describe("getActionPlanExportData", () => {
     const sheet = buildIntegrityPlanDepartureXlsxSheets(data.rows)[0];
     expect(sheet?.data?.[0]).toHaveLength(INTEGRITY_PLAN_DEPARTURE_HEADERS.length);
     expect(INTEGRITY_PLAN_DEPARTURE_HEADERS).toContain("Motivo no diagnóstico");
-    expect(INTEGRITY_PLAN_DEPARTURE_HEADERS).toContain("Situação na partida");
+    expect(INTEGRITY_PLAN_DEPARTURE_HEADERS).toContain("Situação da ação");
+    expect(INTEGRITY_PLAN_DEPARTURE_HEADERS).toContain("Progresso");
     const originCell = (sheet?.data?.[1] as Array<{ value?: string }>)[11];
     expect(originCell?.value).toBe("Não implementado");
   });
@@ -378,8 +379,8 @@ describe("getActionPlanExportData", () => {
       }),
     );
     const data = getActionPlanExportData(source ? [source] : []);
-    expect(data.rows[0]?.actionStatus).toBe("Não iniciado");
-    expect(data.rows[0]?.progressPercent).toBe(0);
+    expect(data.rows[0]?.actionStatus).toBe("Em andamento");
+    expect(data.rows[0]?.progressPercent).toBe(70);
     expect(data.rows[0]?.diagnosticOrigin).toBe("Evidência não apresentada");
   });
 });

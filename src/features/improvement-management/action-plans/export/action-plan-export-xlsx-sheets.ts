@@ -71,7 +71,7 @@ export function actionPlanExcelAutoFilterFeature<FileContent>(rowCount: number) 
   return excelAutoFilterFeature<FileContent>(ACTION_PLAN_EXPORT_HEADERS.length, rowCount);
 }
 
-/** Partida do plano: mesma ação, situação inicial e motivo congelado no diagnóstico. */
+/** Relatório do plano: origem do diagnóstico e progresso atual da ação. */
 export const INTEGRITY_PLAN_DEPARTURE_HEADERS = [
   "Formulário",
   "Organização",
@@ -81,8 +81,8 @@ export const INTEGRITY_PLAN_DEPARTURE_HEADERS = [
   "Área responsável",
   "Início",
   "Final",
-  "Situação na partida",
-  "Progresso na partida",
+  "Situação da ação",
+  "Progresso",
   "Pergunta de origem",
   "Motivo no diagnóstico",
   "Recomendação de origem",
@@ -115,7 +115,7 @@ export function buildIntegrityPlanDepartureXlsxSheets<FileContent>(
 ): Sheet<FileContent>[] {
   return [
     {
-      sheet: "Partida do plano",
+      sheet: "Ações do plano",
       stickyRowsCount: 1,
       dateFormat: "dd/mm/yyyy",
       columns: [

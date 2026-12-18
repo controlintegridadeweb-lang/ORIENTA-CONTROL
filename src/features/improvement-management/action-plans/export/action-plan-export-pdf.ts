@@ -379,7 +379,6 @@ function drawSummaryCard(
   cursor: Cursor,
   summary: ReturnType<typeof sectionActionSummary>,
   palette: GridPalette,
-  departure: boolean,
 ): Cursor {
   const cardH = 64;
   const cur = doc.ensureSpace(cursor, cardH + 18);
@@ -401,11 +400,11 @@ function drawSummaryCard(
       value: String(summary.total),
     },
     {
-      label: departure ? "Concluídas na partida" : "Concluídas",
+      label: "Concluídas",
       value: String(summary.completed),
     },
     {
-      label: departure ? "Progresso na partida" : "Execução média",
+      label: "Execução média",
       value: summary.averageProgress == null ? "—" : `${summary.averageProgress}%`,
     },
   ];
@@ -492,7 +491,7 @@ function drawSection(
   );
   onHeading?.();
   const summary = sectionActionSummary(section);
-  cur = drawSummaryCard(doc, cur, summary, palette, departure);
+  cur = drawSummaryCard(doc, cur, summary, palette);
 
   if (section.recommendations.length === 0) {
     return doc.drawParagraph(cur, "Nenhuma ação cadastrada nesta seção.", {
@@ -523,7 +522,7 @@ const DEPARTURE_TITLE = integrityPlanCoverTitle();
 const LIVE_INTRO =
   "Leitura por encadeamento: as ações formam o plano de cada seção; as seções compõem os eixos. As recomendações identificam a origem de cada ação.";
 const DEPARTURE_INTRO =
-  "Apresenta a construção inicial do Plano de integridade e compliance com base no diagnóstico realizado, reunindo as perguntas, os motivos identificados, as recomendações emitidas e as ações cadastradas, antes do início do acompanhamento.";
+  "Reúne as perguntas, os motivos do diagnóstico, as recomendações e as ações do plano de integridade e compliance, com a situação e o progresso atualizados.";
 
 export async function generateActionPlanPdf(
   data: ActionPlanExportData,

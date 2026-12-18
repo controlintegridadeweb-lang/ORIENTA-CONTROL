@@ -35,10 +35,7 @@ import { RECOMMENDATION_CARD_LABELS } from "@/features/improvement-management/re
 import { EmptyState } from "@/shared/ui/components/empty-state";
 import { formSurface } from "@/shared/layout/form-surface";
 import { formatLocalDate } from "@/shared/datetime/business-date";
-import {
-  displayedActionProgress,
-  RETURNED_ACTION_PROGRESS_GUIDANCE,
-} from "@/features/improvement-management/action-plans/plan-progress";
+import { RETURNED_ACTION_PROGRESS_GUIDANCE } from "@/features/improvement-management/action-plans/plan-progress";
 
 type Props = {
   role: SectionActionPlanWorkspaceRole;
@@ -110,7 +107,7 @@ function ActionExecution({
     adjustmentReturn.notes.every((note) => note.lifecycleStatus === "acknowledged");
   const progressSuspended =
     returnedForAdjustment && action.status !== "cancelled" && !provisionInformed;
-  const progress = displayedActionProgress(action.progressPercentage, progressSuspended);
+  const progress = action.progressPercentage;
   const sector = actionSector(action);
   const dueLabel = actionDueLabel(action);
   const awaitingAdjustment = adjustmentRequested && action.status !== "cancelled" && !provisionInformed;
@@ -477,7 +474,12 @@ function focusedActionInSection(
 export function SectionWorkspaceActions({ role, section, parentReturnTo }: Props) {
   const searchParams = useSearchParams();
   const focusedActionId = focusedActionInSection(section, searchParams.get("action"));
-  const returnPath = currentSectionWorkspacePath(role, section, "acoes", parentReturnTo);
+  const returnPath = currentSectionWorkspacePath(
+    role,
+    section,
+    role === "admin" ? "monitoramento" : "acoes",
+    parentReturnTo,
+  );
 
   return (
     <div className="space-y-4">

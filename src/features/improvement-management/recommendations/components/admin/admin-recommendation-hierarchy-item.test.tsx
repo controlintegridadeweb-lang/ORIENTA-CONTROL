@@ -147,7 +147,7 @@ describe("AdminRecommendationHierarchyItem", () => {
     expect(screen.getByRole("progressbar")).toBeTruthy();
   });
 
-  it("mostra andamento zerado quando a recomendação foi devolvida para ajuste", () => {
+  it("mostra o progresso gravado quando a recomendação foi devolvida para ajuste", () => {
     render(
       <AdminRecommendationHierarchyItem
         item={item({
@@ -180,8 +180,8 @@ describe("AdminRecommendationHierarchyItem", () => {
     );
 
     expect(screen.getByText("Solicitação de ajuste")).toBeTruthy();
-    expect(screen.getByText("0%")).toBeTruthy();
-    expect(screen.queryByText("100%")).toBeNull();
+    expect(screen.getByText("100%")).toBeTruthy();
+    expect(screen.queryByText("0%")).toBeNull();
     expect(screen.getByRole("progressbar")).toBeTruthy();
   });
 

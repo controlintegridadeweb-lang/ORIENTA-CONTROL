@@ -14,6 +14,24 @@ function first(value: string | string[] | undefined): string | null {
   return Array.isArray(value) ? value[0] ?? null : value ?? null;
 }
 
+/** A Visão geral e as Ações do administrador passaram para o Monitoramento da seção. */
+export function redirectAdminSectionToMonitoring(
+  rawSectionId: string,
+  searchParams: Record<string, string | string[] | undefined>,
+): never {
+  const sectionId = parseUuidParam(rawSectionId);
+  const cycleId = parseUuidParam(first(searchParams.cycleId));
+  if (!sectionId || !cycleId) redirect("/admin/plano-acao");
+  const query = new URLSearchParams({ cycleId });
+  const returnTo = adminReturnPathOrFallback(first(searchParams.returnTo), "");
+  if (returnTo) query.set("returnTo", returnTo);
+  const action = first(searchParams.action);
+  const panel = first(searchParams.panel);
+  if (action) query.set("action", action);
+  if (panel) query.set("panel", panel);
+  redirect(`/admin/plano-acao/secao/${sectionId}/monitoramento?${query.toString()}`);
+}
+
 export async function SectionActionPlanRoutePage({
   role,
   activeTab,

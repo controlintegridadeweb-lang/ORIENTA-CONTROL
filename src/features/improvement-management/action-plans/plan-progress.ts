@@ -10,20 +10,13 @@ export const PLAN_PROGRESS_CALCULATION_HINT = `${PLAN_PROGRESS_CALCULATION_LEAD}
 
 export const PROGRESS_PERCENTAGE_CANNOT_DECREASE = "progress_percentage_cannot_decrease";
 
-/** O percentual anterior deixa de valer enquanto a supervisão mantém o ajuste aberto. */
+/** A supervisão pediu revisão do percentual. O valor persistido continua visível. */
 export const RETURNED_ACTION_PROGRESS_GUIDANCE =
   "Reveja o progresso com base na orientação atual.";
 
-/** Texto do formulário que recebe o novo percentual depois que o ajuste zerou o andamento exibido. */
+/** Texto do formulário de correção: o percentual informado é o que vale no plano e nos relatórios. */
 export const RETURNED_ACTION_PROGRESS_RESET_HINT =
-  "O percentual anterior deixa de valer enquanto o ajuste está pendente. Informe o progresso atual. Depois de salvo, o novo percentual passa a ser o mínimo.";
-
-export function displayedActionProgress(
-  progressPercentage: number,
-  returnedForAdjustment: boolean,
-): number {
-  return returnedForAdjustment ? 0 : progressPercentage;
-}
+  "Ajuste o percentual conforme a execução atual. O valor salvo atualiza o plano e os relatórios de plano de integridade e compliance.";
 
 type ProgressBearingAction = {
   progressPercentage: number;

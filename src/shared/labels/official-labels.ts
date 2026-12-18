@@ -155,8 +155,9 @@ export const reportCatalogLabels = {
   bimonthlyCatalogCta: "Relatórios bimestrais",
   integrityPlanReportCta: "Relatórios (plano de integridade e compliance)",
   integrityPlanReportPdfHint:
-    "Partida do plano a partir do diagnóstico: pergunta, motivo, recomendação e ações cadastradas, antes do acompanhamento.",
-  integrityPlanReportXlsxHint: "Planilha da mesma partida, com uma linha por ação.",
+    "Pergunta, motivo, recomendação e ações do plano, com a situação e o progresso atualizados.",
+  integrityPlanReportXlsxHint:
+    "Planilha com uma linha por ação, incluindo a situação e o progresso atualizados.",
   monitoringNav: "Relatórios de monitoramento",
   monitoringPageDescription:
     "Relatórios gerados depois do plano de integridade e compliance, com as ações atualizadas no acompanhamento.",

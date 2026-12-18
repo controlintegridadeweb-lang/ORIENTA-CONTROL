@@ -22,10 +22,7 @@ import {
 } from "@/features/improvement-management/recommendations/components/recommendation-list-surface";
 import { RespondentRecommendationProgress } from "@/features/improvement-management/recommendations/components/respondent/respondent-recommendation-progress";
 import { countLabel } from "@/shared/format/count-label";
-import {
-  displayedActionProgress,
-  RETURNED_ACTION_PROGRESS_GUIDANCE,
-} from "@/features/improvement-management/action-plans/plan-progress";
+import { RETURNED_ACTION_PROGRESS_GUIDANCE } from "@/features/improvement-management/action-plans/plan-progress";
 import { usePagination } from "@/shared/hooks/use-pagination";
 import { formSurface } from "@/shared/layout/form-surface";
 import { typography } from "@/shared/layout/design-system";
@@ -267,20 +264,13 @@ export function SectionActionPlanAllActions({
                                         <div className="flex max-w-[9rem] items-center gap-2">
                                           <div className="min-w-0 flex-1">
                                             <RespondentRecommendationProgress
-                                              value={displayedActionProgress(
-                                                row.action.progressPercentage,
-                                                row.returnedForAdjustment,
-                                              )}
+                                              value={row.action.progressPercentage}
                                               size="sm"
                                               ariaLabel="Progresso"
                                             />
                                           </div>
                                           <span className="shrink-0 text-sm font-normal tabular-nums text-slate-800">
-                                            {displayedActionProgress(
-                                              row.action.progressPercentage,
-                                              row.returnedForAdjustment,
-                                            )}
-                                            %
+                                            {row.action.progressPercentage}%
                                           </span>
                                         </div>
                                         {row.returnedForAdjustment ? (

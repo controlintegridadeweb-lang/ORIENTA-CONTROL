@@ -26,8 +26,8 @@ function downloadBlob(blob: Blob, filename: string): void {
 }
 
 /**
- * Exporta a partida do plano de integridade e compliance a partir dos itens
- * já carregados. O progresso posterior permanece nos relatórios de monitoramento.
+ * Exporta o relatório do plano de integridade e compliance a partir dos itens
+ * já carregados, com a situação e o progresso gravados em cada ação.
  */
 export async function downloadIntegrityPlanDepartureReport(
   items: readonly RespondentRecommendationItem[],

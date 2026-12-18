@@ -131,11 +131,14 @@ export function SectionActionPlanWorkspace({
   const backLabel = role === "admin" ? adminReturnLabel(backPath) : respondentReturnLabel(backPath);
   const tabs = useMemo(() => {
     if (!section) return [];
-    return SECTION_WORKSPACE_TAB_ORDER.map((tab) => ({
+    const order = SECTION_WORKSPACE_TAB_ORDER.filter((tab) =>
+      role === "respondent" ? true : tab === "monitoramento",
+    );
+    return order.map((tab) => ({
       label: SECTION_WORKSPACE_TAB_LABELS[tab],
-      href: currentSectionWorkspacePath(role, section, tab),
+      href: currentSectionWorkspacePath(role, section, tab, returnTo),
     }));
-  }, [role, section]);
+  }, [returnTo, role, section]);
 
   if (loading && !section) return <SectionWorkspaceSkeleton />;
   if (error) {
@@ -165,6 +168,7 @@ export function SectionActionPlanWorkspace({
     );
   }
 
+  const contentTab = role === "admin" ? "monitoramento" : activeTab;
   const sectionStatus = sectionPlanStatusFromSection(section);
   const maxWidth = role === "admin" ? "max-w-7xl" : "max-w-6xl";
 
@@ -185,13 +189,15 @@ export function SectionActionPlanWorkspace({
         </div>
       </header>
 
-      <RecommendationDetailTabs tabs={tabs} aria-label="Seções do workspace" />
+      {tabs.length > 1 ? (
+        <RecommendationDetailTabs tabs={tabs} aria-label="Seções do workspace" />
+      ) : null}
 
-      {activeTab === "visao-geral" ? <SectionWorkspaceOverview section={section} /> : null}
-      {activeTab === "acoes" ? (
+      {contentTab === "visao-geral" ? <SectionWorkspaceOverview section={section} /> : null}
+      {contentTab === "acoes" ? (
         <SectionWorkspaceActions role={role} section={section} parentReturnTo={returnTo} />
       ) : null}
-      {activeTab === "monitoramento" ? (
+      {contentTab === "monitoramento" ? (
         <SectionWorkspaceMonitoring role={role} section={section} parentReturnTo={returnTo} />
       ) : null}
     </div>

@@ -299,7 +299,7 @@ describe("buildSectionActionPlanHierarchy", () => {
     expect(sectionRecommendationSituationSummary(section!.recommendations)).toBe(
       "1 solicitação de ajuste · 1 exceção em análise",
     );
-    expect(section?.metrics.progressPercentage).toBe(0);
+    expect(section?.metrics.progressPercentage).toBe(40);
     expect(sectionPlanStatusFromSection(section!)).toBe("in_progress");
   });
 

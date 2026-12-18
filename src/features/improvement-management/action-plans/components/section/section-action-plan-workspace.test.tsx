@@ -214,10 +214,14 @@ describe("SectionActionPlanWorkspace", () => {
     await waitFor(() => {
       expect(listAllActionPlansForCycle).toHaveBeenCalledWith("admin", CYCLE_ID);
     });
-    expect(screen.getByRole("link", { name: "Visão geral" }).getAttribute("href")).toContain(
-      `/admin/plano-acao/secao/${SECTION_ID}/visao-geral`,
-    );
-    expect(screen.getByRole("link", { name: "Visão geral" }).getAttribute("href")).not.toContain(REC_1);
+    expect(screen.queryByRole("navigation", { name: "Seções do workspace" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Visão geral" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Ações" })).toBeNull();
+    expect(screen.getByText("Formulário")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Setores responsáveis" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Recomendação 1.1" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Ação A1" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Visão geral" })).toBeNull();
   });
 
   it("recarrega a seção quando o cache do overview é invalidado", async () => {
@@ -299,7 +303,11 @@ describe("SectionWorkspaceMonitoring", () => {
 
     expect(screen.getByRole("heading", { name: "Monitoramento" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Geral" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.queryByRole("heading", { name: "Setores responsáveis" })).toBeNull();
+    expect(screen.getByText("Formulário")).toBeTruthy();
+    expect(screen.getByText("Recomendações")).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Setores responsáveis" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Recomendação 1.1" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Ação A1" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Situação das ações" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Execução média" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Progresso por ação" })).toBeTruthy();
@@ -313,6 +321,10 @@ describe("SectionWorkspaceMonitoring", () => {
     fireEvent.click(screen.getByRole("button", { name: "Específica" }));
 
     expect(screen.queryByRole("heading", { name: "Situação das ações" })).toBeNull();
+    expect(screen.queryByText("Formulário")).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Setores responsáveis" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Recomendação 1.1" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Ação A1" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Ação monitorada" })).toBeTruthy();
     expect(screen.getByLabelText("Ação monitorada")).toBeTruthy();
     expect(screen.getByRole("option", { name: "Criar página institucional da UCI" })).toBeTruthy();

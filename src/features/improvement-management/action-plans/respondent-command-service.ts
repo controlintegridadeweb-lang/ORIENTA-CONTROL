@@ -393,11 +393,23 @@ export class RespondentActionPlanCommandService {
         { path: "planId", message: "A correção precisa identificar a ação." },
       ]);
     }
+    // A função não tem DEFAULT. O cliente do Supabase remove chaves undefined,
+    // e o PostgREST responde PGRST202 — na tela, “recurso temporariamente indisponível”.
     return this.supabase.rpc("correct_respondent_action_plan", {
-      ...saveArgs,
+      p_actor_user_id: saveArgs.p_actor_user_id,
+      p_organization_id: saveArgs.p_organization_id,
       p_plan_id: planId,
-      p_execution_notes: saveArgs.p_execution_notes ?? undefined,
-      p_progress_update_description: saveArgs.p_progress_update_description ?? undefined,
+      p_recommendation_id: saveArgs.p_recommendation_id,
+      p_action_text: saveArgs.p_action_text,
+      p_due_date: saveArgs.p_due_date,
+      p_start_date: saveArgs.p_start_date,
+      p_responsible_sector: saveArgs.p_responsible_sector,
+      p_responsible_user_id: saveArgs.p_responsible_user_id,
+      p_progress_percentage: saveArgs.p_progress_percentage,
+      p_cancelled: saveArgs.p_cancelled,
+      p_expected_revision: saveArgs.p_expected_revision ?? null,
+      p_execution_notes: saveArgs.p_execution_notes,
+      p_progress_update_description: saveArgs.p_progress_update_description,
       p_supervision_note_ids: supervisionNoteIds,
     });
   }

@@ -4,7 +4,6 @@ import {
   type RecommendationStatus,
 } from "@/shared/domain/recommendation-status";
 import { compareActionPlanActions, type ActionPlanAction } from "./domain-model";
-import { displayedActionProgress } from "./plan-progress";
 
 export type SectionActionPlanSource = {
   cycleId: string;
@@ -122,8 +121,7 @@ function computeMetrics(
         cancelledActions += 1;
         continue;
       }
-      const returnedForAdjustment = recommendation.recommendationStatus === "adjustment_requested";
-      const progress = displayedActionProgress(action.progressPercentage, returnedForAdjustment);
+      const progress = action.progressPercentage;
       activeActions += 1;
       progressSum += progress;
       if (action.progressPercentage >= 100 || action.status === "completed") {

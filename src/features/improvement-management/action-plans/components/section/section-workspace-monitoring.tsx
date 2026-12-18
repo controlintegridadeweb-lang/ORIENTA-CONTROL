@@ -11,7 +11,11 @@ type Props = {
   parentReturnTo?: string | null;
 };
 
-export function SectionWorkspaceMonitoring({ role, section }: Props) {
+export function SectionWorkspaceMonitoring({ role, section, parentReturnTo }: Props) {
+  if (role === "admin") {
+    return <AdminSectionMonitoring section={section} parentReturnTo={parentReturnTo} />;
+  }
+
   if (section.actions.length === 0) {
     return (
       <EmptyState
@@ -19,10 +23,6 @@ export function SectionWorkspaceMonitoring({ role, section }: Props) {
         description={SECTION_PLAN_EMPTY.monitoringDescription}
       />
     );
-  }
-
-  if (role === "admin") {
-    return <AdminSectionMonitoring section={section} />;
   }
 
   return <SectionActionMonitoring role={role} section={section} />;

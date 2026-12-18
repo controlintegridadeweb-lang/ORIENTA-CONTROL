@@ -6,7 +6,6 @@ import {
   progressFromPlan,
   progressFromPlans,
   assertProgressDoesNotDecrease,
-  displayedActionProgress,
   progressCannotDecreaseMessage,
   PROGRESS_PERCENTAGE_CANNOT_DECREASE,
 } from "./plan-progress";
@@ -31,13 +30,6 @@ function action(
     slaLabel: "ok",
   };
 }
-
-describe("displayedActionProgress", () => {
-  it("zera o percentual exibido enquanto a ação está devolvida para ajuste", () => {
-    expect(displayedActionProgress(100, true)).toBe(0);
-    expect(displayedActionProgress(40, false)).toBe(40);
-  });
-});
 
 describe("deriveActionStatus", () => {
   it("deriva situação a partir do percentual informado", () => {

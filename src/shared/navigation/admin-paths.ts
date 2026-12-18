@@ -38,7 +38,7 @@ export function adminSectionActionWorkspaceHref(
   return `${ADMIN_BASE_PATH}/plano-acao/secao/${safeSectionId}/${tab}?${params.toString()}`;
 }
 
-/** Entrada canônica do plano da seção — abre em Ações, onde estão as recomendações. */
+/** Entrada canônica do plano da seção — abre no Monitoramento, com o panorama e as ações. */
 export function adminSectionPlanEntryHref(
   sectionId: string,
   cycleId: string,
@@ -47,5 +47,5 @@ export function adminSectionPlanEntryHref(
   if (!parseUuidParam(sectionId) || !parseUuidParam(cycleId)) {
     return fallbackPath;
   }
-  return adminSectionActionWorkspaceHref(sectionId, cycleId, "acoes");
+  return adminSectionActionWorkspaceHref(sectionId, cycleId, "monitoramento");
 }

@@ -324,9 +324,9 @@ function adjustmentOpenAt(
 }
 
 /**
- * Enquanto o ajuste está aberto, a coluna mostra 0%. Considerar o ajuste
- * atendido devolve o percentual gravado. Encerrar para um novo ajuste mantém
- * 0% até o órgão informar outro percentual.
+ * O pedido de ajuste mostra a queda para 0% até o órgão gravar outro percentual.
+ * Essa gravação passa a valer na hora, também nos eventos seguintes e nos relatórios.
+ * Encerrar para um novo ajuste volta a 0% até a próxima gravação.
  */
 function withDisplayedProgress(
   entries: ActionHistoryEntry[],
@@ -336,31 +336,40 @@ function withDisplayedProgress(
 ): ActionHistoryEntry[] {
   let stored: number | null = null;
   let displayed: number | null = null;
+  let informedDuringAdjustment = false;
   return [...entries].sort(compareHistory).map((entry) => {
     const nextStored = storedById.get(entry.id);
     const opening = windows.find((window) => window.id === entry.id);
     const closing = windows.find((window) => entry.id === `${window.id}:resolution`);
-    const suspended = adjustmentOpenAt(entry.occurredAt, windows);
+    const suspended = adjustmentOpenAt(entry.occurredAt, windows, opening?.id);
     const informsProgress = progressUpdateIds.has(entry.id);
 
     let progress: string;
     if (opening) {
       const from = displayed;
       displayed = 0;
+      informedDuringAdjustment = false;
       progress = from === null || from === 0 ? "0%" : `${from}% → 0%`;
-    } else if (suspended) {
+    } else if (informsProgress && suspended && nextStored !== undefined) {
+      const from = displayed ?? 0;
+      displayed = nextStored;
+      informedDuringAdjustment = true;
+      progress = from === nextStored ? `${nextStored}%` : `${from}% → ${nextStored}%`;
+    } else if (informsProgress && nextStored !== undefined) {
+      displayed = nextStored;
+      progress = entry.progress;
+    } else if (suspended && !informedDuringAdjustment) {
       displayed = 0;
       progress = "0%";
-    } else if (closing && !closing.restoresProgress) {
+    } else if (closing && !closing.restoresProgress && !informedDuringAdjustment) {
       displayed = 0;
+      informedDuringAdjustment = false;
       progress = "0%";
     } else if (closing?.restoresProgress) {
-      displayed = stored ?? 0;
+      displayed = stored ?? displayed ?? 0;
+      informedDuringAdjustment = false;
       progress = `${displayed}%`;
-    } else if (displayed === 0 && informsProgress && nextStored !== undefined) {
-      displayed = nextStored;
-      progress = nextStored === 0 ? "0%" : `0% → ${nextStored}%`;
-    } else if (displayed === 0) {
+    } else if (displayed === 0 && !informedDuringAdjustment) {
       progress = "0%";
     } else if (nextStored !== undefined) {
       displayed = nextStored;

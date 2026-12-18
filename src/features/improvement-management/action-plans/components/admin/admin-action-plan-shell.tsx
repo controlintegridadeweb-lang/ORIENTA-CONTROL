@@ -196,7 +196,7 @@ export function AdminActionPlanShell({
       ? "As organizações aparecem da maior concentração de risco e atraso para a menor. Abra a organização para ver os planos por eixo e seção."
       : listView === "actions"
         ? "Cada página lista ações na ordem do diagnóstico. A numeração A1, A2 é a posição da ação na seção."
-        : "Cada página reúne seções inteiras, com a situação e o progresso de todas as ações da seção. Abra a seção para a visão geral, as ações e o monitoramento.";
+        : "Cada página reúne seções inteiras, com a situação e o progresso de todas as ações da seção. Abra a seção para o monitoramento.";
   const pageItemCount =
     listView === "organization"
       ? new Set(items.map((item) => item.organizationId)).size

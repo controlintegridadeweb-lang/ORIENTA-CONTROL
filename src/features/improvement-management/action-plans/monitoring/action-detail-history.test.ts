@@ -244,7 +244,7 @@ describe("buildActionHistory", () => {
 
     expect(items.find((item) => item.id === "note-pending")?.progress).toBe("100% → 0%");
     expect(items.find((item) => item.id === "note-pending:response")?.progress).toBe("0%");
-    expect(items.find((item) => item.id === "progress-2")?.progress).toBe("0%");
+    expect(items.find((item) => item.id === "progress-2")?.progress).toBe("0% → 40%");
     expect(items.find((item) => item.id === "progress-2")?.update).toBe("Revisão após o ajuste.");
     expect(items.find((item) => item.id === "note-pending:resolution")?.situation).toBe("Ajuste atendido");
     expect(items.find((item) => item.id === "note-pending:resolution")?.progress).toBe("40%");

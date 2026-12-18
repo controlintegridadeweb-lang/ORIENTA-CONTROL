@@ -91,7 +91,7 @@ describe("summarize (admin)", () => {
 });
 
 describe("toAdminItem", () => {
-  it("zera o andamento exibido enquanto a recomendação está devolvida para ajuste", () => {
+  it("mantém o progresso gravado enquanto a recomendação está devolvida para ajuste", () => {
     const item = toAdminItem(
       makeRow({
         recommendationStatus: "adjustment_requested",
@@ -99,7 +99,7 @@ describe("toAdminItem", () => {
       }),
     );
 
-    expect(item.progress).toBe(0);
+    expect(item.progress).toBe(100);
     expect(item.recommendationStatus).toBe("adjustment_requested");
   });
 });

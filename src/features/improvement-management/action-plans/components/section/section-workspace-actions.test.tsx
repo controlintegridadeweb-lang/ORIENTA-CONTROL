@@ -460,7 +460,7 @@ describe("SectionWorkspaceActions — devolução da supervisão", () => {
     expect(follows(guidance, adjust)).toBe(true);
     expect(follows(progressLabel, adjust)).toBe(true);
     expect(follows(adjust, manage)).toBe(true);
-    expect(screen.getByText("0%")).toBeTruthy();
+    expect(screen.getByText("40%")).toBeTruthy();
     expect(screen.queryByText("Não há ajuste para fazer nesta ação.")).toBeNull();
     expect(screen.queryByRole("button", { name: "Atualizar andamento" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Informar o que foi feito" })).toBeNull();
@@ -491,9 +491,11 @@ describe("SectionWorkspaceActions — devolução da supervisão", () => {
       screen.getByText("Esse texto fica no andamento da ação e é enviado à supervisão."),
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "+ Adicionar comprovante" })).toBeTruthy();
-    expect(screen.getByText(/O percentual anterior deixa de valer enquanto o ajuste está pendente/)).toBeTruthy();
+    expect(
+      screen.getByText(/Ajuste o percentual conforme a execução atual/),
+    ).toBeTruthy();
     expect(screen.getByText(/Para alterar este prazo, use a opção/)).toBeTruthy();
-    expect((screen.getByRole("slider") as HTMLInputElement).value).toBe("0");
+    expect((screen.getByRole("slider") as HTMLInputElement).value).toBe("40");
     expect(screen.queryByText(/O percentual atual \(40%\)/)).toBeNull();
     expect(await screen.findByRole("option", { name: "Ana Respondente — ana@org.test" })).toBeTruthy();
     expect(
@@ -576,7 +578,7 @@ describe("SectionWorkspaceActions — devolução da supervisão", () => {
     expect(screen.queryByRole("heading", { name: "Atualizar andamento" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Documentos e comprovantes" })).toBeTruthy();
     expect(screen.queryByText("Esta ação já está concluída. O percentual permanece em 100%.")).toBeNull();
-    expect((screen.getByRole("slider") as HTMLInputElement).value).toBe("0");
+    expect((screen.getByRole("slider") as HTMLInputElement).value).toBe("100");
     unmount();
 
     render(

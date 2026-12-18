@@ -46,27 +46,25 @@ export function toActionPlanExportSourceFromRespondent(
 }
 
 /**
- * Ação na partida: o cadastro nasce sem progresso. Acompanhamento posterior
- * fica nos relatórios de monitoramento, não nesta fotografia.
+ * Relatório do plano: preserva a origem do diagnóstico e leva a situação
+ * e o progresso já gravados na ação.
  */
-function projectDepartureAction(plan: ActionPlanAction): ActionPlanAction {
+function projectPlanAction(plan: ActionPlanAction): ActionPlanAction {
   return {
     ...plan,
-    progressPercentage: 0,
-    status: "not_started",
     observations: null,
-    updatedAt: plan.createdAt?.trim() ? plan.createdAt : "",
+    updatedAt: plan.createdAt?.trim() ? plan.createdAt : plan.updatedAt,
   };
 }
 
-/** Partida do plano: origem do diagnóstico e ações como foram cadastradas. */
+/** Origem do diagnóstico e ações com o progresso atual. */
 export function toDepartureActionPlanSourceFromRespondent(
   item: RespondentRecommendationItem,
 ): RecommendationPortfolioExportSource {
   return {
     ...toActionPlanExportSourceFromRespondent(item),
     diagnosticOrigin: recommendationTypeLabel(item.recommendationType),
-    plans: item.plans.map(projectDepartureAction),
+    plans: item.plans.map(projectPlanAction),
   };
 }
 
@@ -79,7 +77,7 @@ export function toDepartureActionPlanSourceFromAdmin(
   return {
     ...source,
     diagnosticOrigin: recommendationTypeLabel(item.recommendationType),
-    plans: source.plans.map(projectDepartureAction),
+    plans: source.plans.map(projectPlanAction),
   };
 }
 
