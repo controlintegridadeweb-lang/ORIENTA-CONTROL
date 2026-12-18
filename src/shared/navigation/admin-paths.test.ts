@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  adminRecommendationDocumentHref,
   adminSectionActionWorkspaceHref,
+  adminSectionFocusedPlanHref,
   adminSectionPlanEntryHref,
 } from "./admin-paths";
 
@@ -31,5 +33,22 @@ describe("adminSectionPlanEntryHref", () => {
 
   it("volta ao fallback quando os identificadores são inválidos", () => {
     expect(adminSectionPlanEntryHref("invalida", CYCLE_ID, "/admin/plano-acao")).toBe("/admin/plano-acao");
+  });
+});
+
+describe("destinos da recomendação administrativa", () => {
+  it("consulta o documento e destaca a ação no plano da seção", () => {
+    expect(adminRecommendationDocumentHref(FIRST_RECOMMENDATION_ID, "/admin/recomendacoes")).toBe(
+      `/admin/recomendacoes/${FIRST_RECOMMENDATION_ID}/visao-geral?returnTo=%2Fadmin%2Frecomendacoes`,
+    );
+    expect(
+      adminSectionFocusedPlanHref(SECTION_ID, CYCLE_ID, {
+        returnTo: "/admin/plano-acao",
+        actionId: "plan-1",
+      }),
+    ).toBe(
+      `/admin/plano-acao/secao/${SECTION_ID}/monitoramento?cycleId=${CYCLE_ID}&returnTo=%2Fadmin%2Fplano-acao&action=plan-1`,
+    );
+    expect(adminSectionFocusedPlanHref("invalida", CYCLE_ID)).toBeNull();
   });
 });

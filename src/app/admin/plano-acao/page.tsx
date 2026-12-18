@@ -3,6 +3,7 @@ import { AdminActionPlanShell } from "@/features/improvement-management/action-p
 import type { AdminPlanFiltersState } from "@/features/improvement-management/action-plans/components/admin/admin-action-plan-filters";
 import type { AdminMonitoringViewMode } from "@/features/improvement-management/monitoring/components/admin-monitoring-view-switcher";
 import { firstSearchParam } from "@/features/admin/search-params";
+import { adminRecommendationDocumentHref } from "@/shared/navigation/admin-paths";
 import { queryPath } from "@/shared/navigation/query-path";
 import {
   isInvalidUuidParam,
@@ -40,7 +41,7 @@ export default async function AdminPlanoAcaoPage({
   };
 
   if (recommendationId) {
-    redirect(`/admin/plano-acao/${encodeURIComponent(recommendationId)}/visao-geral`);
+    redirect(adminRecommendationDocumentHref(recommendationId));
   }
 
   const hasInvalidIdentifier =

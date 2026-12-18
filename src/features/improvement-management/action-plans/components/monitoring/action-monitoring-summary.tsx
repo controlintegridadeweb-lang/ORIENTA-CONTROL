@@ -14,6 +14,7 @@ import { PanelSection } from "@/shared/ui/components/panel-section";
 import { OverviewSoftPanel } from "@/features/improvement-management/recommendations/components/hub/overview-section-primitives";
 import { formSurface } from "@/shared/layout/form-surface";
 import { RETURNED_ACTION_PROGRESS_GUIDANCE } from "@/features/improvement-management/action-plans/plan-progress";
+import { useAdjustmentProgress } from "@/features/improvement-management/action-plans/components/section/adjustment-progress";
 import { typography } from "@/shared/layout/design-system";
 
 function responsibleAreaLabel(plan: ActionPlanAction): string {
@@ -43,8 +44,12 @@ type Props = {
   showDeadlineChangeTag?: boolean;
   /** Ações concluídas cuja recomendação foi devolvida para ajuste. */
   adjustmentRequestedActionIds?: ReadonlySet<string>;
+  /** Conclusões enviadas que a supervisão ainda não aceitou. */
+  awaitingAcceptanceActionIds?: ReadonlySet<string>;
   /** O ajuste foi encerrado para um novo pedido e o percentual ainda não foi regravado. */
   progressHeldAtZero?: boolean;
+  /** "Ajuste atendido" sem gravação nova não devolve o 100% anterior. */
+  progressNotRestored?: boolean;
 };
 
 export function ActionMonitoringSummary({
@@ -54,8 +59,11 @@ export function ActionMonitoringSummary({
   detailsHref,
   showDeadlineChangeTag = false,
   adjustmentRequestedActionIds,
+  awaitingAcceptanceActionIds,
   progressHeldAtZero = false,
+  progressNotRestored = false,
 }: Props) {
+  const adjustmentProgress = useAdjustmentProgress();
   return (
     <PanelSection title="Ação monitorada" size="compact">
       {plans.length === 0 ? (
@@ -88,13 +96,15 @@ export function ActionMonitoringSummary({
                     value={
                       <span className="inline-flex flex-wrap items-center gap-2">
                         <span>
-                          {completionPendingAdjustment(
-                            selectedPlan.status,
-                            adjustmentRequestedActionIds?.has(selectedPlan.id) === true ||
-                              progressHeldAtZero,
-                          )
-                            ? COMPLETION_PENDING_ADJUSTMENT_LABEL
-                            : PLAN_STATUS_LABELS[selectedPlan.status]}
+                          {awaitingAcceptanceActionIds?.has(selectedPlan.id)
+                            ? "Aguardando aceite"
+                            : completionPendingAdjustment(
+                                selectedPlan.status,
+                                adjustmentRequestedActionIds?.has(selectedPlan.id) === true ||
+                                  progressHeldAtZero,
+                              )
+                              ? COMPLETION_PENDING_ADJUSTMENT_LABEL
+                              : PLAN_STATUS_LABELS[selectedPlan.status]}
                         </span>
                         {showDeadlineChangeTag && selectedPlan.pendingDeadlineChangeRequest ? (
                           <DeadlineChangeRequestTag />
@@ -104,19 +114,34 @@ export function ActionMonitoringSummary({
                   />
                   <Field
                     label="Progresso"
-                    value={
-                      (adjustmentRequestedActionIds?.has(selectedPlan.id) || progressHeldAtZero) &&
-                      selectedPlan.status !== "cancelled" ? (
+                    value={(() => {
+                      const adjustmentRequested =
+                        adjustmentRequestedActionIds?.has(selectedPlan.id) === true;
+                      const awaitsAcceptance =
+                        awaitingAcceptanceActionIds?.has(selectedPlan.id) === true;
+                      const informed = adjustmentProgress?.provisionByActionId.get(selectedPlan.id);
+                      const previousStillCounts = !adjustmentRequested || informed === true;
+                      const showZero =
+                        selectedPlan.status !== "cancelled" &&
+                        (awaitsAcceptance ||
+                          progressHeldAtZero ||
+                          progressNotRestored ||
+                          (adjustmentRequested && !previousStillCounts));
+                      if (!showZero) return `${selectedPlan.progressPercentage}%`;
+                      const explainAdjustment =
+                        !awaitsAcceptance &&
+                        !(progressNotRestored && !adjustmentRequested && !progressHeldAtZero);
+                      return (
                         <span>
                           0%
-                          <span className="mt-1 block text-slate-600">
-                            {RETURNED_ACTION_PROGRESS_GUIDANCE}
-                          </span>
+                          {explainAdjustment ? (
+                            <span className="mt-1 block text-slate-600">
+                              {RETURNED_ACTION_PROGRESS_GUIDANCE}
+                            </span>
+                          ) : null}
                         </span>
-                      ) : (
-                        `${selectedPlan.progressPercentage}%`
-                      )
-                    }
+                      );
+                    })()}
                   />
                   <Field label="Início" value={formatLocalDate(selectedPlan.startDate)} />
                   <Field label="Prazo final" value={formatLocalDate(selectedPlan.dueDate)} />

@@ -10,12 +10,14 @@ import {
   buildSectionActionPlanHierarchy,
   sectionActionPlanSourcesFromListItems,
 } from "@/features/improvement-management/action-plans/section-action-plan-model";
-import { recommendationWorkspacePath } from "@/features/improvement-management/action-plans/components/section/section-workspace-navigation";
 import {
   SectionActionPlanHierarchyList,
   type SectionPlanContentView,
 } from "@/features/improvement-management/action-plans/components/section/section-action-plan-hierarchy-list";
-import { adminSectionPlanEntryHref } from "@/shared/navigation/admin-paths";
+import {
+  adminSectionFocusedPlanHref,
+  adminSectionPlanEntryHref,
+} from "@/shared/navigation/admin-paths";
 import { currentAdminListPath, withAdminReturnPath } from "@/shared/navigation/admin-navigation-context";
 
 type Props = {
@@ -76,8 +78,11 @@ export function AdminActionPlanList({
       }
       showDeadlineChangeTag
       actionLinkLabel="Ver ação"
-      actionHref={(_section, recommendationId, actionId) =>
-        recommendationWorkspacePath("admin", recommendationId, "acoes", returnTo, { actionId })
+      actionHref={(section, _recommendationId, actionId) =>
+        adminSectionFocusedPlanHref(section.sectionId, section.cycleId, {
+          returnTo,
+          actionId,
+        }) ?? returnTo
       }
     />
   );

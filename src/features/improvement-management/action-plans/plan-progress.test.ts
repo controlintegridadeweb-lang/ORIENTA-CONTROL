@@ -3,6 +3,7 @@ import type { ActionPlanAction } from "@/features/improvement-management/action-
 import {
   calculatePlanProgress,
   deriveActionStatus,
+  displayedActionProgress,
   progressFromPlan,
   progressFromPlans,
   assertProgressDoesNotDecrease,
@@ -70,6 +71,49 @@ describe("assertProgressDoesNotDecrease", () => {
     expect(progressCannotDecreaseMessage(20)).toBe(
       "O progresso da ação não pode ser reduzido. O percentual atual é 20%.",
     );
+  });
+});
+
+describe("displayedActionProgress", () => {
+  it("mantém o percentual gravado fora de um ajuste", () => {
+    expect(
+      displayedActionProgress(100, { adjustmentRequested: false, provisionInformed: null }),
+    ).toBe(100);
+  });
+
+  it("zera o percentual anterior enquanto a correção não foi informada", () => {
+    expect(
+      displayedActionProgress(100, { adjustmentRequested: true, provisionInformed: false }),
+    ).toBe(0);
+    expect(
+      displayedActionProgress(100, { adjustmentRequested: true, provisionInformed: null }),
+    ).toBe(0);
+  });
+
+  it("volta a contar o percentual gravado depois que o órgão informa a correção", () => {
+    expect(
+      displayedActionProgress(40, { adjustmentRequested: true, provisionInformed: true }),
+    ).toBe(40);
+  });
+
+  it("não conta 100% enquanto a conclusão aguarda aceite", () => {
+    expect(
+      displayedActionProgress(100, {
+        adjustmentRequested: false,
+        provisionInformed: true,
+        awaitingAcceptance: true,
+      }),
+    ).toBe(0);
+  });
+
+  it("não altera ação cancelada", () => {
+    expect(
+      displayedActionProgress(80, {
+        cancelled: true,
+        adjustmentRequested: true,
+        provisionInformed: false,
+      }),
+    ).toBe(80);
   });
 });
 

@@ -1,7 +1,5 @@
 import { redirect } from "next/navigation";
-import { firstSearchParam } from "@/features/admin/search-params";
-import { adminPlanoAcaoDetailHref } from "@/shared/navigation/admin-paths";
-import { withAdminReturnPath } from "@/shared/navigation/admin-navigation-context";
+import { redirectLegacyAdminRecommendationPlan } from "@/features/improvement-management/action-plans/admin-recommendation-plan-redirect";
 import { parseUuidParam } from "@/shared/validation/uuid";
 
 type Props = {
@@ -11,16 +9,7 @@ type Props = {
 
 export default async function AdminPlanoAcaoDetailIndexPage({ params, searchParams }: Props) {
   const { recommendationId: rawId } = await params;
-  const sp = await searchParams;
   const recommendationId = parseUuidParam(rawId);
-  if (!recommendationId) {
-    redirect("/admin/plano-acao");
-  }
-
-  redirect(
-    withAdminReturnPath(
-      adminPlanoAcaoDetailHref(recommendationId, "visao-geral"),
-      firstSearchParam(sp, "returnTo"),
-    ),
-  );
+  if (!recommendationId) redirect("/admin/plano-acao");
+  await redirectLegacyAdminRecommendationPlan(recommendationId, "document", await searchParams);
 }

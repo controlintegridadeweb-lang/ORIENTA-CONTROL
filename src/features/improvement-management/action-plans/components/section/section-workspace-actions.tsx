@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { ListChecks, Plus } from "lucide-react";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import type { SectionActionPlanGroup, SectionActionPlanRecommendation } from "@/features/improvement-management/action-plans/section-action-plan-model";
@@ -32,15 +32,35 @@ import {
   recommendationCardShell,
 } from "@/features/improvement-management/recommendations/components/recommendation-list-surface";
 import { RECOMMENDATION_CARD_LABELS } from "@/features/improvement-management/recommendations/components/respondent/recommendation-card-view-model";
+import { usePagination } from "@/shared/hooks/use-pagination";
 import { EmptyState } from "@/shared/ui/components/empty-state";
+import { Pagination } from "@/shared/ui/components/pagination";
 import { formSurface } from "@/shared/layout/form-surface";
 import { formatLocalDate } from "@/shared/datetime/business-date";
-import { RETURNED_ACTION_PROGRESS_GUIDANCE } from "@/features/improvement-management/action-plans/plan-progress";
+import {
+  completionAwaitsAcceptance,
+  displayedActionProgress,
+  RETURNED_ACTION_PROGRESS_GUIDANCE,
+} from "@/features/improvement-management/action-plans/plan-progress";
+import {
+  notesForAction,
+  useRecommendationAdjustmentLoad,
+} from "@/features/improvement-management/action-plans/components/section/adjustment-progress";
+
+/** Cada cartão traz a recomendação inteira; cinco por página evita a rolagem contínua. */
+export const SECTION_ACTION_PAGE_SIZE = 5;
 
 type Props = {
   role: SectionActionPlanWorkspaceRole;
   section: SectionActionPlanGroup;
   parentReturnTo?: string | null;
+  /**
+   * Quando falso, `action` na URL só escolhe o acompanhamento.
+   * A lista da seção permanece inteira.
+   */
+  pinFocusedAction?: boolean;
+  /** Conteúdo da ação no monitoramento do administrador. */
+  actionFollowUp?: (actionId: string) => ReactNode;
 };
 
 function actionGuidance(action: ActionPlanAction, awaitingAcceptance: boolean): string {
@@ -56,8 +76,8 @@ function actionGuidance(action: ActionPlanAction, awaitingAcceptance: boolean): 
   return "O percentual precisa acompanhar o que já foi executado.";
 }
 
-function showActionProgress(action: ActionPlanAction): boolean {
-  return action.status !== "cancelled" && action.progressPercentage > 0 && action.progressPercentage < 100;
+function showActionProgress(progress: number, force: boolean): boolean {
+  return force || progress > 0;
 }
 
 function actionSector(action: ActionPlanAction): string {
@@ -88,6 +108,8 @@ function ActionExecution({
   returnedForAdjustment,
   awaitingAcceptance,
   adjustmentReturn,
+  provisionInformed,
+  followUp = null,
 }: {
   role: SectionActionPlanWorkspaceRole;
   recommendationId: string;
@@ -99,15 +121,23 @@ function ActionExecution({
   /** A execução foi concluída e a supervisão ainda não respondeu o aceite. */
   awaitingAcceptance: boolean;
   adjustmentReturn: AdjustmentReturn | null;
+  /** null enquanto as orientações do ajuste ainda não foram lidas. */
+  provisionInformed: boolean | null;
+  followUp?: ReactNode;
 }) {
   const [correctionOpen, setCorrectionOpen] = useState(false);
-  const provisionInformed =
-    adjustmentReturn?.state === "ready" &&
-    adjustmentReturn.notes.length > 0 &&
-    adjustmentReturn.notes.every((note) => note.lifecycleStatus === "acknowledged");
   const progressSuspended =
-    returnedForAdjustment && action.status !== "cancelled" && !provisionInformed;
-  const progress = action.progressPercentage;
+    returnedForAdjustment && action.status !== "cancelled" && provisionInformed !== true;
+  const awaitsAcceptance = completionAwaitsAcceptance(
+    awaitingAcceptance ? "awaiting_approval" : "",
+    action.status,
+  );
+  const progress = displayedActionProgress(action.progressPercentage, {
+    cancelled: action.status === "cancelled",
+    adjustmentRequested: returnedForAdjustment,
+    provisionInformed,
+    awaitingAcceptance: awaitsAcceptance,
+  });
   const sector = actionSector(action);
   const dueLabel = actionDueLabel(action);
   const awaitingAdjustment = adjustmentRequested && action.status !== "cancelled" && !provisionInformed;
@@ -133,24 +163,26 @@ function ActionExecution({
       ) : null}
 
       <div className="space-y-4 border-t border-slate-100 pt-4">
-        {provisionInformed ? (
+        {returnedForAdjustment && provisionInformed === true ? (
           <p className={recommendationCardType.meta}>
             Providência informada. Aguardando a decisão da supervisão.
           </p>
         ) : null}
-        {awaitingAdjustment || provisionInformed ? null : (
+        {awaitingAdjustment || (returnedForAdjustment && provisionInformed === true) ? null : (
           <>
             {role === "respondent" && !returnedForAdjustment && !awaitingAcceptance && action.status !== "cancelled" ? (
               <p className={recommendationCardType.meta}>Não há ajuste para fazer nesta ação.</p>
             ) : null}
-            <p className={recommendationCardType.content}>{actionGuidance(action, awaitingAcceptance)}</p>
+            {role === "respondent" ? (
+              <p className={recommendationCardType.content}>{actionGuidance(action, awaitingAcceptance)}</p>
+            ) : null}
           </>
         )}
-        {sector || dueLabel || progressSuspended || showActionProgress(action) ? (
+        {sector || dueLabel || showActionProgress(progress, progressSuspended || awaitsAcceptance) ? (
           <dl className="grid grid-cols-1 gap-y-4 sm:grid-cols-[minmax(0,0.8fr)_minmax(0,0.9fr)_minmax(16rem,1.5fr)] sm:items-start sm:gap-x-8">
             <ActionFact label="Responsável">{sector}</ActionFact>
             <ActionFact label="Prazo">{dueLabel}</ActionFact>
-            {progressSuspended || showActionProgress(action) ? (
+            {showActionProgress(progress, progressSuspended || awaitsAcceptance) ? (
               <div className="min-w-0 sm:col-start-3">
                 <dt className={recommendationCardType.caption}>
                   {RECOMMENDATION_CARD_LABELS.progressState}
@@ -185,7 +217,7 @@ function ActionExecution({
             actionLabel={actionLabel}
             adjustmentRequested={awaitingAdjustment}
             awaitingAcceptance={awaitingAcceptance}
-            waitingSupervision={provisionInformed}
+            waitingSupervision={returnedForAdjustment && provisionInformed === true}
             correctionGuidance={
               adjustmentReturn
                 ? { state: adjustmentReturn.state, notes: adjustmentReturn.notes }
@@ -194,6 +226,7 @@ function ActionExecution({
             onCorrectionOpenChange={setCorrectionOpen}
           />
         </div>
+        {followUp ? <div className="space-y-4 border-t border-slate-100 pt-4">{followUp}</div> : null}
       </div>
     </section>
   );
@@ -245,20 +278,6 @@ function useAdjustmentReturnNotes(recommendationId: string, enabled: boolean): A
     return { state: "loading", notes: [] };
   }
   return { state: loaded.state, notes: loaded.notes };
-}
-
-function notesForAction(
-  notes: SupervisionNoteEntry[],
-  actionId: string,
-  actionIds: readonly string[],
-): SupervisionNoteEntry[] {
-  const knownIds = new Set(actionIds);
-  const carriesUnassigned = actionId === actionIds[0];
-  return notes.filter((note) => {
-    if (note.actionPlanId === actionId) return true;
-    if (!carriesUnassigned) return false;
-    return !note.actionPlanId || !knownIds.has(note.actionPlanId);
-  });
 }
 
 function supervisionCommentAttribution(note: SupervisionNoteEntry, actionId: string): string {
@@ -324,6 +343,7 @@ function RecommendationExecutionCard({
   recommendationIndex,
   returnPath,
   focusedActionId = null,
+  actionFollowUp,
 }: {
   role: SectionActionPlanWorkspaceRole;
   section: SectionActionPlanGroup;
@@ -331,6 +351,7 @@ function RecommendationExecutionCard({
   recommendationIndex: number;
   returnPath: string;
   focusedActionId?: string | null;
+  actionFollowUp?: (actionId: string) => ReactNode;
 }) {
   const baseId = useId();
   const questionId = `${baseId}-question`;
@@ -341,12 +362,14 @@ function RecommendationExecutionCard({
   const canCreateAnother =
     role === "respondent" && !focusedActionId && recommendation.actions.length > 0;
   const responsible = useActionPlanResponsibleMembers(canCreateAnother && creating);
-  const adjustmentRequested =
-    role === "respondent" && recommendation.recommendationStatus === "adjustment_requested";
-  const adjustmentNotes = useAdjustmentReturnNotes(
+  const returnedForAdjustment = recommendation.recommendationStatus === "adjustment_requested";
+  const adjustmentRequested = role === "respondent" && returnedForAdjustment;
+  const sharedNotes = useRecommendationAdjustmentLoad(recommendation.recommendationId);
+  const localNotes = useAdjustmentReturnNotes(
     recommendation.recommendationId,
-    adjustmentRequested,
+    returnedForAdjustment && sharedNotes === null,
   );
+  const adjustmentNotes = sharedNotes ?? localNotes;
   const actionIds = recommendation.actions.map((action) => action.id);
 
   return (
@@ -435,6 +458,13 @@ function RecommendationExecutionCard({
                 adjustmentRequested &&
                 actionIndex === 0 &&
                 (adjustmentNotes.state !== "ready" || adjustmentNotes.notes.length === 0);
+              const provisionInformed =
+                !returnedForAdjustment || action.status === "cancelled"
+                  ? true
+                  : adjustmentNotes.state === "ready"
+                    ? notes.length > 0 &&
+                      notes.every((note) => note.lifecycleStatus === "acknowledged")
+                    : null;
               return (
                 <ActionExecution
                   key={action.id}
@@ -443,13 +473,15 @@ function RecommendationExecutionCard({
                   action={action}
                   actionLabel={`Ação A${actionNumberInSection(section, recommendationIndex, actionIndex)}`}
                   adjustmentRequested={adjustmentRequested}
-                  returnedForAdjustment={recommendation.recommendationStatus === "adjustment_requested"}
+                  returnedForAdjustment={returnedForAdjustment}
                   awaitingAcceptance={recommendation.recommendationStatus === "awaiting_approval"}
                   adjustmentReturn={
                     adjustmentRequested
                       ? { state: adjustmentNotes.state, notes, showStatus }
                       : null
                   }
+                  provisionInformed={provisionInformed}
+                  followUp={actionFollowUp?.(action.id)}
                 />
               );
             })
@@ -471,18 +503,74 @@ function focusedActionInSection(
   return known ? actionId : null;
 }
 
-export function SectionWorkspaceActions({ role, section, parentReturnTo }: Props) {
+export function SectionWorkspaceActions({
+  role,
+  section,
+  parentReturnTo,
+  pinFocusedAction = true,
+  actionFollowUp,
+}: Props) {
   const searchParams = useSearchParams();
-  const focusedActionId = focusedActionInSection(section, searchParams.get("action"));
+  const focusedActionId = pinFocusedAction
+    ? focusedActionInSection(section, searchParams.get("action"))
+    : null;
   const returnPath = currentSectionWorkspacePath(
     role,
     section,
     role === "admin" ? "monitoramento" : "acoes",
     parentReturnTo,
   );
+  const entries = useMemo(
+    () =>
+      section.recommendations
+        .map((recommendation, recommendationIndex) => ({ recommendation, recommendationIndex }))
+        .filter(
+          (entry) =>
+            !focusedActionId ||
+            entry.recommendation.actions.some((action) => action.id === focusedActionId),
+        ),
+    [focusedActionId, section.recommendations],
+  );
+  const requestedActionId = focusedActionId ? null : searchParams.get("action");
+  const initialPage = (() => {
+    if (!requestedActionId) return 1;
+    const index = entries.findIndex((entry) =>
+      entry.recommendation.actions.some((action) => action.id === requestedActionId),
+    );
+    if (index < 0) return 1;
+    return Math.floor(index / SECTION_ACTION_PAGE_SIZE) + 1;
+  })();
+  const pagination = usePagination({
+    totalItems: entries.length,
+    pageSize: SECTION_ACTION_PAGE_SIZE,
+    initialPage,
+    resetKey: entries.map((entry) => entry.recommendation.recommendationId).join("|"),
+  });
+  const locatedActionId = useRef<string | null>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const previousPage = useRef(pagination.page);
+
+  useEffect(() => {
+    if (!requestedActionId || locatedActionId.current === requestedActionId) return;
+    locatedActionId.current = requestedActionId;
+    const index = entries.findIndex((entry) =>
+      entry.recommendation.actions.some((action) => action.id === requestedActionId),
+    );
+    if (index < 0) return;
+    const targetPage = Math.floor(index / SECTION_ACTION_PAGE_SIZE) + 1;
+    if (targetPage !== pagination.page) pagination.setPage(targetPage);
+  }, [entries, pagination, requestedActionId]);
+
+  useEffect(() => {
+    if (previousPage.current === pagination.page) return;
+    previousPage.current = pagination.page;
+    listRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+  }, [pagination.page]);
+
+  const pageEntries = pagination.pageItems(entries);
 
   return (
-    <div className="space-y-4">
+    <div ref={listRef} className="space-y-4">
       {focusedActionId ? (
         <div className="flex justify-end">
           <Link
@@ -501,20 +589,24 @@ export function SectionWorkspaceActions({ role, section, parentReturnTo }: Props
         />
       ) : null}
 
-      {section.recommendations.map((recommendation, recommendationIndex) =>
-        focusedActionId &&
-        !recommendation.actions.some((action) => action.id === focusedActionId) ? null : (
-          <RecommendationExecutionCard
-            key={recommendation.recommendationId}
-            role={role}
-            section={section}
-            recommendation={recommendation}
-            recommendationIndex={recommendationIndex}
-            returnPath={returnPath}
-            focusedActionId={focusedActionId}
-          />
-        ),
-      )}
+      {pageEntries.map(({ recommendation, recommendationIndex }) => (
+        <RecommendationExecutionCard
+          key={recommendation.recommendationId}
+          role={role}
+          section={section}
+          recommendation={recommendation}
+          recommendationIndex={recommendationIndex}
+          returnPath={returnPath}
+          focusedActionId={focusedActionId}
+          actionFollowUp={actionFollowUp}
+        />
+      ))}
+      <Pagination
+        pagination={pagination}
+        variant="panel"
+        resultLabel={{ singular: "recomendação", plural: "recomendações" }}
+        aria-label="Paginação das recomendações"
+      />
     </div>
   );
 }

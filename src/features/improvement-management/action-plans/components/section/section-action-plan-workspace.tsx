@@ -13,6 +13,10 @@ import {
   type SectionActionPlanGroup,
 } from "@/features/improvement-management/action-plans/section-action-plan-model";
 import {
+  AdjustmentProgressProvider,
+  useDisplayedSectionMetrics,
+} from "@/features/improvement-management/action-plans/components/section/adjustment-progress";
+import {
   SectionPlanStatusBadge,
   sectionPlanStatusFromSection,
 } from "@/features/improvement-management/action-plans/components/section/section-plan-status-badge";
@@ -26,7 +30,10 @@ import {
   type SectionActionPlanWorkspaceRole,
   type SectionActionPlanWorkspaceTab,
 } from "@/features/improvement-management/action-plans/components/section/section-workspace-navigation";
-import { RecommendationDetailTabs } from "@/features/improvement-management/recommendations/components/hub/recommendation-detail-tabs";
+import {
+  RecommendationDetailTabs,
+  type RecommendationDetailTabDef,
+} from "@/features/improvement-management/recommendations/components/hub/recommendation-detail-tabs";
 import { AsyncErrorState } from "@/shared/ui/components/async-error-state";
 import { EmptyState } from "@/shared/ui/components/empty-state";
 import { Skeleton } from "@/shared/ui/components/loading";
@@ -169,8 +176,45 @@ export function SectionActionPlanWorkspace({
   }
 
   const contentTab = role === "admin" ? "monitoramento" : activeTab;
-  const sectionStatus = sectionPlanStatusFromSection(section);
   const maxWidth = role === "admin" ? "max-w-7xl" : "max-w-6xl";
+
+  return (
+    <AdjustmentProgressProvider role={role} section={section}>
+      <SectionWorkspaceBody
+        role={role}
+        section={section}
+        contentTab={contentTab}
+        maxWidth={maxWidth}
+        backPath={backPath}
+        backLabel={backLabel}
+        returnTo={returnTo}
+        tabs={tabs}
+      />
+    </AdjustmentProgressProvider>
+  );
+}
+
+function SectionWorkspaceBody({
+  role,
+  section,
+  contentTab,
+  maxWidth,
+  backPath,
+  backLabel,
+  returnTo,
+  tabs,
+}: {
+  role: SectionActionPlanWorkspaceRole;
+  section: SectionActionPlanGroup;
+  contentTab: SectionActionPlanWorkspaceTab;
+  maxWidth: string;
+  backPath: string;
+  backLabel: string;
+  returnTo?: string | null;
+  tabs: RecommendationDetailTabDef[];
+}) {
+  const metrics = useDisplayedSectionMetrics(section);
+  const sectionStatus = sectionPlanStatusFromSection({ ...section, metrics });
 
   return (
     <div className={`${layout.pageStack} gap-6 ${maxWidth}`}>

@@ -4,6 +4,7 @@ import {
   type RecommendationStatus,
 } from "@/shared/domain/recommendation-status";
 import { compareActionPlanActions, type ActionPlanAction } from "./domain-model";
+import { completionAwaitsAcceptance, displayedActionProgress } from "./plan-progress";
 
 export type SectionActionPlanSource = {
   cycleId: string;
@@ -104,6 +105,10 @@ type MutableAxis = Omit<SectionActionPlanAxisGroup, "sections"> & {
 
 function computeMetrics(
   recommendations: readonly SectionActionPlanRecommendation[],
+  displayedProgress?: (
+    action: ActionPlanAction,
+    recommendation: SectionActionPlanRecommendation,
+  ) => number,
 ): SectionActionPlanMetrics {
   let activeActions = 0;
   let notStartedActions = 0;
@@ -121,17 +126,19 @@ function computeMetrics(
         cancelledActions += 1;
         continue;
       }
-      const progress = action.progressPercentage;
+      const stored = action.progressPercentage;
+      const progress = displayedProgress ? displayedProgress(action, recommendation) : stored;
       activeActions += 1;
       progressSum += progress;
-      if (action.progressPercentage >= 100 || action.status === "completed") {
+      const countsStoredCompletion = progress === stored;
+      if (progress >= 100 || (countsStoredCompletion && action.status === "completed")) {
         completedActions += 1;
-      } else if (action.progressPercentage > 0) {
+      } else if (progress > 0) {
         inProgressActions += 1;
       } else {
         notStartedActions += 1;
       }
-      if (action.slaLabel === "overdue" && action.progressPercentage < 100) {
+      if (action.slaLabel === "overdue" && progress < 100) {
         overdueActions += 1;
       }
     }
@@ -147,6 +154,38 @@ function computeMetrics(
     overdueActions,
     progressPercentage: activeActions === 0 ? 0 : Math.round(progressSum / activeActions),
   };
+}
+
+/** Média e contagem pelo percentual que ainda conta, sem alterar o valor gravado na ação. */
+export function sectionMetricsWithDisplayedProgress(
+  recommendations: readonly SectionActionPlanRecommendation[],
+  displayedProgress: (
+    action: ActionPlanAction,
+    recommendation: SectionActionPlanRecommendation,
+  ) => number,
+): SectionActionPlanMetrics {
+  return computeMetrics(recommendations, displayedProgress);
+}
+
+/**
+ * Nas listas, o ajuste aberto ainda não tem a leitura das orientações.
+ * O percentual anterior fica de fora até a tela da seção confirmar a correção.
+ */
+export function sectionMetricsWhileAdjustmentUnconfirmed(
+  section: Pick<SectionActionPlanGroup, "recommendations">,
+): SectionActionPlanMetrics {
+  return computeMetrics(section.recommendations, (action, recommendation) =>
+    displayedActionProgress(action.progressPercentage, {
+      cancelled: action.status === "cancelled",
+      adjustmentRequested: recommendation.recommendationStatus === "adjustment_requested",
+      provisionInformed:
+        recommendation.recommendationStatus === "adjustment_requested" ? null : true,
+      awaitingAcceptance: completionAwaitsAcceptance(
+        recommendation.recommendationStatus,
+        action.status,
+      ),
+    }),
+  );
 }
 
 function sourceScopeKey(source: SectionActionPlanSource): string {

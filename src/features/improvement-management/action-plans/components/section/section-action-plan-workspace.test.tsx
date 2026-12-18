@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 
 import type { ReactNode } from "react";
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import type { ActionPlanListItem } from "@/features/improvement-management/action-plans/types";
@@ -218,7 +218,13 @@ describe("SectionActionPlanWorkspace", () => {
     expect(screen.queryByRole("link", { name: "Visão geral" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Ações" })).toBeNull();
     expect(screen.getByText("Formulário")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Setores responsáveis" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Geral" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Específica" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Setores responsáveis" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Progresso por ação" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Situação das ações" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Ação monitorada" })).toBeNull();
+    expect(screen.getByRole("heading", { name: "Execução média" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Recomendação 1.1" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Ação A1" })).toBeTruthy();
     expect(screen.queryByRole("heading", { name: "Visão geral" })).toBeNull();
@@ -301,36 +307,25 @@ describe("SectionWorkspaceMonitoring", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Monitoramento" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Geral" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByRole("heading", { name: "Monitoramento" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Geral" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Específica" })).toBeNull();
     expect(screen.getByText("Formulário")).toBeTruthy();
     expect(screen.getByText("Recomendações")).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Setores responsáveis" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Setores responsáveis" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Progresso por ação" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Recomendação 1.1" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Ação A1" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Situação das ações" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Situação das ações" })).toBeNull();
+    expect(screen.getAllByText("Em andamento").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Concluída").length).toBeGreaterThan(0);
+    expect(screen.queryByText("Não iniciadas")).toBeNull();
     expect(screen.getByRole("heading", { name: "Execução média" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Progresso por ação" })).toBeTruthy();
-    const progressList = screen.getByRole("list", { name: "Progresso por ação" });
-    expect(progressList.textContent).toContain("Criar página institucional da UCI");
-    expect(progressList.textContent).toContain("Publicar competências do CIC");
     expect(screen.queryByRole("img", { name: "Situação das ações" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Ação monitorada" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Pendências e decisões" })).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Específica" }));
-
-    expect(screen.queryByRole("heading", { name: "Situação das ações" })).toBeNull();
-    expect(screen.queryByText("Formulário")).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Setores responsáveis" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Recomendação 1.1" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Ação A1" })).toBeNull();
-    expect(screen.getByRole("heading", { name: "Ação monitorada" })).toBeTruthy();
-    expect(screen.getByLabelText("Ação monitorada")).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Criar página institucional da UCI" })).toBeTruthy();
-    expect(screen.getByRole("option", { name: "Publicar competências do CIC" })).toBeTruthy();
-    expect(screen.getByText("Área responsável")).toBeTruthy();
-    expect(screen.getByText("Situação")).toBeTruthy();
+    expect(screen.queryByLabelText("Ação monitorada")).toBeNull();
+    expect(screen.getByRole("button", { name: "Registrar acompanhamento" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Acompanhar esta ação" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Pendências e decisões" })).toBeTruthy();
     expect(screen.queryByText("Ação de outra seção")).toBeNull();
     expect(screen.getAllByText("UCI").length).toBeGreaterThan(0);

@@ -1,5 +1,16 @@
+"use client";
+
+import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import { actionNumberInSection } from "@/features/improvement-management/action-plans/section-action-plan-copy";
-import type { SectionActionPlanGroup } from "@/features/improvement-management/action-plans/section-action-plan-model";
+import {
+  completionAwaitsAcceptance,
+  displayedActionProgress,
+} from "@/features/improvement-management/action-plans/plan-progress";
+import type {
+  SectionActionPlanGroup,
+  SectionActionPlanRecommendation,
+} from "@/features/improvement-management/action-plans/section-action-plan-model";
+import { useAdjustmentProgress } from "@/features/improvement-management/action-plans/components/section/adjustment-progress";
 import {
   OverviewBlockTitle,
   OverviewCardShell,
@@ -22,7 +33,13 @@ export type SectionSectorGroup = {
   actions: SectorAction[];
 };
 
-export function sectionActionsBySector(section: SectionActionPlanGroup): SectionSectorGroup[] {
+export function sectionActionsBySector(
+  section: SectionActionPlanGroup,
+  progressOf: (
+    action: ActionPlanAction,
+    recommendationStatus: SectionActionPlanRecommendation["recommendationStatus"],
+  ) => number = (action) => action.progressPercentage,
+): SectionSectorGroup[] {
   const groups = new Map<string, SectorAction[]>();
 
   section.recommendations.forEach((recommendation, recommendationIndex) => {
@@ -33,7 +50,7 @@ export function sectionActionsBySector(section: SectionActionPlanGroup): Section
         id: action.id,
         label: `A${actionNumberInSection(section, recommendationIndex, actionIndex)}`,
         text: action.actionText,
-        progress: action.progressPercentage,
+        progress: progressOf(action, recommendation.recommendationStatus),
       });
       groups.set(sector, rows);
     });
@@ -49,7 +66,21 @@ export function sectionActionsBySector(section: SectionActionPlanGroup): Section
 }
 
 export function SectionMonitoringSectors({ section }: { section: SectionActionPlanGroup }) {
-  const groups = sectionActionsBySector(section);
+  const adjustment = useAdjustmentProgress();
+  const groups = sectionActionsBySector(section, (action, recommendationStatus) => {
+    const informed = adjustment?.provisionByActionId.get(action.id);
+    return displayedActionProgress(action.progressPercentage, {
+      cancelled: action.status === "cancelled",
+      adjustmentRequested: recommendationStatus === "adjustment_requested",
+      provisionInformed:
+        informed === undefined
+          ? recommendationStatus === "adjustment_requested"
+            ? null
+            : true
+          : informed,
+      awaitingAcceptance: completionAwaitsAcceptance(recommendationStatus, action.status),
+    });
+  });
   if (groups.length === 0) return null;
   const surface = recommendationAxisSurface(section.axisName);
 

@@ -72,7 +72,11 @@ export function AdminRecommendationHierarchyItem({
     item.plans.find((entry) => entry.id === item.planId) ?? item.plans[0] ?? null;
   const observations = plan?.observations?.trim() || "";
   const actionCount = item.plans.length;
-  const progress = item.progress ?? 0;
+  const progress =
+    item.recommendationStatus === "adjustment_requested" ||
+    item.recommendationStatus === "awaiting_approval"
+      ? 0
+      : (item.progress ?? 0);
   const updatedIso = item.updatedAt ?? item.recommendationCreatedAt ?? undefined;
   const lastUpdatedLabel = updatedIso ? formatRecommendationDate(updatedIso) : "";
   const showLastUpdate = Boolean(lastUpdatedLabel && lastUpdatedLabel !== "—");

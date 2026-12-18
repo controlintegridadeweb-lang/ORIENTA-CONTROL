@@ -192,7 +192,7 @@ function SupervisionPendingCard({
     const title =
       decision === "resolved"
         ? "Considerar esta solicitação atendida?"
-        : "Encerrar esta solicitação para registrar um novo ajuste?";
+        : "Encerrar esta solicitação e abrir um novo ajuste com este texto?";
     const confirmLabel = decision === "resolved" ? "Considerar atendida" : "Solicitar novo ajuste";
     if (!(await confirm({ title, confirmLabel }))) return;
     setBusy(true);
@@ -206,7 +206,7 @@ function SupervisionPendingCard({
       notify.success(
         decision === "resolved"
           ? "Solicitação considerada atendida."
-          : "Solicitação encerrada. Você pode registrar um novo ajuste.",
+          : "Novo ajuste registrado. O percentual anterior deixa de contar até o órgão informar outro.",
       );
     } catch (caught) {
       notify.error(caught instanceof Error ? caught.message : "Falha ao registrar a decisão.");

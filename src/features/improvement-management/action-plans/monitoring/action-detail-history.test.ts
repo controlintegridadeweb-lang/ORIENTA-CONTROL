@@ -4,6 +4,7 @@ import {
   buildActionHistory,
   detailUpdatesMissingFromProgressHistory,
   progressDisplayHeldAtZero,
+  progressNotRestoredAfterAttendance,
 } from "./action-detail-history";
 import type { ActionPlanDeadlineChangeRequest, SupervisionNoteEntry } from "@/features/improvement-management/action-plans/types";
 
@@ -249,6 +250,99 @@ describe("buildActionHistory", () => {
     expect(items.find((item) => item.id === "note-pending:resolution")?.situation).toBe("Ajuste atendido");
     expect(items.find((item) => item.id === "note-pending:resolution")?.progress).toBe("40%");
     expect(items.find((item) => item.id === "note-later")?.progress).toBe("40%");
+    expect(
+      progressNotRestoredAfterAttendance({
+        notes: [
+          note({
+            id: "note-pending",
+            noteType: "adjustment_request",
+            lifecycleStatus: "resolved",
+            createdAt: "2026-12-11T12:00:00.000Z",
+            resolvedAt: "2026-12-18T12:00:00.000Z",
+          }),
+        ],
+        progressUpdates: [
+          {
+            id: "progress-2",
+            previousPercentage: 100,
+            newPercentage: 40,
+            previousStatus: "completed",
+            newStatus: "in_progress",
+            description: "Revisão após o ajuste.",
+            createdAt: "2026-12-16T15:00:00.000Z",
+            createdByName: "Tarciana Gurgel de Freitas",
+          },
+        ],
+      }),
+    ).toBe(false);
+  });
+
+  it("não devolve 100% quando o ajuste é considerado atendido sem nova gravação", () => {
+    const items = buildActionHistory({
+      progressUpdates: [
+        {
+          id: "progress-1",
+          previousPercentage: 0,
+          newPercentage: 100,
+          previousStatus: "not_started",
+          newStatus: "completed",
+          description: "Recomendação atendida.",
+          createdAt: "2026-11-27T12:59:50.581Z",
+          createdByName: "Tarciana Gurgel de Freitas",
+        },
+      ],
+      detailAuditEntries: [],
+      notes: [
+        note({
+          id: "note-pending",
+          noteType: "adjustment_request",
+          lifecycleStatus: "resolved",
+          body: "Comprovar a prática.",
+          createdAt: "2026-12-11T12:00:00.000Z",
+          resolutionBody: "Ajuste aceito.",
+          resolvedAt: "2026-12-18T12:00:00.000Z",
+          resolvedByName: "Mauricio",
+        }),
+        note({
+          id: "note-later",
+          body: "Segue acompanhada.",
+          createdAt: "2026-12-19T12:00:00.000Z",
+        }),
+      ],
+      deadlineRequests: [],
+    });
+
+    expect(items.find((item) => item.id === "note-pending")?.progress).toBe("100% → 0%");
+    expect(items.find((item) => item.id === "note-pending:resolution")?.situation).toBe(
+      "Ajuste atendido",
+    );
+    expect(items.find((item) => item.id === "note-pending:resolution")?.progress).toBe("0%");
+    expect(items.find((item) => item.id === "note-later")?.progress).toBe("0%");
+    expect(
+      progressNotRestoredAfterAttendance({
+        notes: [
+          note({
+            id: "note-pending",
+            noteType: "adjustment_request",
+            lifecycleStatus: "resolved",
+            createdAt: "2026-12-11T12:00:00.000Z",
+            resolvedAt: "2026-12-18T12:00:00.000Z",
+          }),
+        ],
+        progressUpdates: [
+          {
+            id: "progress-1",
+            previousPercentage: 0,
+            newPercentage: 100,
+            previousStatus: "not_started",
+            newStatus: "completed",
+            description: "Recomendação atendida.",
+            createdAt: "2026-11-27T12:59:50.581Z",
+            createdByName: "Tarciana Gurgel de Freitas",
+          },
+        ],
+      }),
+    ).toBe(true);
   });
 
   it("mantém 0% quando a supervisão encerra o ajuste para pedir outro", () => {
@@ -320,6 +414,41 @@ describe("buildActionHistory", () => {
         ],
       }),
     ).toBe(true);
+  });
+
+  it("não repete o texto do novo ajuste que a decisão já registrou", () => {
+    const resolution =
+      "Considerando que a organização já iniciou a implementação, recomenda-se atualizar o percentual.";
+    const items = buildActionHistory({
+      progressUpdates: [],
+      detailAuditEntries: [],
+      notes: [
+        note({
+          id: "note-pending",
+          noteType: "adjustment_request",
+          lifecycleStatus: "cancelled",
+          body: "Comprovar a prática.",
+          createdAt: "2026-12-11T12:00:00.000Z",
+          resolutionBody: resolution,
+          resolvedAt: "2026-12-17T13:36:44.970Z",
+          resolvedByName: "Mauricio",
+        }),
+        note({
+          id: "note-reopened",
+          noteType: "adjustment_request",
+          lifecycleStatus: "open",
+          body: resolution,
+          createdAt: "2026-12-17T13:36:45.970Z",
+          authorName: "Mauricio",
+        }),
+      ],
+      deadlineRequests: [],
+    });
+
+    expect(items.filter((item) => item.update === resolution)).toHaveLength(1);
+    expect(items.find((item) => item.update === resolution)?.situation).toBe("Novo ajuste solicitado");
+    expect(items.find((item) => item.id === "note-pending")?.situation).toBe("Ajuste solicitado");
+    expect(items.find((item) => item.id === "note-reopened")).toBeUndefined();
   });
 
   it("mantém o aceite anterior com o nome atual e o texto original", () => {

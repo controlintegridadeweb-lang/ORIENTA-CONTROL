@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminActionPlanSupervisionWorkspace } from "../admin/admin-action-plan-supervision-workspace";
 
@@ -112,20 +112,10 @@ describe("AdminActionPlanSupervisionWorkspace", () => {
   it("organiza a página como área de trabalho da ação, com o histórico em tabela", () => {
     render(<AdminActionPlanSupervisionWorkspace />);
 
-    expect(screen.getByRole("heading", { name: "Monitoramento" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Geral" }).getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByRole("heading", { name: "Situação das ações" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Execução média" })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: "Progresso por ação" })).toBeTruthy();
-    expect(screen.getByRole("progressbar", { name: "Execução média de 45 por cento" })).toBeTruthy();
-    expect(screen.getByRole("list", { name: "Progresso por ação" })).toBeTruthy();
-    expect(screen.queryByRole("img", { name: "Situação das ações" })).toBeNull();
-    expect(screen.queryByRole("heading", { name: "Ação monitorada" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Registrar acompanhamento" })).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "Específica" }));
-
+    expect(screen.queryByRole("button", { name: "Geral" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Específica" })).toBeNull();
     expect(screen.queryByRole("heading", { name: "Situação das ações" })).toBeNull();
+    expect(screen.queryByRole("heading", { name: "Progresso por ação" })).toBeNull();
     expect(screen.getByRole("heading", { name: "Ação monitorada" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Acompanhamento" })).toBeTruthy();
     expect(screen.getByRole("heading", { name: "Pendências e decisões" })).toBeTruthy();

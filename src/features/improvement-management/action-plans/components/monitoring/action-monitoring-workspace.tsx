@@ -1,12 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { layout } from "@/shared/layout/design-system";
 import { AsyncErrorState } from "@/shared/ui/components/async-error-state";
 import { useRecommendationDetailContext } from "@/features/improvement-management/recommendations/components/hub/recommendation-detail-context";
 import { MonitoringEmptyState } from "@/features/improvement-management/recommendations/components/hub/monitoring-empty-state";
 import { actionWorkspaceHref } from "@/features/improvement-management/action-plans/action-workspace-href";
-import { ActionPlanMonitoringDashboard } from "@/features/improvement-management/action-plans/components/monitoring/action-plan-monitoring-dashboard";
 import { ActionMonitoringSummary } from "@/features/improvement-management/action-plans/components/monitoring/action-monitoring-summary";
 import { MonitoringOrganogram } from "@/features/improvement-management/action-plans/components/monitoring/monitoring-organogram";
 import { PendingDecisionsSection } from "@/features/improvement-management/action-plans/components/monitoring/pending-decisions-section";
@@ -14,10 +13,6 @@ import { MonitoringComposer } from "@/features/improvement-management/action-pla
 import { RecentActivitySection } from "@/features/improvement-management/action-plans/components/monitoring/recent-activity-section";
 import { ExecutionProofsSection } from "@/features/improvement-management/action-plans/components/monitoring/execution-proofs-section";
 import { AuditHistorySection } from "@/features/improvement-management/action-plans/components/monitoring/audit-history-section";
-import {
-  MonitoringScopeSwitch,
-  type MonitoringScope,
-} from "@/features/improvement-management/action-plans/components/monitoring/monitoring-scope-switch";
 import { useActionMonitoringWorkspace } from "@/features/improvement-management/action-plans/components/monitoring/use-action-monitoring-workspace";
 import { useMonitoredAction } from "@/features/improvement-management/action-plans/components/monitoring/use-monitored-action";
 
@@ -28,34 +23,12 @@ type Props = {
 export function ActionMonitoringWorkspace({ role }: Props) {
   const context = useRecommendationDetailContext();
   const plans = useMemo(() => context.row?.plans ?? [], [context.row?.plans]);
-  const [scope, setScope] = useState<MonitoringScope>("general");
 
   if (!context.row) return null;
   if (role === "admin" && !context.adminItem) return null;
   if (plans.length === 0) return <MonitoringEmptyState />;
 
-  if (role !== "admin") {
-    return <RecommendationActionMonitoring role={role} />;
-  }
-
-  return (
-    <div className="space-y-8">
-      <MonitoringScopeSwitch value={scope} onChange={setScope} />
-      {scope === "general" ? (
-        <ActionPlanMonitoringDashboard
-          items={plans.map((plan, index) => ({
-            action: plan,
-            label: `A${index + 1}`,
-          }))}
-          axisName={context.row.axisName}
-          showHeading={false}
-          description="Situação das ações desta recomendação e o percentual de cada uma."
-        />
-      ) : (
-        <RecommendationActionMonitoring role={role} />
-      )}
-    </div>
-  );
+  return <RecommendationActionMonitoring role={role} />;
 }
 
 function RecommendationActionMonitoring({ role }: Props) {
@@ -106,6 +79,7 @@ function RecommendationActionMonitoring({ role }: Props) {
         detailsHref={detailsHref}
         showDeadlineChangeTag={role === "admin"}
         progressHeldAtZero={data.progressHeldAtZero}
+        progressNotRestored={data.progressNotRestored}
       />
 
       {data.operationalError ? (

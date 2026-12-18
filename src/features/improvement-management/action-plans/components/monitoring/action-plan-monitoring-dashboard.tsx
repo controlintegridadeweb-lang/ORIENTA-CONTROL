@@ -18,8 +18,10 @@ type Props = {
   items: MonitoringChartItem[];
   description: string;
   axisName?: string;
-  /** Quando o recorte geral já tem título na página, o painel começa direto nos números. */
+  /** Quando a página já identifica o monitoramento, o painel começa direto nos números. */
   showHeading?: boolean;
+  /** A lista de ações da página já mostra o percentual de cada uma. */
+  showActionBars?: boolean;
 };
 
 const GROUP_LABELS: Record<string, readonly [string, string]> = {
@@ -47,13 +49,14 @@ export function ActionPlanMonitoringDashboard({
   description,
   axisName = "",
   showHeading = true,
+  showActionBars = true,
 }: Props) {
   if (items.length === 0) return null;
 
   const actions = items.map((item) => item.action);
   const metrics = computeActionPlanMetrics(actions);
   const slices = monitoringSituationSlices(actions);
-  const bars = monitoringActionBars(items);
+  const bars = showActionBars ? monitoringActionBars(items) : [];
   const surface = recommendationAxisSurface(axisName);
   const facts: Fact[] = [
     {
@@ -120,10 +123,12 @@ export function ActionPlanMonitoringDashboard({
           </div>
         </div>
       </OverviewCardShell>
-      <OverviewCardShell accentColor={surface.accent}>
-        <h3 className={recommendationCardType.title}>Progresso por ação</h3>
-        <ActionProgressChart bars={bars} accent={surface.accent} soft={surface.soft} />
-      </OverviewCardShell>
+      {showActionBars ? (
+        <OverviewCardShell accentColor={surface.accent}>
+          <h3 className={recommendationCardType.title}>Progresso por ação</h3>
+          <ActionProgressChart bars={bars} accent={surface.accent} soft={surface.soft} />
+        </OverviewCardShell>
+      ) : null}
     </section>
   );
 }

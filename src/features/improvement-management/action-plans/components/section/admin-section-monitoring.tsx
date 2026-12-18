@@ -1,20 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import {
-  actionNumberInSection,
-  SECTION_PLAN_EMPTY,
-} from "@/features/improvement-management/action-plans/section-action-plan-copy";
+import { useMemo } from "react";
+import { SECTION_PLAN_EMPTY } from "@/features/improvement-management/action-plans/section-action-plan-copy";
 import type { SectionActionPlanGroup } from "@/features/improvement-management/action-plans/section-action-plan-model";
-import { ActionPlanMonitoringDashboard } from "@/features/improvement-management/action-plans/components/monitoring/action-plan-monitoring-dashboard";
-import {
-  MonitoringScopeSwitch,
-  type MonitoringScope,
-} from "@/features/improvement-management/action-plans/components/monitoring/monitoring-scope-switch";
-import { SectionActionMonitoring } from "@/features/improvement-management/action-plans/components/section/section-action-monitoring";
-import { SectionMonitoringSectors } from "@/features/improvement-management/action-plans/components/section/section-monitoring-sectors";
+import { useMonitoredAction } from "@/features/improvement-management/action-plans/components/monitoring/use-monitored-action";
+import { SectionActionOperations } from "@/features/improvement-management/action-plans/components/section/section-action-monitoring";
 import { SectionWorkspaceActions } from "@/features/improvement-management/action-plans/components/section/section-workspace-actions";
 import { SectionMonitoringContext } from "@/features/improvement-management/action-plans/components/section/section-workspace-overview";
+import { formSurface } from "@/shared/layout/form-surface";
 import { EmptyState } from "@/shared/ui/components/empty-state";
 
 type Props = {
@@ -23,17 +16,11 @@ type Props = {
 };
 
 export function AdminSectionMonitoring({ section, parentReturnTo }: Props) {
-  const [scope, setScope] = useState<MonitoringScope>("general");
-  const items = useMemo(
-    () =>
-      section.recommendations.flatMap((recommendation, recommendationIndex) =>
-        recommendation.actions.map((action, actionIndex) => ({
-          action,
-          label: `A${actionNumberInSection(section, recommendationIndex, actionIndex)}`,
-        })),
-      ),
-    [section],
+  const plans = useMemo(
+    () => section.recommendations.flatMap((recommendation) => recommendation.actions),
+    [section.recommendations],
   );
+  const { selectedActionId, selectAction } = useMonitoredAction(plans);
 
   if (section.actions.length === 0) {
     return (
@@ -57,26 +44,32 @@ export function AdminSectionMonitoring({ section, parentReturnTo }: Props) {
 
   return (
     <div className="space-y-8">
-      <MonitoringScopeSwitch value={scope} onChange={setScope} />
-      {scope === "general" ? (
-        <>
-          <SectionMonitoringContext section={section} />
-          <ActionPlanMonitoringDashboard
-            items={items}
-            axisName={section.axisName}
-            showHeading={false}
-            description="Situação das ações desta seção e o percentual de cada uma."
-          />
-          <SectionMonitoringSectors section={section} />
-          <SectionWorkspaceActions
-            role="admin"
-            section={section}
-            parentReturnTo={parentReturnTo}
-          />
-        </>
-      ) : (
-        <SectionActionMonitoring role="admin" section={section} />
-      )}
+      <SectionMonitoringContext section={section} />
+      <SectionWorkspaceActions
+        role="admin"
+        section={section}
+        parentReturnTo={parentReturnTo}
+        pinFocusedAction={false}
+        actionFollowUp={(actionId) =>
+          actionId === selectedActionId ? (
+            <SectionActionOperations
+              role="admin"
+              section={section}
+              selectedActionId={actionId}
+            />
+          ) : (
+            <div className="flex justify-end">
+              <button
+                type="button"
+                className={formSurface.secondaryButtonSm}
+                onClick={() => selectAction(actionId)}
+              >
+                Acompanhar esta ação
+              </button>
+            </div>
+          )
+        }
+      />
     </div>
   );
 }

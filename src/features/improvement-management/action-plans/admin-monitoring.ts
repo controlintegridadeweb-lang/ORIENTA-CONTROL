@@ -289,10 +289,7 @@ export function groupByOrganization(items: AdminPlanItem[]): OrganizationSummary
     };
     for (const r of rows) {
       progressSum += r.progress;
-      if (
-        r.planStatus === "in_progress" ||
-        r.planStatus === "not_started"
-      ) {
+      if (countsAsInProgressCard(r)) {
         counters.inProgress += 1;
       }
       if (!r.hasPlan) counters.withoutPlan += 1;
@@ -343,10 +340,7 @@ export function summarize(items: readonly AdminPlanItem[]): AdminPlanSummary {
     if (i.planStatus === "completed") {
       s.completed += 1;
     }
-    if (
-      i.planStatus === "in_progress" ||
-      i.planStatus === "not_started"
-    ) {
+    if (countsAsInProgressCard(i)) {
       s.inProgress += 1;
     }
     if (i.isOverdue) s.overdue += 1;
@@ -360,9 +354,14 @@ export function summarize(items: readonly AdminPlanItem[]): AdminPlanSummary {
 
 type AdminPlanCardFilter = "in_progress" | "completed" | "overdue";
 
+/** Mesmo recorte do card: não iniciada ou em execução, e o atraso fica no outro card. */
+function countsAsInProgressCard(item: AdminPlanItem): boolean {
+  return item.hasPlan && (item.view === "in_progress" || item.view === "not_started");
+}
+
 function matchesAdminPlanCard(item: AdminPlanItem, cardFilter: AdminPlanCardFilter): boolean {
   if (cardFilter === "in_progress") {
-    return item.view === "in_progress" || item.view === "not_started";
+    return countsAsInProgressCard(item);
   }
   if (cardFilter === "completed") return item.view === "completed";
   return item.isOverdue;

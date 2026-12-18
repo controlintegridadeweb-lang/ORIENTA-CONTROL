@@ -234,9 +234,9 @@ describe("RespondentSectionActionPlanList", () => {
     fireEvent.click(screen.getByRole("button", { name: "Todas as ações" }));
 
     expect(screen.getAllByText("Reveja o progresso com base na orientação atual.")).toHaveLength(2);
-    expect(screen.getByText("40%")).toBeTruthy();
-    expect(screen.getByText("100%")).toBeTruthy();
-    expect(screen.getAllByText("0%")).toHaveLength(1);
+    expect(screen.queryByText("40%")).toBeNull();
+    expect(screen.queryByText("100%")).toBeNull();
+    expect(screen.getAllByText("0%")).toHaveLength(3);
 
     const tags = screen.getAllByText("Conclusão pendente de ajuste");
     expect(tags).toHaveLength(2);

@@ -22,7 +22,11 @@ import {
 } from "@/features/improvement-management/recommendations/components/recommendation-list-surface";
 import { RespondentRecommendationProgress } from "@/features/improvement-management/recommendations/components/respondent/respondent-recommendation-progress";
 import { countLabel } from "@/shared/format/count-label";
-import { RETURNED_ACTION_PROGRESS_GUIDANCE } from "@/features/improvement-management/action-plans/plan-progress";
+import {
+  completionAwaitsAcceptance,
+  displayedActionProgress,
+  RETURNED_ACTION_PROGRESS_GUIDANCE,
+} from "@/features/improvement-management/action-plans/plan-progress";
 import { usePagination } from "@/shared/hooks/use-pagination";
 import { formSurface } from "@/shared/layout/form-surface";
 import { typography } from "@/shared/layout/design-system";
@@ -218,6 +222,16 @@ export function SectionActionPlanAllActions({
                     {group.rows.map((row) => {
                       const sector = row.action.responsibleSector.trim() || "Não informado";
 
+                      const progress = displayedActionProgress(row.action.progressPercentage, {
+                        cancelled: row.action.status === "cancelled",
+                        adjustmentRequested: row.returnedForAdjustment,
+                        provisionInformed: row.returnedForAdjustment ? null : true,
+                        awaitingAcceptance: completionAwaitsAcceptance(
+                          row.awaitingAcceptance ? "awaiting_approval" : "",
+                          row.action.status,
+                        ),
+                      });
+
                       return (
                         <li key={row.action.id} role="listitem">
                           <article
@@ -264,13 +278,13 @@ export function SectionActionPlanAllActions({
                                         <div className="flex max-w-[9rem] items-center gap-2">
                                           <div className="min-w-0 flex-1">
                                             <RespondentRecommendationProgress
-                                              value={row.action.progressPercentage}
+                                              value={progress}
                                               size="sm"
                                               ariaLabel="Progresso"
                                             />
                                           </div>
                                           <span className="shrink-0 text-sm font-normal tabular-nums text-slate-800">
-                                            {row.action.progressPercentage}%
+                                            {progress}%
                                           </span>
                                         </div>
                                         {row.returnedForAdjustment ? (

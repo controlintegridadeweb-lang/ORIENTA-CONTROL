@@ -63,21 +63,28 @@ describe("toAdminRecommendationCardViewModel", () => {
     expect(vm.actionCountLabel).toBe("Sem ações vinculadas");
     expect(vm.primaryAction.label).toBe("Consultar recomendação");
     expect(vm.primaryAction.href).toContain(
-      "/admin/plano-acao/11111111-1111-4111-8111-111111111111/visao-geral",
+      "/admin/recomendacoes/11111111-1111-4111-8111-111111111111/visao-geral",
     );
+    expect(vm.primaryAction.href).not.toContain("/admin/plano-acao/");
   });
 
   it("rotula solicitação de ajuste na situação do plano", () => {
     const vm = toAdminRecommendationCardViewModel(
-      item({ recommendationStatus: "adjustment_requested", hasPlan: true }),
+      item({
+        recommendationStatus: "adjustment_requested",
+        hasPlan: true,
+        sectionId: "22222222-2222-4222-8222-222222222222",
+        cycleId: "33333333-3333-4333-8333-333333333333",
+      }),
       "1.1",
       { returnTo: "/admin/recomendacoes", showOrganization: false },
     );
     expect(vm.situationLabel).toBe("Solicitação de ajuste");
     expect(vm.primaryAction.label).toBe("Acompanhar ações");
     expect(vm.primaryAction.href).toContain(
-      "/admin/plano-acao/11111111-1111-4111-8111-111111111111/acoes",
+      "/admin/plano-acao/secao/22222222-2222-4222-8222-222222222222/monitoramento",
     );
+    expect(vm.primaryAction.href).toContain("cycleId=33333333-3333-4333-8333-333333333333");
   });
 
   it("omite o órgão quando hideOrganization", () => {

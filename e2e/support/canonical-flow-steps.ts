@@ -453,7 +453,6 @@ export async function respondentCorrectsAndAdminCloses(
   await loginAs(page, "admin");
   for (const currentRecommendationId of state.recommendationIds) {
     await page.goto(`/admin/plano-acao/${currentRecommendationId}/monitoramento`);
-    await page.getByRole("button", { name: "Específica" }).click();
     await expect(page.getByRole("button", { name: "Registrar acompanhamento" })).toBeVisible();
     await page.getByRole("button", { name: "Registrar acompanhamento" }).click();
     await page.getByLabel("Tipo").selectOption("approval");

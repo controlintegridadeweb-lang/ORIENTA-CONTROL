@@ -2,14 +2,13 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import {
-  adminPlanoAcaoHref,
-  adminRecomendacoesHref,
-} from "@/shared/navigation/admin-paths";
+import { adminRecomendacoesHref } from "@/shared/navigation/admin-paths";
 import { adminReturnPathOrFallback, withAdminReturnPath } from "@/shared/navigation/admin-navigation-context";
 
 type Props = {
   recommendationId: string;
+  /** Plano da seção. Sem identificadores válidos, a trilha fica só no documento. */
+  planHref: string | null;
   /** Superfície do documento da recomendação (a trilha não aparece no Plano de integridade e compliance). */
   active: "recommendation" | "plan";
 };
@@ -28,7 +27,7 @@ function tabLinkClass(active: boolean): string {
  * No Plano de integridade e compliance, Visão geral / Ações / Monitoramento são as únicas abas —
  * esta trilha fica só na superfície da recomendação.
  */
-export function AdminModuleTrail({ recommendationId, active }: Props) {
+export function AdminModuleTrail({ recommendationId, planHref, active }: Props) {
   const searchParams = useSearchParams();
   const returnTo = adminReturnPathOrFallback(searchParams.get("returnTo"), "/admin/recomendacoes");
   const activeModule = active;
@@ -39,11 +38,13 @@ export function AdminModuleTrail({ recommendationId, active }: Props) {
       label: "Recomendação",
       href: withAdminReturnPath(adminRecomendacoesHref(recommendationId), returnTo),
     },
-    {
-      id: "plan" as const,
-      label: "Plano de integridade e compliance",
-      href: withAdminReturnPath(adminPlanoAcaoHref(recommendationId), returnTo),
-    },
+    ...(planHref
+      ? [{
+          id: "plan" as const,
+          label: "Plano de integridade e compliance",
+          href: planHref,
+        }]
+      : []),
   ];
 
   return (

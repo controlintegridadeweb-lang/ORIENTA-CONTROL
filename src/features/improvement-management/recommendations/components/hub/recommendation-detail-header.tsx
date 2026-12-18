@@ -4,8 +4,8 @@ import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronLeft } from "lucide-react";
 import { layout, typography } from "@/shared/layout/design-system";
-import { adminPlanoAcaoDetailHref, adminPlanoAcaoHref } from "@/shared/navigation/admin-paths";
-import { adminReturnLabel, adminReturnPathOrFallback, withAdminReturnPath } from "@/shared/navigation/admin-navigation-context";
+import { adminSectionFocusedPlanHref } from "@/shared/navigation/admin-paths";
+import { adminReturnLabel, adminReturnPathOrFallback } from "@/shared/navigation/admin-navigation-context";
 import {
   RESPONDENT_ACTION_PLAN_MODULE_LABEL,
   RESPONDENT_RECOMMENDATIONS_PORTFOLIO_LABEL,
@@ -99,17 +99,11 @@ export function RecommendationDetailHeader() {
               ].filter(Boolean)
             : [adminItem?.axisName, adminItem?.sectionName, "Recomendação"].filter(Boolean);
 
-  const planoHref =
-    role === "respondent"
-      ? respondentBackPath
-      : withAdminReturnPath(adminPlanoAcaoHref(item.recommendationId), adminReturnTo);
-
-  const supervisaoHref =
-    role === "admin"
-      ? withAdminReturnPath(
-          adminPlanoAcaoDetailHref(item.recommendationId, "monitoramento"),
-          adminReturnTo,
-        )
+  const sectionPlanHref =
+    role === "admin" && adminItem
+      ? adminSectionFocusedPlanHref(adminItem.sectionId, adminItem.cycleId, {
+          returnTo: adminReturnTo,
+        })
       : null;
 
   const backLabel = role === "admin"
@@ -133,15 +127,10 @@ export function RecommendationDetailHeader() {
 
         <RecommendationDetailTitle status={status} />
 
-        {adminDocument ? (
+        {adminDocument && sectionPlanHref ? (
           <div className="flex flex-wrap gap-2 text-sm">
-            {supervisaoHref ? (
-              <Link href={supervisaoHref} className={typography.inlineNavLink}>
-                Ir para monitoramento
-              </Link>
-            ) : null}
-            <Link href={planoHref} className={typography.inlineNavLink}>
-              Ir para execução
+            <Link href={sectionPlanHref} className={typography.inlineNavLink}>
+              Abrir plano da seção
             </Link>
           </div>
         ) : null}

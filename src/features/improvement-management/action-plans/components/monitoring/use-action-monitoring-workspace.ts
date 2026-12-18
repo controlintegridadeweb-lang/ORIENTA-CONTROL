@@ -32,6 +32,7 @@ import {
   buildActionHistory,
   HISTORY_AUDIT_LIMIT,
   progressDisplayHeldAtZero,
+  progressNotRestoredAfterAttendance,
 } from "@/features/improvement-management/action-plans/monitoring/action-detail-history";
 
 const SUPERVISION_PAGE_SIZE = 100;
@@ -329,6 +330,14 @@ export function useActionMonitoringWorkspace({
       }),
     [actionNotes, state.progressUpdates],
   );
+  const progressNotRestored = useMemo(
+    () =>
+      progressNotRestoredAfterAttendance({
+        notes: actionNotes,
+        progressUpdates: state.progressUpdates,
+      }),
+    [actionNotes, state.progressUpdates],
+  );
 
   const historyItems = useMemo(
     () =>
@@ -370,6 +379,7 @@ export function useActionMonitoringWorkspace({
     supervisionError: state.notesError,
     pendingItems,
     progressHeldAtZero,
+    progressNotRestored,
     progressUpdates: historyItems,
     documents: state.documents,
     documentsLoading: state.documentsLoading,

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 import { SectionActionPlanAllActions } from "@/features/improvement-management/action-plans/components/section/section-action-plan-all-actions";
 import {
+  sectionMetricsWhileAdjustmentUnconfirmed,
   sectionOriginQuestions,
   type SectionActionPlanAxisGroup,
   type SectionActionPlanGroup,
@@ -141,7 +142,8 @@ export function SectionActionPlanHierarchyList({
             <ul className={recommendationHierarchySurface.cards} role="list">
               {axis.sections.map((section) => {
                 const href = planHref(section);
-                const status = sectionPlanStatusFromSection(section);
+                const metrics = sectionMetricsWhileAdjustmentUnconfirmed(section);
+                const status = sectionPlanStatusFromSection({ ...section, metrics });
                 const sectionLabel = `Seção ${section.sectionDisplayNumber}`;
                 const originQuestions = sectionOriginQuestions(section);
 
@@ -217,13 +219,13 @@ export function SectionActionPlanHierarchyList({
                                 <dd className="mt-1 flex max-w-[9rem] items-center gap-2">
                                   <div className="min-w-0 flex-1">
                                     <RespondentRecommendationProgress
-                                      value={section.metrics.progressPercentage}
+                                      value={metrics.progressPercentage}
                                       size="sm"
                                       ariaLabel={RECOMMENDATION_CARD_LABELS.progress}
                                     />
                                   </div>
                                   <span className="shrink-0 text-sm font-normal tabular-nums text-slate-800">
-                                    {section.metrics.progressPercentage}%
+                                    {metrics.progressPercentage}%
                                   </span>
                                 </dd>
                               </div>

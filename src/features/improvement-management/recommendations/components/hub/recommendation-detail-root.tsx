@@ -16,6 +16,7 @@ import { RecommendationDetailHeader } from "./recommendation-detail-header";
 import { RecommendationDetailTabs } from "./recommendation-detail-tabs";
 import { workspaceTabsForBasePath } from "./workspace-tab-meta";
 import { respondentReturnPathOrFallback } from "@/shared/navigation/respondent-navigation-context";
+import { adminSectionFocusedPlanHref } from "@/shared/navigation/admin-paths";
 import { adminReturnPathOrFallback } from "@/shared/navigation/admin-navigation-context";
 
 function RecommendationDetailBody({ children }: { children: React.ReactNode }) {
@@ -88,7 +89,13 @@ function RecommendationDetailBody({ children }: { children: React.ReactNode }) {
     <div className={`${layout.pageStack} ${stackGap} ${maxWidth}`}>
       <RecommendationDetailHeader />
       {showAdminTrail ? (
-        <AdminModuleTrail recommendationId={ctx.recommendationId} active="recommendation" />
+        <AdminModuleTrail
+          recommendationId={ctx.recommendationId}
+          planHref={adminSectionFocusedPlanHref(ctx.row.sectionId, ctx.row.cycleId ?? "", {
+            returnTo: adminReturnPathOrFallback(searchParams.get("returnTo"), ctx.listPath),
+          })}
+          active="recommendation"
+        />
       ) : null}
       {tabs.length > 0 ? (
         <RecommendationDetailTabs tabs={tabs} aria-label="Seções do workspace" />

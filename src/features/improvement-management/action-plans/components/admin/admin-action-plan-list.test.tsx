@@ -173,5 +173,9 @@ describe("AdminActionPlanList", () => {
     );
 
     expect(screen.getByText("Ação A4")).toBeTruthy();
+    const actionLink = screen.getByRole("link", { name: /Ver ação/i });
+    expect(actionLink.getAttribute("href")).toContain(`/admin/plano-acao/secao/${SECTION_ID}/monitoramento`);
+    expect(actionLink.getAttribute("href")).toContain("action=plan-1");
+    expect(actionLink.getAttribute("href")).not.toContain(`/admin/plano-acao/${REC_1}/`);
   });
 });

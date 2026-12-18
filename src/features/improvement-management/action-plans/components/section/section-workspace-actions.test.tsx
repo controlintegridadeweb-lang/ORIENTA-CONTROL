@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ActionPlanAction } from "@/features/improvement-management/action-plans/domain-model";
 import type { ActionPlanListItem } from "@/features/improvement-management/action-plans/types";
 import * as overviewCache from "@/features/improvement-management/action-plans/respondent-overview/cache";
-import { SectionWorkspaceActions } from "./section-workspace-actions";
+import { SECTION_ACTION_PAGE_SIZE, SectionWorkspaceActions } from "./section-workspace-actions";
 import {
   buildSectionActionPlanHierarchy,
   findSectionActionPlan,
@@ -165,6 +165,64 @@ const twoRecommendations = [
 ];
 
 describe("SectionWorkspaceActions", () => {
+  it("pagina as recomendações e preserva o número da ação", () => {
+    const many = Array.from({ length: SECTION_ACTION_PAGE_SIZE + 1 }, (_, index) =>
+      listItem({
+        recommendationId: `11111111-1111-4111-8111-${String(index + 1).padStart(12, "0")}`,
+        questionId: `22222222-2222-4222-8222-${String(index + 1).padStart(12, "0")}`,
+        questionOrder: index + 1,
+        recommendationText: `Recomendação número ${index + 1}`,
+        plans: [action({ id: `plan-${index + 1}`, actionText: `Ação número ${index + 1}` })],
+      }),
+    );
+
+    render(
+      <SectionWorkspaceActions
+        role="admin"
+        section={sectionFrom(many)}
+        parentReturnTo="/admin/plano-acao"
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "Ação A1" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Ação A5" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Ação A6" })).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Paginação das recomendações" }).textContent).toContain(
+      "6 recomendações",
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Página 2" }));
+
+    expect(screen.getByRole("heading", { name: "Ação A6" })).toBeTruthy();
+    expect(screen.getByText("Ação número 6")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Ação A1" })).toBeNull();
+  });
+
+  it("abre na página da ação indicada no endereço", () => {
+    const many = Array.from({ length: SECTION_ACTION_PAGE_SIZE + 1 }, (_, index) =>
+      listItem({
+        recommendationId: `11111111-1111-4111-8111-${String(index + 1).padStart(12, "0")}`,
+        questionId: `22222222-2222-4222-8222-${String(index + 1).padStart(12, "0")}`,
+        questionOrder: index + 1,
+        plans: [action({ id: `plan-${index + 1}`, actionText: `Ação número ${index + 1}` })],
+      }),
+    );
+    navigationMock.search = `${navigationMock.search}&action=plan-6`;
+
+    render(
+      <SectionWorkspaceActions
+        role="admin"
+        section={sectionFrom(many)}
+        parentReturnTo="/admin/plano-acao"
+        pinFocusedAction={false}
+      />,
+    );
+
+    expect(screen.getByRole("heading", { name: "Ação A6" })).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Ação A1" })).toBeNull();
+    expect(screen.getByRole("navigation", { name: "Paginação das recomendações" })).toBeTruthy();
+  });
+
   it("abre só a ação indicada no endereço", () => {
     navigationMock.search = `${navigationMock.search}&action=plan-2`;
 
@@ -213,7 +271,10 @@ describe("SectionWorkspaceActions", () => {
     expect(screen.getAllByText("Não há ajuste para fazer nesta ação.")).toHaveLength(2);
     expect(screen.getByText("O percentual precisa acompanhar o que já foi executado.")).toBeTruthy();
     expect(screen.getByText("O registro fica disponível para consulta.")).toBeTruthy();
-    expect(screen.getAllByRole("progressbar")).toHaveLength(1);
+    expect(screen.getAllByText("Andamento")).toHaveLength(2);
+    expect(screen.getByText("40%")).toBeTruthy();
+    expect(screen.getByText("100%")).toBeTruthy();
+    expect(screen.getAllByRole("progressbar")).toHaveLength(2);
     expect(screen.queryByText("Unidade X")).toBeNull();
     const progressButtons = screen.getAllByRole("button", { name: "Atualizar andamento" });
     expect(progressButtons).toHaveLength(2);
@@ -316,6 +377,9 @@ describe("SectionWorkspaceActions", () => {
       ),
     ).toBeTruthy();
     expect(screen.getByText("Aguardando aceite")).toBeTruthy();
+    expect(screen.getByText("Andamento")).toBeTruthy();
+    expect(screen.getByText("0%")).toBeTruthy();
+    expect(screen.queryByText("100%")).toBeNull();
     expect(screen.queryByText("Concluída")).toBeNull();
     expect(screen.queryByRole("button", { name: "Atualizar andamento" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Corrigir ação" })).toBeNull();
@@ -455,12 +519,13 @@ describe("SectionWorkspaceActions — devolução da supervisão", () => {
     expect(follows(deadline, progressLabel)).toBe(true);
     expect(follows(progressLabel, guidance)).toBe(true);
     expect(deadline.parentElement?.textContent).not.toContain("Reveja o progresso");
+    expect(screen.getByText("0%")).toBeTruthy();
+    expect(screen.queryByText("40%")).toBeNull();
     const adjust = screen.getByRole("button", { name: "Corrigir ação" });
     const manage = screen.getByRole("button", { name: "Gerenciar ação" });
     expect(follows(guidance, adjust)).toBe(true);
     expect(follows(progressLabel, adjust)).toBe(true);
     expect(follows(adjust, manage)).toBe(true);
-    expect(screen.getByText("40%")).toBeTruthy();
     expect(screen.queryByText("Não há ajuste para fazer nesta ação.")).toBeNull();
     expect(screen.queryByRole("button", { name: "Atualizar andamento" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Informar o que foi feito" })).toBeNull();

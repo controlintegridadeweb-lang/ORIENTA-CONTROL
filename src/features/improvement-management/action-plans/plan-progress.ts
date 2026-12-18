@@ -10,9 +10,38 @@ export const PLAN_PROGRESS_CALCULATION_HINT = `${PLAN_PROGRESS_CALCULATION_LEAD}
 
 export const PROGRESS_PERCENTAGE_CANNOT_DECREASE = "progress_percentage_cannot_decrease";
 
-/** A supervisão pediu revisão do percentual. O valor persistido continua visível. */
+/** A supervisão pediu revisão. O percentual anterior deixa de contar até o órgão gravar outro. */
 export const RETURNED_ACTION_PROGRESS_GUIDANCE =
   "Reveja o progresso com base na orientação atual.";
+
+/**
+ * Percentual que vale nas barras e na média da tela.
+ * Enquanto o ajuste está aberto e o órgão ainda não informou a correção, o valor gravado antes do pedido não conta.
+ * `provisionInformed === null` cobre a leitura ainda em curso: também não conta o percentual anterior.
+ * Conclusão enviada e ainda sem aceite também não conta como 100%.
+ */
+export function displayedActionProgress(
+  storedPercentage: number,
+  options: {
+    cancelled?: boolean;
+    adjustmentRequested: boolean;
+    provisionInformed: boolean | null;
+    awaitingAcceptance?: boolean;
+  },
+): number {
+  if (options.cancelled) return storedPercentage;
+  if (options.adjustmentRequested && options.provisionInformed !== true) return 0;
+  if (options.awaitingAcceptance) return 0;
+  return storedPercentage;
+}
+
+/** A execução chegou a 100%, mas a supervisão ainda não aceitou. */
+export function completionAwaitsAcceptance(
+  recommendationStatus: string,
+  actionStatus: string,
+): boolean {
+  return recommendationStatus === "awaiting_approval" && actionStatus === "completed";
+}
 
 /** Texto do formulário de correção: o percentual informado é o que vale no plano e nos relatórios. */
 export const RETURNED_ACTION_PROGRESS_RESET_HINT =

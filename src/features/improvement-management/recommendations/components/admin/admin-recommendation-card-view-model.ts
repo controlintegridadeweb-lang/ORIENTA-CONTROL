@@ -7,7 +7,7 @@ import {
   type RecommendationPrimaryAction,
 } from "@/features/improvement-management/recommendations/components/respondent/recommendation-card-view-model";
 import {
-  adminPlanoAcaoDetailHref,
+  adminRecommendationDocumentHref,
   adminSectionPlanEntryHref,
 } from "@/shared/navigation/admin-paths";
 import { withAdminReturnPath } from "@/shared/navigation/admin-navigation-context";
@@ -34,21 +34,15 @@ function actionCountLabel(planCount: number): string {
   return `${planCount} ações vinculadas`;
 }
 
-function adminPlanOverviewHref(item: AdminRecommendationItem, returnTo: string): string {
-  return withAdminReturnPath(
-    adminPlanoAcaoDetailHref(item.recommendationId, "visao-geral"),
-    returnTo,
-  );
+function adminDocumentHref(item: AdminRecommendationItem, returnTo: string): string {
+  return adminRecommendationDocumentHref(item.recommendationId, returnTo);
 }
 
-/** Plano da seção quando os identificadores são válidos; senão, as ações desta recomendação. */
+/** Plano da seção quando os identificadores são válidos; senão, o documento da recomendação. */
 function adminActionsHref(item: AdminRecommendationItem, returnTo: string): string {
   const sectionHref = adminSectionPlanEntryHref(item.sectionId, item.cycleId, returnTo);
   if (sectionHref !== returnTo) return withAdminReturnPath(sectionHref, returnTo);
-  return withAdminReturnPath(
-    adminPlanoAcaoDetailHref(item.recommendationId, "acoes"),
-    returnTo,
-  );
+  return adminDocumentHref(item, returnTo);
 }
 
 /**
@@ -62,7 +56,7 @@ export function resolveAdminRecommendationPrimaryAction(
   if (item.recommendationStatus === "dismissed") {
     return {
       label: RECOMMENDATION_PRIMARY_ACTION_LABELS.consultRecommendation,
-      href: adminPlanOverviewHref(item, returnTo),
+      href: adminDocumentHref(item, returnTo),
       variant: "secondary",
     };
   }
@@ -88,7 +82,7 @@ export function resolveAdminRecommendationPrimaryAction(
     }
     return {
       label: RECOMMENDATION_PRIMARY_ACTION_LABELS.consultRecommendation,
-      href: adminPlanOverviewHref(item, returnTo),
+      href: adminDocumentHref(item, returnTo),
       variant: "primary",
     };
   }
@@ -113,7 +107,7 @@ export function resolveAdminRecommendationPrimaryAction(
 
   return {
     label: RECOMMENDATION_PRIMARY_ACTION_LABELS.consultRecommendation,
-    href: adminPlanOverviewHref(item, returnTo),
+    href: adminDocumentHref(item, returnTo),
     variant: "secondary",
   };
 }

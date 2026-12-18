@@ -19,7 +19,7 @@ export function AdminActionPlanSummaryCards({ summary, activeFilter, onSelect }:
       onSelect={onSelect}
       cards={[
         { id: null, label: "Total no escopo", value: summary.total, hint: "Todas as ações visíveis com os filtros atuais", variant: "neutral" },
-        { id: "in_progress", label: "Em andamento", value: summary.inProgress, hint: "Ações com plano em execução", variant: "info" },
+        { id: "in_progress", label: "Em andamento", value: summary.inProgress, hint: "Ações não iniciadas ou em execução, com prazo em dia", variant: "info" },
         { id: "completed", label: "Concluídos", value: summary.completed, hint: "Ações finalizadas", variant: "success" },
         { id: "overdue", label: "Atrasados", value: summary.overdue, hint: "Prazo vencido ou situação crítica", variant: "danger" },
       ]}

@@ -322,6 +322,8 @@ export function toRecommendationCardViewModel(
 ): RecommendationCardViewModel {
   const updatedIso = item.updatedAt ?? item.createdAt ?? undefined;
   const lastUpdatedLabel = updatedIso ? formatRecommendationDate(updatedIso) : undefined;
+  const progressUnconfirmed =
+    item.status === "adjustment_requested" || item.status === "awaiting_approval";
   const showProgress = item.hasPlan || item.progress > 0;
 
   return {
@@ -338,7 +340,7 @@ export function toRecommendationCardViewModel(
     actionCount: item.actionCount,
     lastUpdatedLabel: lastUpdatedLabel && lastUpdatedLabel !== "—" ? lastUpdatedLabel : undefined,
     lastUpdatedIso: updatedIso,
-    progressPercent: showProgress ? item.progress : 0,
+    progressPercent: progressUnconfirmed ? 0 : showProgress ? item.progress : 0,
     statusLabel: resolveCardStatusLabel(item),
     guidance: resolveRecommendationGuidance(item),
     showProgress: item.progress > 0,

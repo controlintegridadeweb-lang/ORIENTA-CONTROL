@@ -27,3 +27,20 @@ describe("separação da situação entre recomendações e plano", () => {
     expect(migration).toContain("s.plan_view = p_view");
   });
 });
+
+describe("card Em andamento sem as ações atrasadas", () => {
+  const migration = readFileSync(
+    join(process.cwd(), "supabase/migrations/20261218120000_action_plan_in_progress_excludes_overdue.sql"),
+    "utf8",
+  ).replace(/\s+/g, " ");
+
+  it("conta a mesma visão que o clique do card", () => {
+    expect(migration).toContain(
+      "count(*) filter (where plan_view in ('in_progress', 'not_started'))::bigint as in_progress",
+    );
+    expect(migration).toContain(
+      "p_card_filter = 'in_progress' and n.plan_view in ('in_progress', 'not_started')",
+    );
+    expect(migration).not.toContain("plan_status in ('todo', 'doing')");
+  });
+});

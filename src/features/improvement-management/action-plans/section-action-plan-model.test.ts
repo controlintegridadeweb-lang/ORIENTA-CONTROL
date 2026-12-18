@@ -1,10 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { ActionPlanAction } from "./domain-model";
+import { displayedActionProgress } from "./plan-progress";
 import {
   buildSectionActionPlanHierarchy,
   filterSectionHierarchyByMatchingRecommendations,
   findSectionActionPlan,
   isSectionRecommendationCompleted,
+  sectionMetricsWhileAdjustmentUnconfirmed,
+  sectionMetricsWithDisplayedProgress,
   sectionOriginQuestions,
 } from "./section-action-plan-model";
 import {
@@ -245,6 +248,8 @@ describe("buildSectionActionPlanHierarchy", () => {
     ]);
     const section = result[0]?.sections[0];
     expect(section?.metrics.progressPercentage).toBe(100);
+    expect(sectionMetricsWhileAdjustmentUnconfirmed(section!).progressPercentage).toBe(0);
+    expect(sectionMetricsWhileAdjustmentUnconfirmed(section!).completedActions).toBe(0);
     expect(isSectionRecommendationCompleted(section!.recommendations[0]!)).toBe(false);
     expect(sectionRecommendationSituationSummary(section!.recommendations)).toBe(
       "1 aguardando aceite",
@@ -301,6 +306,51 @@ describe("buildSectionActionPlanHierarchy", () => {
     );
     expect(section?.metrics.progressPercentage).toBe(40);
     expect(sectionPlanStatusFromSection(section!)).toBe("in_progress");
+    expect(sectionMetricsWhileAdjustmentUnconfirmed(section!).progressPercentage).toBe(0);
+    expect(sectionMetricsWhileAdjustmentUnconfirmed(section!).notStartedActions).toBe(1);
+    expect(sectionMetricsWhileAdjustmentUnconfirmed(section!).completedActions).toBe(0);
+  });
+
+  it("recoloca o percentual gravado na média depois que a correção é informada", () => {
+    const result = buildSectionActionPlanHierarchy([
+      {
+        cycleId: "cycle-1",
+        formName: "Diagnóstico",
+        periodLabel: "2026",
+        organizationName: "Órgão",
+        axisId: "gov",
+        axisName: "Governança",
+        sectionId: "integridade",
+        sectionName: "Integridade",
+        sectionOrder: 1,
+        questionId: "q-1",
+        questionOrder: 1,
+        recommendationId: "rec-1",
+        questionPrompt: "Pergunta",
+        recommendationText: "Recomendação",
+        recommendationStatus: "adjustment_requested",
+        actions: [action("a1", 100, "completed")],
+      },
+    ]);
+    const section = result[0]?.sections[0];
+    const pending = sectionMetricsWithDisplayedProgress(section!.recommendations, (item) =>
+      displayedActionProgress(item.progressPercentage, {
+        adjustmentRequested: true,
+        provisionInformed: false,
+      }),
+    );
+    const informed = sectionMetricsWithDisplayedProgress(section!.recommendations, (item) =>
+      displayedActionProgress(item.progressPercentage, {
+        adjustmentRequested: true,
+        provisionInformed: true,
+      }),
+    );
+
+    expect(pending.progressPercentage).toBe(0);
+    expect(pending.completedActions).toBe(0);
+    expect(pending.notStartedActions).toBe(1);
+    expect(informed.progressPercentage).toBe(100);
+    expect(informed.completedActions).toBe(1);
   });
 
   it("mantém A1/A2 pela criação quando uma ação é atualizada depois", () => {

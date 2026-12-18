@@ -1,5 +1,5 @@
 /** Links das filas operacionais administrativas com escopo opcional. */
-import { adminPlanoAcaoDetailHref } from "@/shared/navigation/admin-paths";
+import { adminRecomendacoesHref } from "@/shared/navigation/admin-paths";
 
 export type AdminQueueSegment =
   | "evidencias"
@@ -25,7 +25,7 @@ export function adminQueueSegmentHref(
   return query ? `${path}?${query}` : path;
 }
 
-/** Deep link para supervisão de recomendação sem plano no dashboard. */
+/** Recomendação ainda sem plano abre o documento, não um workspace de execução. */
 export function adminPlanPendencyHref(recommendationId: string): string {
-  return adminPlanoAcaoDetailHref(recommendationId, "visao-geral");
+  return adminRecomendacoesHref(recommendationId);
 }

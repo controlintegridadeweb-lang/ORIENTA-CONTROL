@@ -285,7 +285,7 @@ type AdjustmentWindow = {
   id: string;
   openedAt: string;
   closedAt: string | null;
-  /** "Considerar atendida" devolve o percentual gravado. "Solicitar novo ajuste" não. */
+  /** "Considerar atendida" mantém só o percentual gravado durante o ajuste. */
   restoresProgress: boolean;
 };
 
@@ -326,7 +326,8 @@ function adjustmentOpenAt(
 /**
  * O pedido de ajuste mostra a queda para 0% até o órgão gravar outro percentual.
  * Essa gravação passa a valer na hora, também nos eventos seguintes e nos relatórios.
- * Encerrar para um novo ajuste volta a 0% até a próxima gravação.
+ * "Ajuste atendido" não devolve o 100% anterior: sem gravação nova, permanece 0%.
+ * Encerrar para um novo ajuste também volta a 0% até a próxima gravação.
  */
 function withDisplayedProgress(
   entries: ActionHistoryEntry[],
@@ -366,9 +367,9 @@ function withDisplayedProgress(
       informedDuringAdjustment = false;
       progress = "0%";
     } else if (closing?.restoresProgress) {
-      displayed = stored ?? displayed ?? 0;
+      if (!informedDuringAdjustment) displayed = 0;
       informedDuringAdjustment = false;
-      progress = `${displayed}%`;
+      progress = `${displayed ?? 0}%`;
     } else if (displayed === 0 && !informedDuringAdjustment) {
       progress = "0%";
     } else if (nextStored !== undefined) {
@@ -381,6 +382,21 @@ function withDisplayedProgress(
     if (nextStored !== undefined) stored = nextStored;
     return progress === entry.progress ? entry : { ...entry, progress };
   });
+}
+
+function latestClosedAdjustment(
+  notes: SupervisionNoteEntry[],
+): SupervisionNoteEntry | null {
+  return notes
+    .filter(
+      (note) =>
+        note.actionPlanId &&
+        isAdjustmentNote(note.noteType) &&
+        (note.lifecycleStatus === "cancelled" || note.lifecycleStatus === "resolved") &&
+        note.resolvedAt,
+    )
+    .sort((left, right) => (left.resolvedAt ?? "").localeCompare(right.resolvedAt ?? ""))
+    .at(-1) ?? null;
 }
 
 /** O percentual exibido segue em 0% depois de "Solicitar novo ajuste", até uma nova gravação. */
@@ -398,22 +414,59 @@ export function progressDisplayHeldAtZero(sources: {
   ) {
     return false;
   }
-  const latestClose = adjustments
-    .filter(
-      (note) =>
-        (note.lifecycleStatus === "cancelled" || note.lifecycleStatus === "resolved") &&
-        note.resolvedAt,
-    )
-    .sort((left, right) => (left.resolvedAt ?? "").localeCompare(right.resolvedAt ?? ""))
-    .at(-1);
+  const latestClose = latestClosedAdjustment(adjustments);
   if (!latestClose || latestClose.lifecycleStatus !== "cancelled" || !latestClose.resolvedAt) {
     return false;
   }
-  return !sources.progressUpdates.some((update) => update.createdAt > latestClose.resolvedAt!);
+  return !sources.progressUpdates.some((update) => update.createdAt > latestClose.resolvedAt);
+}
+
+/**
+ * "Ajuste atendido" não recoloca o 100% anterior.
+ * O percentual gravado só volta a aparecer se houve gravação depois do pedido.
+ */
+export function progressNotRestoredAfterAttendance(sources: {
+  notes: SupervisionNoteEntry[];
+  progressUpdates: ActionPlanProgressUpdate[];
+}): boolean {
+  const adjustments = sources.notes.filter(
+    (note) => note.actionPlanId && isAdjustmentNote(note.noteType),
+  );
+  if (
+    adjustments.some(
+      (note) => note.lifecycleStatus === "open" || note.lifecycleStatus === "acknowledged",
+    )
+  ) {
+    return false;
+  }
+  const latestClose = latestClosedAdjustment(adjustments);
+  if (!latestClose || latestClose.lifecycleStatus !== "resolved") return false;
+  return !sources.progressUpdates.some((update) => update.createdAt > latestClose.createdAt);
 }
 
 function sortHistory(entries: ActionHistoryEntry[]): ActionHistoryEntry[] {
   return entries.sort((left, right) => compareHistory(right, left));
+}
+
+/** O pedido reaberto usa o mesmo texto da linha "Novo ajuste solicitado". */
+function successorAdjustmentIds(notes: SupervisionNoteEntry[]): Set<string> {
+  const hidden = new Set<string>();
+  for (const note of notes) {
+    if (!isAdjustmentNote(note.noteType) || note.lifecycleStatus !== "cancelled") continue;
+    const resolution = note.resolutionBody?.trim();
+    if (!resolution || !note.resolvedAt || !note.actionPlanId) continue;
+    for (const later of notes) {
+      if (later.id === note.id || later.actionPlanId !== note.actionPlanId) continue;
+      if (!isAdjustmentNote(later.noteType) || later.createdAt < note.resolvedAt) continue;
+      if (
+        (later.lifecycleStatus === "open" || later.lifecycleStatus === "acknowledged") &&
+        later.body.trim() === resolution
+      ) {
+        hidden.add(later.id);
+      }
+    }
+  }
+  return hidden;
 }
 
 export function buildActionHistory(sources: {
@@ -427,9 +480,14 @@ export function buildActionHistory(sources: {
     ...detailUpdatesMissingFromProgressHistory(sources.detailAuditEntries),
   ];
   const progress = updates.map(progressUpdateToHistoryEntry);
+  const reopened = successorAdjustmentIds(sources.notes);
   const notes = sources.notes
     .filter((note) => note.actionPlanId)
-    .flatMap(noteHistoryEntries);
+    .flatMap((note) => {
+      const entries = noteHistoryEntries(note);
+      if (!reopened.has(note.id)) return entries;
+      return entries.filter((entry) => entry.id !== note.id);
+    });
   const deadlines = sources.deadlineRequests.flatMap(deadlineHistoryEntries);
   return sortHistory(
     withDisplayedProgress(

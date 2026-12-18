@@ -150,9 +150,37 @@ describe("summarize", () => {
     ];
     const s = summarize(items);
     expect(s.total).toBe(4);
-    expect(s.inProgress).toBeGreaterThanOrEqual(1);
+    expect(s.inProgress).toBe(1);
     expect(s.completed).toBe(1);
-    expect(s.overdue).toBeGreaterThanOrEqual(1);
+    expect(s.overdue).toBe(1);
+  });
+
+  it("não conta a ação atrasada em Em andamento", () => {
+    const onTime = toAdminPlanItem(
+      makeRow({
+        plans: [makePlan({ status: "in_progress", progressPercentage: 40 })],
+      }),
+      NOW,
+    );
+    const overdue = toAdminPlanItem(
+      makeRow({
+        plans: [makePlan({ id: "plan-late", status: "not_started", progressPercentage: 0 })],
+        slaLabel: "overdue",
+      }),
+      NOW,
+    );
+    const summary = summarize([onTime, overdue]);
+    const page = pageAdminPlanItems([onTime, overdue], {
+      page: 1,
+      pageSize: 10,
+      layout: "list",
+      cardFilter: "in_progress",
+    });
+
+    expect(summary.inProgress).toBe(1);
+    expect(summary.overdue).toBe(1);
+    expect(page.items.map((item) => item.planId)).toEqual([onTime.planId]);
+    expect(page.summary.inProgress).toBe(page.items.length);
   });
 
   it("não conta ação cancelada como concluída por causa do estado da recomendação", () => {
