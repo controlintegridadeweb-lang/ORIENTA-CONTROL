@@ -88,26 +88,8 @@ declare
   v_document_revision bigint;
   v_status text;
 begin
-  insert into public.action_plan_supervision_notes (
-    recommendation_id,
-    action_plan_id,
-    action_revision,
-    author_id,
-    author_role,
-    note_type,
-    lifecycle_status,
-    body
-  ) values (
-    '00000000-0000-0000-0000-000000000b9b',
-    v_plan_id,
-    1,
-    '00000000-0000-0000-0000-0000000000ab',
-    'admin',
-    'approval',
-    'effective',
-    'Comprovação aceita na revisão inicial.'
-  );
-
+  -- A comprovação entra antes do aceite. Inserir o documento com o aceite
+  -- já efetivo na mesma revisão é recusado por action_plan_document_approval_effective.
   insert into public.action_plan_documents (
     id,
     action_plan_id,
@@ -126,6 +108,26 @@ begin
     'Página institucional',
     'https://example.com/evidencia-aceite',
     '00000000-0000-0000-0000-0000000000ab'
+  );
+
+  insert into public.action_plan_supervision_notes (
+    recommendation_id,
+    action_plan_id,
+    action_revision,
+    author_id,
+    author_role,
+    note_type,
+    lifecycle_status,
+    body
+  ) values (
+    '00000000-0000-0000-0000-000000000b9b',
+    v_plan_id,
+    1,
+    '00000000-0000-0000-0000-0000000000ab',
+    'admin',
+    'approval',
+    'effective',
+    'Comprovação aceita na revisão inicial.'
   );
 
   update public.action_plans

@@ -126,7 +126,7 @@ o manifesto é copiado temporariamente para `var/imports/`, ignorado pelo Git.
 
 - **55 páginas** do App Router.
 - **117 rotas de API**.
-- Vitest | **367 arquivos** em `src/` e **8** em `scripts/`.
+- Vitest | **370 arquivos** em `src/` e **12** em `scripts/`.
 - **1 jornada Playwright canônica**.
 
 Os números devem ser atualizados quando a árvore mudar.
