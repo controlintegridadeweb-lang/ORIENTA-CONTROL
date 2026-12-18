@@ -415,10 +415,11 @@ export function progressDisplayHeldAtZero(sources: {
     return false;
   }
   const latestClose = latestClosedAdjustment(adjustments);
-  if (!latestClose || latestClose.lifecycleStatus !== "cancelled" || !latestClose.resolvedAt) {
+  const closedAt = latestClose?.resolvedAt;
+  if (!latestClose || latestClose.lifecycleStatus !== "cancelled" || !closedAt) {
     return false;
   }
-  return !sources.progressUpdates.some((update) => update.createdAt > latestClose.resolvedAt);
+  return !sources.progressUpdates.some((update) => update.createdAt > closedAt);
 }
 
 /**

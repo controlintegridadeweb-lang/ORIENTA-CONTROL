@@ -96,7 +96,7 @@ export function AdjustmentProgressProvider({
     let cancelled = false;
     const loader = role === "admin" ? listSupervisionNotes : listRespondentSupervisionNotes;
     void Promise.all(
-      targets.map(async (target) => {
+      targets.map(async (target): Promise<readonly [string, AdjustmentNotesLoad]> => {
         try {
           const page = await loader(target.recommendationId, {
             lifecycleStatuses: ["open", "acknowledged"],
@@ -105,15 +105,12 @@ export function AdjustmentProgressProvider({
           return [
             target.recommendationId,
             {
-              state: "ready" as const,
+              state: "ready",
               notes: page.items.filter(isPendingSupervisionNote),
             },
-          ] as const;
+          ];
         } catch {
-          return [
-            target.recommendationId,
-            { state: "error" as const, notes: [] },
-          ] as const;
+          return [target.recommendationId, { state: "error", notes: [] }];
         }
       }),
     ).then((entries) => {
